@@ -61,6 +61,15 @@ export interface DatabaseSchema {
   services: ServiceTable;
   tools: ToolTable;
   audit: AuditTable;
+  skill_sources: SkillSourceTable;
+}
+
+export interface SkillSourceTable {
+  id: string;
+  url: string;
+  status: string;
+  commitSha: string | null;
+  parsedAt: string | null;
 }
 
 export interface ServiceTable {

@@ -13,6 +13,7 @@ import { getSessionUser } from "./modules/auth/session.js";
 import { registerAuthRoutes } from "./modules/auth/routes.js";
 import { registerRoleRoutes } from "./modules/roles/routes.js";
 import { registerUserRoutes } from "./modules/users/routes.js";
+import { registerSkillRoutes } from "./modules/skills/routes.js";
 
 export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions = {}) {
   const app = express();
@@ -35,6 +36,7 @@ export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions 
   });
 
   registerResourceRoutes(app, database, resolveUser);
+  registerSkillRoutes(app, database, resolveUser);
   registerApiKeyRoutes(app, database, resolveUser);
   registerAuditRoutes(app, database, resolveUser);
   registerImportRoutes(app, database, resolveUser, limits);
