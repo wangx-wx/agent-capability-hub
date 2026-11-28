@@ -17,6 +17,22 @@ it("discovers skill metadata at a fixed commit without reading supporting resour
   expect((await platform.admin.get(`/api/admin/skill-sources/${source.id}`).expect(200)).body.skills).toEqual(result.body.skills);
 });
 
+it("skips invalid and internal metadata, sanitizes display text and retains visible warnings", async () => {
+  github = await startGitHubSource({
+    "SKILL.md": "---\nname: [\n---\n",
+    "skills/public/SKILL.md": skillMarkdown("\u001b[31mreview\u001b[0m", "Useful\nreview"),
+    "skills/private/SKILL.md": skillMarkdown("hidden", "Hidden", 'metadata:\n  internal: "1"\n'),
+    "skills/empty/SKILL.md": skillMarkdown("  ", "Invalid"),
+    "skills/lower/skill.md": skillMarkdown("lowercase"),
+  });
+  platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl } });
+  const source = (await platform.admin.post("/api/admin/skill-sources").send({ url: "https://github.com/example/workflows" })).body.source;
+  const result = await platform.admin.post(`/api/admin/skill-sources/${source.id}/refresh`).expect(200);
+  expect(result.body.skills).toEqual([expect.objectContaining({ name: "review", description: "Useful review" })]);
+  expect(result.body.source.warnings.join(" ")).toContain("SKILL.md");
+  expect((await platform.admin.get(`/api/admin/skill-sources/${source.id}`)).body.source.warnings).toEqual(result.body.source.warnings);
+});
+
 it("returns a root skill alone and avoids reading descendants", async () => {
   github = await startGitHubSource({ "SKILL.md": skillMarkdown("root"), "skills/child/SKILL.md": skillMarkdown("child") });
   platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl } });

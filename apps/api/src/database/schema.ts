@@ -1,3 +1,5 @@
+import type { Generated } from "kysely";
+
 interface UserTable {
   id: string;
   username: string;
@@ -71,6 +73,7 @@ export interface SkillSourceTable {
   status: string;
   commitSha: string | null;
   parsedAt: string | null;
+  warnings: Generated<string>;
 }
 
 export interface SkillEntryTable {

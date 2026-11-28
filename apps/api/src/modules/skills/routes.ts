@@ -36,7 +36,7 @@ export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchem
     const detail = await sourceDetails(database, request.params.id);
     if (!detail) { response.status(404).json({ error: "未找到 Skills 来源" }); return; }
     const result = await discoverGitHubSkills(detail.source.url, options);
-    await saveSkillSnapshot(database, detail.source.id, result.commitSha, result.skills);
+    await saveSkillSnapshot(database, detail.source.id, result.commitSha, result.skills, result.warnings);
     response.json(await sourceDetails(database, detail.source.id));
   });
   app.use("/api/admin/skill-sources", router);

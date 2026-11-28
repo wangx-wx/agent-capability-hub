@@ -10,6 +10,7 @@ import { toolNameMigration } from "./migrations/005-tool-names.js";
 import { auditDurationMigration } from "./migrations/006-audit-duration.js";
 import { skillSourceMigration } from "./migrations/007-skill-sources.js";
 import { skillEntryMigration } from "./migrations/008-skill-entries.js";
+import { skillWarningMigration } from "./migrations/009-skill-warnings.js";
 
 const migrationProvider: MigrationProvider = {
   getMigrations: async () => ({
@@ -21,6 +22,7 @@ const migrationProvider: MigrationProvider = {
     "006_audit_duration": auditDurationMigration,
     "007_skill_sources": skillSourceMigration,
     "008_skill_entries": skillEntryMigration,
+    "009_skill_warnings": skillWarningMigration,
   }),
 };
 
