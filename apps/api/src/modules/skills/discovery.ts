@@ -8,15 +8,37 @@ export async function discoverGitHubSkills(url: string, options: SkillOptions = 
   const github = await readGitHubSource(url, options);
   const skills: DiscoveredSkill[] = [];
   const warnings: string[] = [];
-  for (const entry of [...github.tree.filter((entry) => entry.path === "SKILL.md"), ...github.tree.filter((entry) => entry.path !== "SKILL.md")]) {
-    if (entry.type !== "blob" || posix.basename(entry.path) !== "SKILL.md") continue;
-    const text = await github.read(entry.path);
+  const files = new Set(github.tree.filter((entry) => entry.type === "blob").map((entry) => entry.path));
+  const parsed = new Set<string>();
+  const names = new Set<string>();
+  const skip = new Set([".git", "node_modules", "dist", "build", "__pycache__"]);
+  const children = (dir: string) => github.tree.filter((entry) => entry.type === "tree" && posix.dirname(entry.path) === dir)
+    .map((entry) => entry.path).sort((left, right) => Buffer.compare(Buffer.from(left), Buffer.from(right)));
+  const trySkill = async (dir: string): Promise<boolean> => {
+    const path = posix.join(dir, "SKILL.md");
+    if (!files.has(path)) return false;
+    if (parsed.has(path)) return true;
+    parsed.add(path);
+    const text = await github.read(path);
     let metadata;
     try { metadata = parseSkillMetadata(text); }
-    catch (error) { warnings.push(`${entry.path}: ${error instanceof Error ? error.message : "元数据无效"}`); continue; }
-    if (!metadata) continue;
-    skills.push({ repoRelativeDir: posix.dirname(entry.path), name: metadata.name, description: metadata.description });
-    if (entry.path === "SKILL.md") break;
+    catch (error) { warnings.push(`${path}: ${error instanceof Error ? error.message : "元数据无效"}`); return true; }
+    if (metadata && !names.has(metadata.name)) {
+      skills.push({ repoRelativeDir: dir, ...metadata }); names.add(metadata.name);
+    }
+    return true;
+  };
+  await trySkill(".");
+  if (skills.length) return { commitSha: github.commitSha, skills, warnings };
+  const walk = async (dir: string, maxDepth: number, depth = 1): Promise<void> => {
+    for (const child of children(dir)) {
+      if (skip.has(posix.basename(child))) continue;
+      const found = await trySkill(child);
+      if (!found && depth < maxDepth) await walk(child, maxDepth, depth + 1);
+    }
+  };
+  for (const [dir, depth] of [[".", 1], ["skills", 3], ["skills/.curated", 3], ["skills/.experimental", 3], ["skills/.system", 3]] as const) {
+    await walk(dir, depth);
   }
   return { commitSha: github.commitSha, skills, warnings };
 }
