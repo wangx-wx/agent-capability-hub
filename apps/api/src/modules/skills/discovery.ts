@@ -40,5 +40,11 @@ export async function discoverGitHubSkills(url: string, options: SkillOptions = 
   for (const [dir, depth] of [[".", 1], ["skills", 3], ["skills/.curated", 3], ["skills/.experimental", 3], ["skills/.system", 3]] as const) {
     await walk(dir, depth);
   }
+  const fallback = async (dir: string, depth = 0): Promise<void> => {
+    await trySkill(dir);
+    if (depth === 5) return;
+    for (const child of children(dir)) if (!skip.has(posix.basename(child))) await fallback(child, depth + 1);
+  };
+  if (!skills.length) await fallback(".");
   return { commitSha: github.commitSha, skills, warnings };
 }
