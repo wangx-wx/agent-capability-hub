@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Boxes } from "lucide-react";
+import { toast } from "sonner";
 import { Button, SearchInput } from "../components/ui";
-import { api, errorMessage, isAbortError } from "../lib/api";
+import { api, errorMessage, formatDateTime, isAbortError } from "../lib/api";
+import { copyText } from "../lib/clipboard";
 import type { SessionUser } from "../types";
 import type { PlazaSkill } from "../types/skills";
 
@@ -10,6 +12,8 @@ export function SkillsPage({ user, onWorkspace }: { user: SessionUser | null; on
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [copying, setCopying] = useState<string | null>(null);
+  const [command, setCommand] = useState<{ id: string; text: string } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     void api<{ skills: PlazaSkill[] }>("/api/skills", { signal: controller.signal })
@@ -20,6 +24,16 @@ export function SkillsPage({ user, onWorkspace }: { user: SessionUser | null; on
   }, [user?.id]);
   const needle = query.toLowerCase().trim();
   const visible = skills.filter((skill) => `${skill.name} ${skill.description} ${skill.sourceUrl}`.toLowerCase().includes(needle));
+  const copyCommand = async (skill: PlazaSkill) => {
+    setCopying(skill.id); setError("");
+    try {
+      const result = await api<{ command: string }>(`/api/skills/${skill.id}/command`);
+      setCommand({ id: skill.id, text: result.command });
+      if (await copyText(result.command)) toast.success("安装命令已复制，请在本机终端执行");
+      else setError("无法自动复制，请手动复制下面的安装命令");
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setCopying(null); }
+  };
   return <main className="min-h-screen bg-[#F5F6F8] text-[#111827]">
     <header className="border-b border-[#E2E5EC] bg-white px-6 py-4 flex items-center justify-between gap-4">
       <span className="flex items-center gap-2 font-semibold"><Boxes size={20} />Agent Hub</span>
@@ -34,6 +48,11 @@ export function SkillsPage({ user, onWorkspace }: { user: SessionUser | null; on
         <div className="grid grid-cols-2 max-[768px]:grid-cols-1 gap-4">{visible.map((skill) => <article key={skill.id} aria-label={skill.name} className="min-w-0 rounded-lg border border-[#E2E5EC] bg-white p-5">
           <h2 className="font-semibold break-words">{skill.name}</h2><p className="mt-2 text-[13px] text-[#4B5563] break-words">{skill.description}</p>
           <a href={skill.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 block text-[12px] text-[#2563EB] break-all">{skill.sourceUrl}</a>
+          <p className="mt-2 text-[12px] font-mono text-[#5B6270] break-all">{skill.repoRelativeDir} · {skill.ref ?? "默认分支"}</p>
+          <p className="mt-2 text-[12px] text-[#5B6270]">快照 {skill.commitSha.slice(0, 12)} · {formatDateTime(skill.parsedAt)}</p>
+          {skill.refreshStatus !== "ready" && <p className="mt-2 text-[12px] text-[#B45309]">最近刷新未完成，当前展示上次完整快照。</p>}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-[12px] text-[#5B6270]">{skill.ref && /^[a-f0-9]{40}$/i.test(skill.ref) ? "安装固定于指定提交" : "安装跟随来源分支"}</p><Button loading={copying === skill.id} onClick={() => void copyCommand(skill)}>复制安装命令</Button></div>
+          {command?.id === skill.id && <pre className="mt-3 max-w-full overflow-x-auto rounded bg-[#F5F6F8] p-3 text-[12px] font-mono">{command.text}</pre>}
         </article>)}</div>}
     </div>
   </main>;

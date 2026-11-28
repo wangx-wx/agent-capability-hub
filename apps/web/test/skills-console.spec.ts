@@ -29,5 +29,14 @@ test("administrator registers a source and publishes a selected skill for anonym
     await plaza.goto(new URL("/#/skills", page.url()).toString());
     await expect(plaza.getByRole("article", { name: "browser-review", exact: true })).toBeVisible();
     await expect(plaza.getByRole("article", { name: "special-workflow", exact: true })).toHaveCount(0);
+    await visitor.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const card = plaza.getByRole("article", { name: "browser-review", exact: true });
+    await card.getByRole("button", { name: "复制安装命令", exact: true }).click();
+    await expect.poll(() => plaza.evaluate(() => navigator.clipboard.readText())).toContain("example/workflows/skills/browser-review");
+    await expect(card.getByText("安装跟随来源分支", { exact: true })).toBeVisible();
+    await plaza.getByLabel("搜索 Skills").fill("not-a-skill");
+    await expect(plaza.getByRole("article")).toHaveCount(0);
+    await plaza.getByRole("button", { name: "清空搜索" }).click();
+    await expect(card).toBeVisible();
   } finally { await visitor.close(); }
 });

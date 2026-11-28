@@ -197,6 +197,7 @@ export function AppShell({
             { id: "services", label: "MCP 服务", icon: Server },
             { id: "skill-sources", label: "Skills 来源", icon: Boxes },
             { id: "audit", label: "调用审计", icon: ScrollText },
+            { id: "skills", label: "Skills 广场", icon: Boxes },
           ],
         },
         {
@@ -221,6 +222,7 @@ export function AppShell({
           items: [
             { id: "services", label: "MCP 服务", icon: Server },
             { id: "audit", label: "调用审计", icon: ScrollText },
+            { id: "skills", label: "Skills 广场", icon: Boxes },
           ],
         },
       ];

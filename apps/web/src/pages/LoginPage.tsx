@@ -160,6 +160,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               {submitting ? "正在登录…" : "登录"}
             </Button>
           </form>
+          <a href="#/skills" className="block mt-5 text-center text-[13px] text-[#2563EB] hover:underline">无需登录，浏览 Skills 广场</a>
         </div>
       </section>
     </main>
