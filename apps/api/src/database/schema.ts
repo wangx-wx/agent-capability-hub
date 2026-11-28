@@ -62,6 +62,7 @@ export interface DatabaseSchema {
   tools: ToolTable;
   audit: AuditTable;
   skill_sources: SkillSourceTable;
+  skill_entries: SkillEntryTable;
 }
 
 export interface SkillSourceTable {
@@ -70,6 +71,14 @@ export interface SkillSourceTable {
   status: string;
   commitSha: string | null;
   parsedAt: string | null;
+}
+
+export interface SkillEntryTable {
+  id: string;
+  sourceId: string;
+  repoRelativeDir: string;
+  published: number;
+  missing: number;
 }
 
 export interface ServiceTable {

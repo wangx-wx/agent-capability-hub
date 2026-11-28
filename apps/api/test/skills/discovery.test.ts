@@ -1,0 +1,18 @@
+import { afterEach, expect, it } from "vitest";
+import { startPlatform } from "../fixtures/platform.js";
+import { commitA, skillMarkdown, startGitHubSource } from "../fixtures/github-source.js";
+
+let platform: Awaited<ReturnType<typeof startPlatform>> | undefined;
+let github: Awaited<ReturnType<typeof startGitHubSource>> | undefined;
+afterEach(async () => { await platform?.close(); platform = undefined; await github?.close(); github = undefined; });
+
+it("discovers skill metadata at a fixed commit without reading supporting resources", async () => {
+  github = await startGitHubSource({ "skills/review/SKILL.md": skillMarkdown("review", "Review code"), "skills/review/scripts/run.sh": "do not download" });
+  platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl } });
+  const source = (await platform.admin.post("/api/admin/skill-sources").send({ url: "https://github.com/example/workflows" }).expect(201)).body.source;
+  const result = await platform.admin.post(`/api/admin/skill-sources/${source.id}/refresh`).expect(200);
+  expect(result.body).toMatchObject({ source: { status: "ready", commitSha: commitA }, skills: [{ name: "review", description: "Review code", repoRelativeDir: "skills/review", published: false }] });
+  expect(github.requests.filter((path) => path.startsWith("/raw/")).every((path) => path.includes(`/${commitA}/`))).toBe(true);
+  expect(github.requests.some((path) => path.endsWith("run.sh"))).toBe(false);
+  expect((await platform.admin.get(`/api/admin/skill-sources/${source.id}`).expect(200)).body.skills).toEqual(result.body.skills);
+});

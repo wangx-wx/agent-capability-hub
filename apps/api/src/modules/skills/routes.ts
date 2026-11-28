@@ -4,8 +4,11 @@ import type { Kysely } from "kysely";
 import type { DatabaseSchema } from "../../database/schema.js";
 import type { ResolveSessionUser } from "../auth/session.js";
 import { parseGitHubSource } from "./source.js";
+import { discoverGitHubSkills } from "./discovery.js";
+import { saveSkillSnapshot, sourceDetails } from "./catalog.js";
+import type { SkillOptions } from "./github.js";
 
-export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchema>, resolveUser: ResolveSessionUser) {
+export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchema>, resolveUser: ResolveSessionUser, options: SkillOptions = {}) {
   const router = Router();
   router.use(async (request, response, next) => {
     const actor = await resolveUser(request);
@@ -23,6 +26,18 @@ export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchem
   router.get("/", async (_request, response) => {
     const sources = await database.selectFrom("skill_sources").selectAll().orderBy("url").execute();
     response.json({ sources });
+  });
+  router.get("/:id", async (request, response) => {
+    const detail = await sourceDetails(database, request.params.id);
+    if (!detail) { response.status(404).json({ error: "未找到 Skills 来源" }); return; }
+    response.json(detail);
+  });
+  router.post("/:id/refresh", async (request, response) => {
+    const detail = await sourceDetails(database, request.params.id);
+    if (!detail) { response.status(404).json({ error: "未找到 Skills 来源" }); return; }
+    const result = await discoverGitHubSkills(detail.source.url, options);
+    await saveSkillSnapshot(database, detail.source.id, result.commitSha, result.skills);
+    response.json(await sourceDetails(database, detail.source.id));
   });
   app.use("/api/admin/skill-sources", router);
 }

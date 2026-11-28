@@ -14,8 +14,9 @@ import { registerAuthRoutes } from "./modules/auth/routes.js";
 import { registerRoleRoutes } from "./modules/roles/routes.js";
 import { registerUserRoutes } from "./modules/users/routes.js";
 import { registerSkillRoutes } from "./modules/skills/routes.js";
+import type { SkillOptions } from "./modules/skills/github.js";
 
-export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions = {}) {
+export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions & { skills?: SkillOptions } = {}) {
   const app = express();
   const limits = gatewayLimits(options.limits);
   app.use("/mcp", express.json({ limit: limits.requestBytes }));
@@ -36,7 +37,7 @@ export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions 
   });
 
   registerResourceRoutes(app, database, resolveUser);
-  registerSkillRoutes(app, database, resolveUser);
+  registerSkillRoutes(app, database, resolveUser, options.skills);
   registerApiKeyRoutes(app, database, resolveUser);
   registerAuditRoutes(app, database, resolveUser);
   registerImportRoutes(app, database, resolveUser, limits);
