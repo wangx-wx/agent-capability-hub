@@ -27,6 +27,21 @@ it("publishes only administrator-selected skills to the anonymous catalog", asyn
   expect((await request(platform!.app).get("/api/skills")).body.skills).toEqual([]);
 });
 
+it.each([
+  { ref: undefined, root: true, command: "npx skills@latest add 'https://github.com/example/workflows' --skill='review'" },
+  { ref: "main", root: false, command: "npx skills@latest add 'https://github.com/example/workflows/tree/main/skills/review' --skill='review'" },
+  { ref: "feature/foo", root: false, command: "GH_HOST=github.com npx skills@latest add 'example/workflows/skills/review#feature%2Ffoo' --skill='review'" },
+  { ref: commitA, root: false, command: `npx skills@latest add 'https://github.com/example/workflows/tree/${commitA}/skills/review' --skill='review'` },
+])("preserves root and ref semantics in installation commands for $ref", async ({ ref, root, command }) => {
+  github = await startGitHubSource({ [root ? "SKILL.md" : "skills/review/SKILL.md"]: skillMarkdown("review") });
+  github.refs.set("feature/foo", commitA);
+  platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl } });
+  const source = (await platform.admin.post("/api/admin/skill-sources").send({ url: "https://github.com/example/workflows", ...(ref ? { ref } : {}) })).body.source;
+  const detail = (await platform.admin.post(`/api/admin/skill-sources/${source.id}/refresh`).expect(200)).body;
+  await platform.admin.patch(`/api/admin/skills/${detail.skills[0].id}`).send({ published: true }).expect(200);
+  expect((await request(platform.app).get(`/api/skills/${detail.skills[0].id}/command`).expect(200)).body.command).toBe(command);
+});
+
 it("marks an existing constructor directory missing when a root skill takes priority", async () => {
   const detail = await discover({ "constructor/SKILL.md": skillMarkdown("nested") });
   const skill = detail.skills[0];
