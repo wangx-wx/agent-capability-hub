@@ -76,6 +76,9 @@ export interface SkillSourceTable {
   warnings: Generated<string>;
   ref: Generated<string | null>;
   subpath: Generated<string | null>;
+  error: Generated<string | null>;
+  errorCode: Generated<string | null>;
+  lastAttemptAt: Generated<string | null>;
 }
 
 export interface SkillEntryTable {

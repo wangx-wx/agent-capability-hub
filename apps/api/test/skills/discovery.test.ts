@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest";
 import { startPlatform } from "../fixtures/platform.js";
-import { commitA, skillMarkdown, startGitHubSource } from "../fixtures/github-source.js";
+import { commitA, commitB, skillMarkdown, startGitHubSource } from "../fixtures/github-source.js";
 
 let platform: Awaited<ReturnType<typeof startPlatform>> | undefined;
 let github: Awaited<ReturnType<typeof startGitHubSource>> | undefined;
@@ -15,6 +15,22 @@ it("discovers skill metadata at a fixed commit without reading supporting resour
   expect(github.requests.filter((path) => path.startsWith("/raw/")).every((path) => path.includes(`/${commitA}/`))).toBe(true);
   expect(github.requests.some((path) => path.endsWith("run.sh"))).toBe(false);
   expect((await platform.admin.get(`/api/admin/skill-sources/${source.id}`).expect(200)).body.skills).toEqual(result.body.skills);
+});
+
+it("keeps the last complete snapshot when candidate reads fail or GitHub rate limits a refresh", async () => {
+  github = await startGitHubSource({ "skills/review/SKILL.md": skillMarkdown("original") });
+  platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl } });
+  const source = (await platform.admin.post("/api/admin/skill-sources").send({ url: "https://github.com/example/workflows" })).body.source;
+  const original = (await platform.admin.post(`/api/admin/skill-sources/${source.id}/refresh`).expect(200)).body;
+  github.commits.set(commitB, { "skills/review/SKILL.md": skillMarkdown("updated") }); github.refs.set("main", commitB);
+  github.failures.set(`/raw/example/workflows/${commitB}/skills/review/SKILL.md`, 503);
+  const failed = (await platform.admin.post(`/api/admin/skill-sources/${source.id}/refresh`).expect(200)).body;
+  expect(failed.source).toMatchObject({ status: "incomplete", commitSha: commitA, parsedAt: original.source.parsedAt });
+  expect(failed.skills).toEqual(original.skills);
+  github.failures.set("/api/repos/example/workflows", 403);
+  const limited = (await platform.admin.post(`/api/admin/skill-sources/${source.id}/refresh`).expect(200)).body;
+  expect(limited.source).toMatchObject({ status: "incomplete", errorCode: "rate_limited", commitSha: commitA, parsedAt: original.source.parsedAt });
+  expect(limited.skills).toEqual(original.skills);
 });
 
 it("resolves slash-containing refs and discovers only the selected subtree", async () => {

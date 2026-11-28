@@ -7,6 +7,7 @@ import { parseGitHubSource } from "./source.js";
 import { discoverGitHubSkills } from "./discovery.js";
 import { saveSkillSnapshot, sourceDetails } from "./catalog.js";
 import type { SkillOptions } from "./github.js";
+import { SkillDiscoveryError } from "./errors.js";
 
 export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchema>, resolveUser: ResolveSessionUser, options: SkillOptions = {}) {
   const router = Router();
@@ -35,8 +36,15 @@ export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchem
   router.post("/:id/refresh", async (request, response) => {
     const detail = await sourceDetails(database, request.params.id);
     if (!detail) { response.status(404).json({ error: "未找到 Skills 来源" }); return; }
-    const result = await discoverGitHubSkills(detail.source.url, options, { ref: detail.source.ref, subpath: detail.source.subpath });
-    await saveSkillSnapshot(database, detail.source.id, result.commitSha, result.skills, result.warnings, { ref: result.ref, subpath: result.subpath });
+    await database.updateTable("skill_sources").set({ lastAttemptAt: new Date().toISOString() }).where("id", "=", detail.source.id).execute();
+    try {
+      const result = await discoverGitHubSkills(detail.source.url, options, { ref: detail.source.ref, subpath: detail.source.subpath });
+      await saveSkillSnapshot(database, detail.source.id, result.commitSha, result.skills, result.warnings, { ref: result.ref, subpath: result.subpath });
+    } catch (error) {
+      await database.updateTable("skill_sources").set({ status: error instanceof SkillDiscoveryError ? error.state : "incomplete",
+        error: error instanceof Error ? error.message : "来源读取失败", errorCode: error instanceof SkillDiscoveryError ? error.code : "network_error" })
+        .where("id", "=", detail.source.id).execute();
+    }
     response.json(await sourceDetails(database, detail.source.id));
   });
   app.use("/api/admin/skill-sources", router);

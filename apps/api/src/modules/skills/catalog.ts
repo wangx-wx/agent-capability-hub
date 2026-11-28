@@ -24,6 +24,6 @@ export async function saveSkillSnapshot(database: Kysely<DatabaseSchema>, source
         await transaction.insertInto("skill_entries").values({ id, sourceId, repoRelativeDir: skill.repoRelativeDir, published: 0, missing: 0 }).execute();
       }
     }
-    await transaction.updateTable("skill_sources").set({ status: "ready", commitSha, parsedAt: new Date().toISOString(), warnings: JSON.stringify(warnings), ...scope }).where("id", "=", sourceId).execute();
+    await transaction.updateTable("skill_sources").set({ status: "ready", commitSha, parsedAt: new Date().toISOString(), warnings: JSON.stringify(warnings), error: null, errorCode: null, ...scope }).where("id", "=", sourceId).execute();
   });
 }

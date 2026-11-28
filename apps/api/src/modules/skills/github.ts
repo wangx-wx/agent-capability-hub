@@ -1,4 +1,5 @@
 import { parseGitHubSource } from "./source.js";
+import { gitHubHttpError, SkillDiscoveryError } from "./errors.js";
 
 export interface SkillOptions {
   apiUrl?: string;
@@ -18,11 +19,11 @@ export async function readGitHubSource(url: string, options: SkillOptions = {}, 
   const json = async <T>(path: string, optional = false): Promise<T | null> => {
     const response = await fetch(`${api}/repos/${repository}${path ? `/${path}` : ""}`, { headers: { Accept: "application/vnd.github+json" } });
     if (response.status === 404 && optional) return null;
-    if (!response.ok) throw new Error(`GitHub 读取失败（${response.status}）`);
+    if (!response.ok) throw gitHubHttpError(response.status);
     return response.json() as Promise<T>;
   };
   const info = (await json<{ default_branch: string; private: boolean }>(""))!;
-  if (info.private) throw new Error("首期仅支持公开 GitHub 仓库");
+  if (info.private) throw new SkillDiscoveryError("首期仅支持公开 GitHub 仓库", "private_repository", "error");
   const trees = new Map<string, Promise<Tree | null>>();
   const treeAt = (sha: string, recursive = false) => {
     const path = `git/trees/${sha}${recursive ? "?recursive=1" : ""}`;
@@ -50,14 +51,14 @@ export async function readGitHubSource(url: string, options: SkillOptions = {}, 
     const sha = await locate(commit, candidate.subpath);
     if (sha) matches.push({ ...candidate, commit, sha });
   }
-  if (!matches.length) throw new Error("GitHub ref 或目录不存在");
-  if (matches.length > 1) throw new Error("ambiguous_source：请明确 GitHub ref 和目录");
+  if (!matches.length) throw new SkillDiscoveryError("GitHub ref 或目录不存在", "source_not_found", "error");
+  if (matches.length > 1) throw new SkillDiscoveryError("请明确 GitHub ref 和目录，来源地址存在多种有效拆分", "ambiguous_source", "error");
   const match = matches[0];
   const tree = (await treeAt(match.sha, true))!;
   const read = async (path: string, optional = false) => {
     const response = await fetch(`${raw}/${repository}/${match.commit.sha}/${path.split("/").map(encodeURIComponent).join("/")}`);
     if (response.status === 404 && optional) return null;
-    if (!response.ok) throw new Error(`Skill 文件读取失败（${response.status}）：${path}`);
+    if (!response.ok) throw gitHubHttpError(response.status, true);
     return response.text();
   };
   return { commitSha: match.commit.sha, ref: source.tail.length || scope?.ref ? match.ref : null, subpath: match.subpath || null,
