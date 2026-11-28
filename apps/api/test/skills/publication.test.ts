@@ -1,4 +1,5 @@
 import request from "supertest";
+import { execFileSync } from "node:child_process";
 import { afterEach, expect, it } from "vitest";
 import { startPlatform } from "../fixtures/platform.js";
 import { commitA, commitB, skillMarkdown, startGitHubSource } from "../fixtures/github-source.js";
@@ -24,6 +25,20 @@ it("publishes only administrator-selected skills to the anonymous catalog", asyn
   expect((await request(platform!.app).get("/api/skills").expect(200)).body.skills).toEqual([expect.objectContaining({ id: skill.id, name: "review", commitSha: commitA })]);
   await platform!.admin.patch(`/api/admin/skills/${skill.id}`).send({ published: false }).expect(200);
   expect((await request(platform!.app).get("/api/skills")).body.skills).toEqual([]);
+});
+
+it("generates a directory-bound POSIX command with exact safely quoted arguments", async () => {
+  const name = "-review'$(printf injected)";
+  const detail = await discover({ "skills/public/SKILL.md": skillMarkdown(name) });
+  const skill = detail.skills[0];
+  await platform!.admin.patch(`/api/admin/skills/${skill.id}`).send({ published: true }).expect(200);
+  const result = await request(platform!.app).get(`/api/skills/${skill.id}/command?agent=codex`).expect(200);
+  const argv = execFileSync("/bin/sh", ["-c", `npx() { printf '%s\\n' "$GH_HOST" "$@"; }\n${result.body.command}`], { encoding: "utf8" }).trim().split("\n");
+  expect(argv).toEqual(["github.com", "skills@latest", "add", "example/workflows/skills/public", `--skill=${name}`, "-a", "codex"]);
+  await request(platform!.app).get(`/api/skills/${skill.id}/command?agent=unknown-agent`).expect(400);
+  await platform!.admin.patch(`/api/admin/skills/${skill.id}`).send({ visibility: "restricted" }).expect(200);
+  await request(platform!.app).get(`/api/skills/${skill.id}/command`).expect(404);
+  await platform!.admin.get(`/api/skills/${skill.id}/command`).expect(200);
 });
 
 it("filters special published skills by session roles and applies grant removal immediately", async () => {

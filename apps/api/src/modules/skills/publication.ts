@@ -4,6 +4,7 @@ import type { DatabaseSchema } from "../../database/schema.js";
 import type { AuthenticatedUser, ResolveSessionUser } from "../auth/session.js";
 import { sourceDetails } from "./catalog.js";
 import { visibleResourceIds } from "../tools/catalog.js";
+import { skillInstallCommand } from "./command.js";
 
 export function publishedSkillQuery(database: Kysely<DatabaseSchema>) {
   return database.selectFrom("skill_entries")
@@ -24,6 +25,13 @@ export function registerSkillPublication(app: Express, database: Kysely<Database
   app.get("/api/skills", async (request, response) => {
     const skills = await visibleSkills(database, await resolveUser(request));
     response.json({ skills });
+  });
+  app.get("/api/skills/:id/command", async (request, response) => {
+    const skills = await visibleSkills(database, await resolveUser(request));
+    const skill = skills.find((entry) => entry.id === request.params.id);
+    if (!skill) { response.status(404).json({ error: "未找到可见的 Skill" }); return; }
+    try { response.json({ command: skillInstallCommand(skill, request.query.agent) }); }
+    catch (error) { response.status(400).json({ error: error instanceof Error ? error.message : "安装命令无法生成" }); }
   });
   app.patch("/api/admin/skills/:id", async (request, response) => {
     const actor = await resolveUser(request);
