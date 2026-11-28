@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type FormEvent } from "react";
-import { Plus, RefreshCw, Shield, Trash2 } from "lucide-react";
+import { Plus, RefreshCw, Shield, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "../lib/api";
 import { useRoleManager } from "../hooks/useRoleManager";
@@ -13,11 +13,12 @@ import {
   Input,
   Modal,
   SearchInput,
+  SegmentedControl,
   Skeleton,
   Switch,
   cn,
 } from "../components/ui";
-import { RoleGrantTree } from "../components/domain/RoleGrantTree";
+import { RoleGrantTree, type GrantTab } from "../components/domain/RoleGrantTree";
 import type { Role } from "../types";
 
 export function RolesPage({ setError: _setError }: { setError?: (error: string) => void }) {
@@ -25,6 +26,7 @@ export function RolesPage({ setError: _setError }: { setError?: (error: string) 
   const [roleSearch, setRoleSearch] = useState("");
   const [toolSearch, setToolSearch] = useState("");
   const [onlyGranted, setOnlyGranted] = useState(false);
+  const [activeTab, setActiveTab] = useState<GrantTab>("mcp");
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -54,6 +56,14 @@ export function RolesPage({ setError: _setError }: { setError?: (error: string) 
     const q = roleSearch.trim().toLowerCase();
     return q ? manager.roles.filter((role) => role.name.toLowerCase().includes(q)) : manager.roles;
   }, [manager.roles, roleSearch]);
+
+  const { mcpCount, skillCount } = useMemo(() => {
+    let skills = 0;
+    for (const res of manager.resources) {
+      if (res.type === "skill") skills += 1;
+    }
+    return { mcpCount: manager.services.length, skillCount: skills };
+  }, [manager.services.length, manager.resources]);
 
   const createRole = async (event: FormEvent) => {
     event.preventDefault();
@@ -148,9 +158,10 @@ export function RolesPage({ setError: _setError }: { setError?: (error: string) 
           }
         />
       ) : manager.loadingPage ? (
-        <div className="grid grid-cols-[240px_minmax(0,1fr)] max-[1024px]:grid-cols-1 gap-4">
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-14 w-full" />
           <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-96 w-full" />
         </div>
       ) : manager.roles.length === 0 ? (
         <EmptyState
@@ -165,68 +176,40 @@ export function RolesPage({ setError: _setError }: { setError?: (error: string) 
           }
         />
       ) : (
-        <div className="grid grid-cols-[240px_minmax(0,1fr)] max-[1024px]:grid-cols-1 gap-4 items-start">
-          <aside className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-3 flex flex-col gap-2.5 shadow-[var(--shadow-xs)]">
-            <SearchInput
-              value={roleSearch}
-              onValueChange={setRoleSearch}
-              placeholder="搜索角色…"
-              className="min-w-0 w-full"
-            />
-            <nav className="flex flex-col gap-1" aria-label="角色列表">
-              {visibleRoles.map((role) => {
-                const active = manager.selectedRoleId === role.id;
-                return (
-                  <button
-                    key={role.id}
-                    type="button"
-                    onClick={() => {
-                      if (role.id !== manager.selectedRoleId) {
-                        guardDirty(`切换至角色「${role.name}」将丢失尚未保存的修改`, () =>
-                          manager.setSelectedRoleId(role.id),
-                        );
-                      }
-                    }}
-                    className={cn(
-                      "w-full px-3 py-2.5 rounded-[var(--radius-sm)] text-left cursor-pointer transition-colors",
-                      active
-                        ? "bg-[#EFF6FF] text-[#1D4ED8]"
-                        : "hover:bg-[#EEF0F4] text-[#111827]",
+        <div className="flex flex-col gap-4 pb-20">
+          {/* Top horizontal role switcher bar */}
+          <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-3.5 shadow-[var(--shadow-xs)] flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[12px] font-medium text-[#5B6270]">选择角色</span>
+                <Badge tone="neutral" mono>
+                  共 {manager.roles.length} 个
+                </Badge>
+                {selectedRole && (
+                  <>
+                    <span className="text-[#CBD2DF]" aria-hidden="true">|</span>
+                    <Badge tone="info" mono>
+                      已选 {manager.draftGrants.length} 项授权
+                    </Badge>
+                    {(selectedRole.userCount ?? 0) > 0 && (
+                      <Badge tone="neutral">
+                        <Users size={12} strokeWidth={1.75} />
+                        <span>已分配 {selectedRole.userCount} 人</span>
+                      </Badge>
                     )}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Shield size={14} strokeWidth={1.75} className="shrink-0" />
-                      <span className="text-[13px] font-medium truncate">{role.name}</span>
-                    </div>
-                    <div className="mt-1 pl-5 flex items-center gap-2 font-mono text-[11px] text-[#5B6270] tabular-nums">
-                      <span>{role.grantCount ?? 0} 项授权</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{role.userCount ?? 0} 人</span>
-                    </div>
-                  </button>
-                );
-              })}
-              {visibleRoles.length === 0 && (
-                <p className="py-4 text-center text-[12px] text-[#5B6270]">无匹配角色</p>
-              )}
-            </nav>
-          </aside>
+                  </>
+                )}
+              </div>
 
-          <div className="min-w-0 flex flex-col gap-4 pb-20">
-            <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-4 flex flex-col gap-3 shadow-[var(--shadow-xs)]">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-[16px] font-semibold text-[#111827]">
-                    {selectedRole?.name ?? "资源授权"}
-                  </h2>
-                  <Badge tone="info" mono>
-                    已选 {manager.draftGrants.length} 项
-                  </Badge>
-                  {selectedRole && (selectedRole.userCount ?? 0) > 0 && (
-                    <Badge tone="neutral">已分配 {selectedRole.userCount} 名用户</Badge>
-                  )}
-                </div>
-
+              <div className="flex flex-wrap items-center gap-2">
+                {manager.roles.length > 4 && (
+                  <SearchInput
+                    value={roleSearch}
+                    onValueChange={setRoleSearch}
+                    placeholder="筛选角色…"
+                    className="w-44 max-[640px]:w-full"
+                  />
+                )}
                 <Button
                   size="sm"
                   variant="ghost"
@@ -238,88 +221,148 @@ export function RolesPage({ setError: _setError }: { setError?: (error: string) 
                   <span>删除角色</span>
                 </Button>
               </div>
+            </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[#EEF0F4]">
-                <div className="flex flex-wrap items-center gap-3">
-                  <SearchInput
-                    value={toolSearch}
-                    onValueChange={setToolSearch}
-                    placeholder="搜索服务、工具或技能…"
-                    className="w-60 max-[768px]:w-full"
-                  />
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      checked={onlyGranted}
-                      aria-label="仅看已授权"
-                      onCheckedChange={setOnlyGranted}
+            <nav className="flex flex-wrap items-center gap-2" aria-label="角色列表">
+              {visibleRoles.map((role) => {
+                const active = manager.selectedRoleId === role.id;
+                return (
+                  <button
+                    key={role.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (role.id !== manager.selectedRoleId) {
+                        guardDirty(`切换至角色「${role.name}」将丢失尚未保存的修改`, () =>
+                          manager.setSelectedRoleId(role.id),
+                        );
+                      }
+                    }}
+                    className={cn(
+                      "inline-flex items-center gap-2 px-3.5 py-2 rounded-[var(--radius-sm)] border text-left cursor-pointer transition-all duration-150",
+                      active
+                        ? "bg-[#18181B] border-[#18181B] text-white shadow-[var(--shadow-xs)]"
+                        : "bg-[#F5F6F8]/60 border-[#E2E5EC] text-[#111827] hover:bg-[#EEF0F4] hover:border-[#CBD2DF]",
+                    )}
+                  >
+                    <Shield
+                      size={14}
+                      strokeWidth={1.75}
+                      className={cn("shrink-0", active ? "text-white/85" : "text-[#4B5563]")}
                     />
-                    <span className="text-[12px] text-[#4B5563]">仅看已授权</span>
-                  </div>
-                </div>
+                    <span className="text-[13px] font-medium max-w-[200px] truncate">{role.name}</span>
+                    <span
+                      className={cn(
+                        "font-mono text-[11px] tabular-nums px-1.5 py-0.5 rounded-[4px]",
+                        active
+                          ? "bg-white/15 text-white/90"
+                          : "bg-white text-[#5B6270] border border-[#E2E5EC]",
+                      )}
+                    >
+                      {role.grantCount ?? 0} 项 · {role.userCount ?? 0} 人
+                    </span>
+                  </button>
+                );
+              })}
+              {visibleRoles.length === 0 && (
+                <span className="py-1.5 text-[12px] text-[#5B6270]">无匹配角色</span>
+              )}
+            </nav>
+          </div>
 
-                <Button size="sm" variant="secondary" onClick={toggleAllExpanded}>
-                  {allExpanded ? "全部折叠" : "全部展开"}
+          {/* Unified full-width authorization toolbar with tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <SegmentedControl<GrantTab>
+                aria-label="授权资源分类"
+                value={activeTab}
+                onValueChange={setActiveTab}
+                options={[
+                  { value: "mcp", label: "MCP 服务与工具", count: mcpCount },
+                  { value: "skills", label: "Agent Skills", count: skillCount },
+                ]}
+              />
+              <SearchInput
+                value={toolSearch}
+                onValueChange={setToolSearch}
+                placeholder={activeTab === "mcp" ? "搜索服务或工具…" : "搜索技能名称或描述…"}
+                className="w-64 max-[768px]:w-full"
+              />
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                <Switch
+                  checked={onlyGranted}
+                  aria-label="仅看已授权"
+                  onCheckedChange={setOnlyGranted}
+                />
+                <span className="text-[12px] text-[#4B5563]">仅看已授权</span>
+              </label>
+            </div>
+
+            {activeTab === "mcp" && manager.services.length > 0 && (
+              <Button size="sm" variant="secondary" onClick={toggleAllExpanded}>
+                {allExpanded ? "全部折叠" : "全部展开"}
+              </Button>
+            )}
+          </div>
+
+          {manager.grantsError ? (
+            <EmptyState
+              title="加载角色授权失败"
+              description={manager.grantsError}
+              action={
+                <Button
+                  variant="primary"
+                  onClick={() => void manager.loadGrants(manager.selectedRoleId)}
+                >
+                  重试
+                </Button>
+              }
+            />
+          ) : manager.loadingGrants ? (
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-32 w-full" />
+              <Skeleton className="h-32 w-full" />
+            </div>
+          ) : (
+            <RoleGrantTree
+              tab={activeTab}
+              services={manager.services}
+              resources={manager.resources}
+              grants={manager.draftGrants}
+              toolSearch={toolSearch}
+              onlyGranted={onlyGranted}
+              expandedIds={expandedIds}
+              onToggleExpand={(id) =>
+                setExpandedIds((prev) => ({ ...prev, [id]: !(prev[id] ?? true) }))
+              }
+              onChangeGrants={manager.setDraftGrants}
+            />
+          )}
+
+          {manager.dirtyCount > 0 && (
+            <div className="sticky bottom-4 z-20 rounded-[var(--radius-md)] border border-[#BFDBFE] bg-white/95 backdrop-blur px-4 py-3 shadow-[var(--shadow-md)] flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[13px] font-medium text-[#111827] tabular-nums">
+                {selectedRole ? `角色「${selectedRole.name}」有 ` : "有 "}
+                {manager.dirtyCount} 项未保存更改
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={manager.saving}
+                  onClick={() => manager.setDraftGrants(manager.savedGrants)}
+                >
+                  撤销
+                </Button>
+                <Button
+                  variant="primary"
+                  loading={manager.saving}
+                  onClick={() => void manager.saveGrants()}
+                >
+                  {manager.saving ? "保存中…" : "保存授权"}
                 </Button>
               </div>
             </div>
-
-            {manager.grantsError ? (
-              <EmptyState
-                title="加载角色授权失败"
-                description={manager.grantsError}
-                action={
-                  <Button
-                    variant="primary"
-                    onClick={() => void manager.loadGrants(manager.selectedRoleId)}
-                  >
-                    重试
-                  </Button>
-                }
-              />
-            ) : manager.loadingGrants ? (
-              <div className="flex flex-col gap-3">
-                <Skeleton className="h-32 w-full" />
-                <Skeleton className="h-32 w-full" />
-              </div>
-            ) : (
-              <RoleGrantTree
-                services={manager.services}
-                resources={manager.resources}
-                grants={manager.draftGrants}
-                toolSearch={toolSearch}
-                onlyGranted={onlyGranted}
-                expandedIds={expandedIds}
-                onToggleExpand={(id) =>
-                  setExpandedIds((prev) => ({ ...prev, [id]: !(prev[id] ?? true) }))
-                }
-                onChangeGrants={manager.setDraftGrants}
-              />
-            )}
-
-            {manager.dirtyCount > 0 && (
-              <div className="sticky bottom-4 z-20 rounded-[var(--radius-md)] border border-[#BFDBFE] bg-white/95 backdrop-blur px-4 py-3 shadow-[var(--shadow-md)] flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[13px] font-medium text-[#111827] tabular-nums">
-                  有 {manager.dirtyCount} 项未保存更改
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    disabled={manager.saving}
-                    onClick={() => manager.setDraftGrants(manager.savedGrants)}
-                  >
-                    撤销
-                  </Button>
-                  <Button
-                    variant="primary"
-                    loading={manager.saving}
-                    onClick={() => void manager.saveGrants()}
-                  >
-                    {manager.saving ? "保存中…" : "保存授权"}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
+          )}
         </div>
       )}
 
@@ -333,7 +376,7 @@ export function RolesPage({ setError: _setError }: { setError?: (error: string) 
           }
         }}
         title="新建角色"
-        description="创建后可在右侧授权树中按服务和工具精确授权。"
+        description="创建后可在下方授权工作区中按服务、工具或受限技能精确授权。"
         size="sm"
         busy={creating}
         footer={

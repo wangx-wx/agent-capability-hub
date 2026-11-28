@@ -26,6 +26,7 @@ test("administrator registers a source and publishes a selected skill for anonym
   const special = page.getByRole("article", { name: "special-workflow", exact: true });
   await special.getByLabel("special-workflow可见性").selectOption("restricted");
   await special.getByRole("button", { name: "发布", exact: true }).click();
+  await page.getByRole("button", { name: "关闭", exact: true }).click();
   await page.getByRole("button", { name: "Skills 广场", exact: true }).click();
   await expect(page.getByRole("article", { name: "special-workflow", exact: true })).toBeVisible();
   const visitor = await browser.newContext();

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import {
   Boxes,
   ChevronDown,
+  GitBranch,
   KeyRound,
   LayoutGrid,
   Lock,
@@ -12,6 +13,7 @@ import {
   ScrollText,
   Server,
   Shield,
+  Sparkles,
   UserRound,
   Users,
   X,
@@ -195,9 +197,9 @@ export function AppShell({
           title: "能力接入",
           items: [
             { id: "services", label: "MCP 服务", icon: Server },
-            { id: "skill-sources", label: "Skills 来源", icon: Boxes },
+            { id: "skill-sources", label: "Skills 来源", icon: GitBranch },
             { id: "audit", label: "调用审计", icon: ScrollText },
-            { id: "skills", label: "Skills 广场", icon: Boxes },
+            { id: "skills", label: "Skills 广场", icon: Sparkles },
           ],
         },
         {
@@ -222,7 +224,7 @@ export function AppShell({
           items: [
             { id: "services", label: "MCP 服务", icon: Server },
             { id: "audit", label: "调用审计", icon: ScrollText },
-            { id: "skills", label: "Skills 广场", icon: Boxes },
+            { id: "skills", label: "Skills 广场", icon: Sparkles },
           ],
         },
       ];
