@@ -12,7 +12,7 @@ export async function sourceDetails(database: Kysely<DatabaseSchema>, id: string
   return { source: { ...source, warnings: JSON.parse(source.warnings) as string[] }, skills: entries.map((entry) => ({ ...entry, published: Boolean(entry.published), missing: Boolean(entry.missing) })) };
 }
 
-export async function saveSkillSnapshot(database: Kysely<DatabaseSchema>, sourceId: string, commitSha: string, skills: DiscoveredSkill[], warnings: string[]) {
+export async function saveSkillSnapshot(database: Kysely<DatabaseSchema>, sourceId: string, commitSha: string, skills: DiscoveredSkill[], warnings: string[], scope: { ref: string | null; subpath: string | null }) {
   await database.transaction().execute(async (transaction) => {
     for (const skill of skills) {
       const existing = await transaction.selectFrom("skill_entries").select("id").where("sourceId", "=", sourceId)
@@ -24,6 +24,6 @@ export async function saveSkillSnapshot(database: Kysely<DatabaseSchema>, source
         await transaction.insertInto("skill_entries").values({ id, sourceId, repoRelativeDir: skill.repoRelativeDir, published: 0, missing: 0 }).execute();
       }
     }
-    await transaction.updateTable("skill_sources").set({ status: "ready", commitSha, parsedAt: new Date().toISOString(), warnings: JSON.stringify(warnings) }).where("id", "=", sourceId).execute();
+    await transaction.updateTable("skill_sources").set({ status: "ready", commitSha, parsedAt: new Date().toISOString(), warnings: JSON.stringify(warnings), ...scope }).where("id", "=", sourceId).execute();
   });
 }

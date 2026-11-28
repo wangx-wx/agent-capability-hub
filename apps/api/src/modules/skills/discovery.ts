@@ -1,25 +1,26 @@
 import { posix } from "node:path";
-import { readGitHubSource, type SkillOptions } from "./github.js";
+import { readGitHubSource, type SkillOptions, type SourceScope } from "./github.js";
 import { parseSkillMetadata } from "./metadata.js";
 import { AGENT_SKILL_DIRECTORIES } from "./agents.js";
 
 export interface DiscoveredSkill { repoRelativeDir: string; name: string; description: string }
 
-export async function discoverGitHubSkills(url: string, options: SkillOptions = {}) {
-  const github = await readGitHubSource(url, options);
+export async function discoverGitHubSkills(url: string, options: SkillOptions = {}, scope?: SourceScope) {
+  const github = await readGitHubSource(url, options, scope);
   const skills: DiscoveredSkill[] = [];
   const warnings: string[] = [];
   const files = new Set(github.tree.filter((entry) => entry.type === "blob").map((entry) => entry.path));
   const parsed = new Set<string>();
   const names = new Set<string>();
   const skip = new Set([".git", "node_modules", "dist", "build", "__pycache__"]);
-  const jsonFile = async (path: string) => {
-    if (!files.has(path)) return null;
-    const text = await github.read(path);
+  const jsonFile = async (path: string, probe = false) => {
+    if (!files.has(path) && !probe) return null;
+    const text = await github.read(path, probe);
+    if (text === null) return null;
     try { return JSON.parse(text); }
     catch { warnings.push(`${path}: JSON 清单无效，已忽略`); return null; }
   };
-  const lock = await jsonFile("skills-lock.json");
+  const lock = await jsonFile("skills-lock.json", Boolean(github.subpath));
   const normalizeName = (name: string) => name.toLowerCase().replace(/[\s_]+/g, "-");
   const locked = new Set<string>((lock && [1, 2].includes(lock.version) && lock.skills && typeof lock.skills === "object" && !Array.isArray(lock.skills)
     ? Object.keys(lock.skills) : []).map(normalizeName));
@@ -30,7 +31,7 @@ export async function discoverGitHubSkills(url: string, options: SkillOptions = 
     if (!files.has(path)) return false;
     if (parsed.has(path)) return true;
     parsed.add(path);
-    const text = await github.read(path);
+    const text = (await github.read(path))!;
     let metadata;
     try { metadata = parseSkillMetadata(text); }
     catch (error) { warnings.push(`${path}: ${error instanceof Error ? error.message : "元数据无效"}`); return true; }
@@ -41,8 +42,9 @@ export async function discoverGitHubSkills(url: string, options: SkillOptions = 
     }
     return true;
   };
-  await trySkill(".");
-  if (skills.length) return { commitSha: github.commitSha, skills, warnings };
+  const result = () => ({ commitSha: github.commitSha, ref: github.ref, subpath: github.subpath, skills, warnings });
+  await trySkill(github.searchRoot);
+  if (skills.length) return result();
   const walk = async (dir: string, maxDepth: number, depth = 1): Promise<void> => {
     for (const child of children(dir)) {
       if (skip.has(posix.basename(child))) continue;
@@ -54,7 +56,7 @@ export async function discoverGitHubSkills(url: string, options: SkillOptions = 
     ...AGENT_SKILL_DIRECTORIES.map((dir): [string, number] => [dir, 3])];
   const relativePath = (value: unknown) => typeof value === "string" && value.startsWith("./") && !value.includes("\\") &&
     !posix.normalize(value).startsWith("../") && posix.normalize(value) !== "..";
-  const custom = await jsonFile("skills.sh.json");
+  const custom = await jsonFile(posix.join(github.searchRoot, "skills.sh.json"));
   if (Array.isArray(custom?.paths)) for (const path of custom.paths) {
     if (relativePath(path) && posix.normalize(path) !== ".") containers.push([posix.normalize(path).replace(/\/+$/, ""), 3]);
   }
@@ -67,22 +69,22 @@ export async function discoverGitHubSkills(url: string, options: SkillOptions = 
     }
     containers.push([posix.join(base, "skills"), 1]);
   };
-  const marketplace = await jsonFile(".claude-plugin/marketplace.json");
+  const marketplace = await jsonFile(posix.join(github.searchRoot, ".claude-plugin/marketplace.json"));
   const pluginRoot = marketplace?.metadata?.pluginRoot;
   if (pluginRoot === undefined || relativePath(pluginRoot)) for (const plugin of Array.isArray(marketplace?.plugins) ? marketplace.plugins : []) {
     if (plugin.source !== undefined && !relativePath(plugin.source)) continue;
     pluginContainers(posix.join(pluginRoot ?? ".", plugin.source ?? "."), plugin.skills);
   }
-  const plugin = await jsonFile(".claude-plugin/plugin.json");
+  const plugin = await jsonFile(posix.join(github.searchRoot, ".claude-plugin/plugin.json"));
   if (plugin) pluginContainers(".", plugin.skills);
   for (const [dir, depth] of containers) {
-    await walk(dir, depth);
+    await walk(posix.join(github.searchRoot, dir), depth);
   }
   const fallback = async (dir: string, depth = 0): Promise<void> => {
     await trySkill(dir);
     if (depth === 5) return;
     for (const child of children(dir)) if (!skip.has(posix.basename(child))) await fallback(child, depth + 1);
   };
-  if (!skills.length) await fallback(".");
-  return { commitSha: github.commitSha, skills, warnings };
+  if (!skills.length) await fallback(github.searchRoot);
+  return result();
 }

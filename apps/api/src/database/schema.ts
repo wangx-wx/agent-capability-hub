@@ -74,6 +74,8 @@ export interface SkillSourceTable {
   commitSha: string | null;
   parsedAt: string | null;
   warnings: Generated<string>;
+  ref: Generated<string | null>;
+  subpath: Generated<string | null>;
 }
 
 export interface SkillEntryTable {

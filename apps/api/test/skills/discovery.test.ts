@@ -17,6 +17,17 @@ it("discovers skill metadata at a fixed commit without reading supporting resour
   expect((await platform.admin.get(`/api/admin/skill-sources/${source.id}`).expect(200)).body.skills).toEqual(result.body.skills);
 });
 
+it("resolves slash-containing refs and discovers only the selected subtree", async () => {
+  github = await startGitHubSource({ "catalog/skills/review/SKILL.md": skillMarkdown("scoped"), "skills/outside/SKILL.md": skillMarkdown("outside") });
+  github.refs.set("feature/foo", commitA);
+  platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl } });
+  const source = (await platform.admin.post("/api/admin/skill-sources").send({ url: "https://github.com/example/workflows/tree/feature/foo/catalog" })).body.source;
+  const result = await platform.admin.post(`/api/admin/skill-sources/${source.id}/refresh`).expect(200);
+  expect(result.body.source).toMatchObject({ ref: "feature/foo", subpath: "catalog", commitSha: commitA });
+  expect(result.body.skills).toEqual([expect.objectContaining({ name: "scoped", repoRelativeDir: "catalog/skills/review" })]);
+  expect(github.requests.some((path) => path.endsWith("skills/outside/SKILL.md"))).toBe(false);
+});
+
 it("discovers agent and manifest containers while excluding locked third-party skills", async () => {
   github = await startGitHubSource({
     "skills-lock.json": JSON.stringify({ version: 2, skills: { "third-party": {} } }),
