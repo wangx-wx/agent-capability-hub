@@ -5,7 +5,7 @@ import { cn } from "./cn";
 export const DropdownMenu = DropdownPrimitive.Root;
 export const DropdownMenuTrigger = DropdownPrimitive.Trigger;
 export const DropdownMenuSeparator = () => (
-  <DropdownPrimitive.Separator className="my-1 h-px bg-[#E2E5EC]" />
+  <DropdownPrimitive.Separator className="my-1 h-px bg-[var(--border-subtle)]" />
 );
 
 export function DropdownMenuContent({

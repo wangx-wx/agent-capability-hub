@@ -63,7 +63,8 @@ export function LoginPage({ onLogin }: LoginPageProps) {
         <div className="inline-flex items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="inline-grid place-items-center h-8 w-8 rounded-[var(--radius-sm)] bg-[var(--primary)] text-white shrink-0"
+            style={{ background: "var(--brand-gradient)" }}
+            className="inline-grid place-items-center h-8 w-8 rounded-[var(--radius-sm)] text-white shadow-[var(--primary-shadow)] shrink-0"
           >
             <Boxes size={18} strokeWidth={1.75} />
           </span>

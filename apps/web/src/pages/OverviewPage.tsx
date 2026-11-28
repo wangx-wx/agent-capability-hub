@@ -288,7 +288,7 @@ export function OverviewPage({
         </div>
 
         <div className="relative">
-          <pre className="m-0 overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--primary)] text-[#F8FAFC] p-4 font-mono text-[12px] leading-relaxed">
+          <pre className="m-0 overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border-code)] bg-[var(--bg-code)] text-[var(--text-code)] p-4 font-mono text-[12px] leading-relaxed">
             {snippetContent}
           </pre>
           <div className="mt-2 flex justify-end">

@@ -160,7 +160,7 @@ export function CreateKeyModal({
                   className={cn(
                     "h-9 px-3 rounded-[var(--radius-sm)] border text-[13px] font-medium cursor-pointer transition-colors",
                     active
-                      ? "border-[#18181B] bg-[var(--primary)] text-white"
+                      ? "border-transparent bg-[var(--primary)] text-[var(--primary-fg)] shadow-[var(--primary-shadow)]"
                       : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]",
                   )}
                 >
