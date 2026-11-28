@@ -17,6 +17,19 @@ it("discovers skill metadata at a fixed commit without reading supporting resour
   expect((await platform.admin.get(`/api/admin/skill-sources/${source.id}`).expect(200)).body.skills).toEqual(result.body.skills);
 });
 
+it("reports ambiguous URL splits and lets the administrator explicitly choose ref and subpath", async () => {
+  github = await startGitHubSource({ "foo/catalog/skills/other/SKILL.md": skillMarkdown("other"), "catalog/skills/chosen/SKILL.md": skillMarkdown("chosen") });
+  github.refs.set("feature", commitA); github.refs.set("feature/foo", commitA);
+  platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl } });
+  const url = "https://github.com/example/workflows/tree/feature/foo/catalog";
+  const ambiguous = (await platform.admin.post("/api/admin/skill-sources").send({ url })).body.source;
+  expect((await platform.admin.post(`/api/admin/skill-sources/${ambiguous.id}/refresh`).expect(200)).body.source).toMatchObject({ status: "error", errorCode: "ambiguous_source", commitSha: null });
+  const chosen = (await platform.admin.post("/api/admin/skill-sources").send({ url, ref: "feature/foo", subpath: "catalog" })).body.source;
+  const result = await platform.admin.post(`/api/admin/skill-sources/${chosen.id}/refresh`).expect(200);
+  expect(result.body.source.status).toBe("ready");
+  expect(result.body.skills).toEqual([expect.objectContaining({ name: "chosen", repoRelativeDir: "catalog/skills/chosen" })]);
+});
+
 it("expands truncated GitHub trees before publishing a complete discovery snapshot", async () => {
   github = await startGitHubSource({ "skills/a/SKILL.md": skillMarkdown("alpha"), "skills/b/SKILL.md": skillMarkdown("beta") });
   github.truncated = true;

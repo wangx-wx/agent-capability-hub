@@ -22,3 +22,14 @@ export function parseGitHubSource(input: unknown): GitHubSource {
   }
   return { owner, repo, tail };
 }
+
+export function configuredSourceScope(source: GitHubSource, ref: unknown, subpath: unknown) {
+  if (ref !== undefined && (typeof ref !== "string" || !ref || /[\\\x00-\x20~^:?*\[\]#]/.test(ref) || ref.includes(".."))) throw new Error("GitHub ref 格式无效");
+  if (subpath !== undefined && (typeof subpath !== "string" || subpath.startsWith("/") || /[\\\x00-\x1f\x7f]/.test(subpath) || subpath.split("/").some((part) => part === "." || part === ".."))) {
+    throw new Error("GitHub 子目录必须是安全的仓库相对路径");
+  }
+  const explicitRef = typeof ref === "string" ? ref : null;
+  const tail = source.tail.join("/");
+  if (explicitRef && source.tail.length && tail !== explicitRef && !tail.startsWith(explicitRef + "/")) throw new Error("明确指定的 ref 与来源 URL 不一致");
+  return { ref: explicitRef, subpath: typeof subpath === "string" ? subpath || null : explicitRef && source.tail.length ? tail.slice(explicitRef.length).replace(/^\//, "") || null : null };
+}
