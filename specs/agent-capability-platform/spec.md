@@ -97,12 +97,12 @@
 
 ### Skills 广场
 
-- GitHub 来源地址的发现边界、无 clone 解析流程与 `skills@1.9.0` 默认发现规则以 [Skills 广场 GitHub 来源解析规格](../20261127-skills-github-discovery.md) 为准。
-- 公共 Skills 可公开浏览；特殊 Skills 仅登录可见，并按普通角色授权过滤。固定管理员角色可见全部特殊 Skills。
-- 管理员登记/策展 GitHub 插件/Skill 来源；平台只解析展示条目，不托管源文件、不下载 Skill 完整内容。安装由用户本地 `skills` CLI 直接从 GitHub 来源完成。
-- 展示页面和安装命令属于产品能力，但具体元数据字段尚未确定，用户明确留待后续讨论。
-- 广场首期以 `npx skills@latest add` 安装命令为准；解析规则对齐 npm `skills@1.9.0`，不启用会要求完整检出仓库的 `--full-depth` 模式。
-- 仓库采用哪个分支、tag 或 commit，以及如何刷新目录版本，留到实施时讨论。平台不替用户选择或下载 Skill 版本。
+- GitHub 来源地址的发现边界、无 clone 解析流程、`skills@1.9.0` 发现基准、命令绑定与转义、策展刷新及请求预算以 [Skills 广场 GitHub 来源解析规格](../20261127-skills-github-discovery.md) 为准。
+- 公共 Skills 可公开浏览；特殊 Skills 仅登录可见，并按普通角色授权过滤。固定管理员角色可见全部特殊 Skills。对于公开 GitHub 仓库来源，角色授权仅控制广场目录可见性，不构成内容级访问控制。
+- 管理员登记/策展 GitHub 插件/Skill 来源；平台只解析展示条目，不托管源文件、不下载 Skill 完整内容。浏览只读平台快照，刷新才访问 GitHub；安装由用户本地 `skills` CLI 直接从 GitHub 来源完成。
+- 展示页面和安装命令属于产品能力，具体扩展展示字段可按最小闭环逐步补充。
+- 广场首期以 `npx skills@latest add` 安装命令为准，并绑定到已解析的所选 Skill 目录；发现规则基线固定对齐 npm `skills@1.9.0`（不启用 `--full-depth`），明示不保证未来所有 CLI 版本与快照永久一致。
+- 安装命令跟随来源 `ref` 的可变语义（显式输入 commit SHA 时保持固定）；快照仅用于目录展示与追溯，平台不替用户锁定或下载 Skill 版本。
 - Skill 内容遵循公开的 Agent Skills 规范，不另创一套文件格式。
 
 ### 工作台与 A2A 阶段
@@ -151,3 +151,4 @@
 - “来源 Agent”可从 MCP 客户端初始化信息取得名称/版本并作辅助标注；该信息由客户端自报，可信度低于 API Key。
 - 本文明确保留为后续讨论的事项：Skills 广场页面交互与完整元数据、来源缓存/刷新策略、OpenAPI/cURL 导入细节、审计保留周期与额外字段。
 - 2026-11-27 修订：Skills GitHub 来源发现和 `skills@1.9.0` 行为已完成调研，详见[专用规格](../20261127-skills-github-discovery.md)。本规格替代原先“安装器解析能力尚未调研”的条款；规格没有涵盖的来源授权和缓存细节仍待实施前决定。
+- 2026-11-28 修订：经 AGY 与 CODEX 多轮方案讨论并由用户确认，[专用规格](../20261127-skills-github-discovery.md) 已补充完整发现契约、所选目录绑定、主机与 POSIX 转义、策展刷新与 `missing` 生命周期、GitHub 请求预算，以及两项产品决策（安装跟随来源可变 `ref`、命令延续 `npx skills@latest add`）。
