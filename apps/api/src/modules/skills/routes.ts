@@ -8,8 +8,10 @@ import { discoverGitHubSkills } from "./discovery.js";
 import { saveSkillSnapshot, sourceDetails } from "./catalog.js";
 import type { SkillOptions } from "./github.js";
 import { SkillDiscoveryError } from "./errors.js";
+import { registerSkillPublication } from "./publication.js";
 
 export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchema>, resolveUser: ResolveSessionUser, options: SkillOptions = {}) {
+  registerSkillPublication(app, database, resolveUser);
   const active = new Map<string, { controller: AbortController; done: Promise<void> }>();
   const router = Router();
   router.use(async (request, response, next) => {
