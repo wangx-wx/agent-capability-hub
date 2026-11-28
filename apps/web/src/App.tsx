@@ -14,6 +14,7 @@ import { AuditPage } from "./pages/AuditPage";
 import { UsersPage } from "./pages/UsersPage";
 import { RolesPage } from "./pages/RolesPage";
 import { KeysPage } from "./pages/KeysPage";
+import { SkillsPage } from "./pages/SkillsPage";
 import type { SecretReveal, SessionUser } from "./types";
 
 export default function App() {
@@ -76,6 +77,8 @@ export default function App() {
         <div className="min-h-screen grid place-items-center bg-[#F5F6F8] text-[13px] text-[#4B5563]">
           正在连接本地实例…
         </div>
+      ) : route.view === "skills" ? (
+        <SkillsPage user={user} onWorkspace={() => navigate("overview")} />
       ) : !user ? (
         <LoginPage
           onLogin={(loggedIn) => {
