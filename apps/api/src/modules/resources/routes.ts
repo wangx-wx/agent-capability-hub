@@ -120,9 +120,13 @@ export function registerResourceRoutes(app: Express, database: Kysely<DatabaseSc
         resource.type === "service" &&
         (allowed.has(resource.id) || tools.some((tool) => tool.parentId === resource.id)),
     );
+    const entries = await database.selectFrom("skill_entries").select(["id", "published", "missing"]).execute();
+    const managedSkills = new Set(entries.map((entry) => entry.id));
+    const publishedSkills = new Set(entries.filter((entry) => entry.published && !entry.missing).map((entry) => entry.id));
     const skills = resources.filter(
       (resource) =>
         resource.type === "skill" &&
+        (!managedSkills.has(resource.id) || publishedSkills.has(resource.id)) &&
         (resource.visibility === "public" || allowed.has(resource.id) || Boolean(key.isAdmin)),
     );
     response.json({ services, tools, skills });

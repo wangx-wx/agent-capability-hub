@@ -27,6 +27,18 @@ it("publishes only administrator-selected skills to the anonymous catalog", asyn
   expect((await request(platform!.app).get("/api/skills")).body.skills).toEqual([]);
 });
 
+it("does not leak unpublished or missing managed skills through existing API Key capabilities", async () => {
+  const detail = await discover({ "skills/review/SKILL.md": skillMarkdown("review") });
+  const skill = detail.skills[0];
+  const capabilities = () => request(platform!.app).get("/api/capabilities").set("Authorization", `Bearer ${platform!.token}`).expect(200);
+  expect((await capabilities()).body.skills.map((entry: { id: string }) => entry.id)).not.toContain(skill.id);
+  await platform!.admin.patch(`/api/admin/skills/${skill.id}`).send({ published: true }).expect(200);
+  expect((await capabilities()).body.skills.map((entry: { id: string }) => entry.id)).toContain(skill.id);
+  github!.commits.set(commitB, {}); github!.refs.set("main", commitB);
+  await platform!.admin.post(`/api/admin/skill-sources/${detail.source.id}/refresh`).expect(200);
+  expect((await capabilities()).body.skills.map((entry: { id: string }) => entry.id)).not.toContain(skill.id);
+});
+
 it("retains publication and role grants across missing and reappearing source directories", async () => {
   const detail = await discover({ "skills/review/SKILL.md": skillMarkdown("review") });
   const skill = detail.skills[0];
