@@ -79,13 +79,30 @@ test("refreshed roles top-bar + tabs, skill sources drawer, and skills plaza ren
   await page.getByRole("button", { name: "保存授权", exact: true }).click();
   await page.screenshot({ path: path.join(ARTIFACT_DIR, "roles-skills-tab.png"), fullPage: true });
 
-  // 3. Skills Plaza modern card grid + dark terminal command preview (authenticated -> 进入工作台)
+  // 3. Skills Plaza modern card grid + direct copy without expanding command block
   await page.getByRole("button", { name: "Skills 广场", exact: true }).click();
   await expect(page.getByRole("button", { name: "进入工作台", exact: true })).toBeVisible();
+  const agentOptions = await page.getByLabel("安装目标 Agent").locator("option").allTextContents();
+  expect(agentOptions).toEqual([
+    "本地 CLI 自动选择",
+    "antigravity",
+    "antigravity-cli",
+    "openclaw",
+    "cline",
+    "codex",
+    "codebuddy",
+    "claude-code",
+    "gemini-cli",
+    "opencode",
+    "pi",
+    "grok",
+    "hermes-agent",
+    "qoder",
+  ]);
   const card = page.getByRole("article", { name: "browser-review", exact: true });
   await expect(card).toBeVisible();
   await card.getByRole("button", { name: "复制安装命令", exact: true }).click();
-  await expect(card.locator("pre")).toBeVisible();
+  await expect(card.locator("pre")).toHaveCount(0);
   await page.screenshot({ path: path.join(ARTIFACT_DIR, "skills-plaza-desktop.png"), fullPage: true });
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

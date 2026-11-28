@@ -37,7 +37,7 @@ export function SkillsPage({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [copying, setCopying] = useState<string | null>(null);
-  const [command, setCommand] = useState<{ id: string; text: string } | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [agents, setAgents] = useState<string[]>([]);
   const [agent, setAgent] = useState("");
 
@@ -86,9 +86,12 @@ export function SkillsPage({
       const result = await api<{ command: string }>(
         `/api/skills/${skill.id}/command${agent ? `?agent=${encodeURIComponent(agent)}` : ""}`,
       );
-      setCommand({ id: skill.id, text: result.command });
-      if (await copyText(result.command)) toast.success("安装命令已复制，请在本机终端执行");
-      else setError("无法自动复制，请手动复制下面的安装命令");
+      if (await copyText(result.command)) {
+        setCopiedId(skill.id);
+        toast.success("安装命令已复制，请在本机终端执行");
+      } else {
+        setError(`无法自动复制，请手动执行：${result.command}`);
+      }
     } catch (reason) {
       setError(errorMessage(reason));
     } finally {
@@ -206,7 +209,7 @@ export function SkillsPage({
                       disabled={Boolean(copying)}
                       onChange={(event) => {
                         setAgent(event.target.value);
-                        setCommand(null);
+                        setCopiedId(null);
                       }}
                       className="appearance-none h-9 rounded-xl border border-[#E2E5EC] bg-[#F5F6F8] pl-3 pr-8 text-[13px] font-medium text-[#111827] hover:bg-[#EEF0F4] focus:outline-none focus:border-[#2563EB] disabled:opacity-50 cursor-pointer"
                     >
@@ -326,7 +329,7 @@ export function SkillsPage({
             <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] max-[400px]:grid-cols-1 gap-5 items-start">
               {visible.map((skill) => {
                 const pinnedCommit = Boolean(skill.ref && /^[a-f0-9]{40}$/i.test(skill.ref));
-                const copiedThis = command?.id === skill.id;
+                const copiedThis = copiedId === skill.id;
                 return (
                   <article
                     key={skill.id}
@@ -353,15 +356,24 @@ export function SkillsPage({
                               </Badge>
                             )}
                           </div>
-                          <a
-                            href={skill.sourceUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="mt-0.5 inline-flex items-center gap-1 max-w-full text-[12px] text-[#5B6270] hover:text-[#2563EB] transition-colors"
-                          >
-                            <span className="truncate">{formatRepoLabel(skill.sourceUrl)}</span>
-                            <ExternalLink size={11} strokeWidth={1.75} className="shrink-0" />
-                          </a>
+                          <div className="mt-0.5 flex items-center justify-between gap-2">
+                            <a
+                              href={skill.sourceUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 min-w-0 text-[12px] text-[#5B6270] hover:text-[#2563EB] transition-colors"
+                            >
+                              <span className="truncate">{formatRepoLabel(skill.sourceUrl)}</span>
+                              <ExternalLink size={11} strokeWidth={1.75} className="shrink-0" />
+                            </a>
+                            <Tooltip
+                              content={`快照 ${skill.commitSha.slice(0, 12)} · ${formatDateTime(skill.parsedAt)}`}
+                            >
+                              <span className="text-[11px] font-mono text-[#6B7280] tabular-nums shrink-0">
+                                @{skill.commitSha.slice(0, 7)}
+                              </span>
+                            </Tooltip>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -378,13 +390,6 @@ export function SkillsPage({
                         <GitBranch size={11} strokeWidth={1.75} className="text-[#6B7280]" />
                         {skill.ref ?? "默认分支"}
                       </span>
-                      <Tooltip
-                        content={`快照 ${skill.commitSha.slice(0, 12)} · ${formatDateTime(skill.parsedAt)}`}
-                      >
-                        <span className="ml-auto text-[11px] text-[#6B7280] tabular-nums">
-                          @{skill.commitSha.slice(0, 7)}
-                        </span>
-                      </Tooltip>
                     </div>
 
                     {skill.refreshStatus !== "ready" && (
@@ -414,21 +419,6 @@ export function SkillsPage({
                         <span>复制安装命令</span>
                       </Button>
                     </div>
-
-                    {copiedThis && command && (
-                      <div className="mt-3.5 overflow-hidden rounded-xl border border-[#27272A] bg-[#18181B]">
-                        <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/10 text-[11px] text-[#A1A1AA]">
-                          <span className="inline-flex items-center gap-1.5 font-mono">
-                            <Terminal size={11} strokeWidth={1.75} />
-                            <span>Terminal</span>
-                          </span>
-                          <span className="text-[#4ADE80]">已复制</span>
-                        </div>
-                        <pre className="max-w-full overflow-x-auto px-3.5 py-2.5 text-[12px] font-mono text-[#F4F4F5] leading-relaxed">
-                          {command.text}
-                        </pre>
-                      </div>
-                    )}
                   </article>
                 );
               })}

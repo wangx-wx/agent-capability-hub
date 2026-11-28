@@ -13,6 +13,7 @@
    - 来源卡片展示 `owner/repo` 标题、状态 `Badge`、分支/子目录/快照标签与快捷操作；登记成功后自动打开详情抽屉触发解析与发布管理。
 3. **Skills 广场（`SkillsPage`）与免鉴权首页路由（`router.ts`）**：
    - 站点首页 `/`（空 hash 与 `#/skills`）默认直接渲染免鉴权的 **Skills 广场**；顶栏右上角未登录时展示 **「登录」**，登录后变为 **「进入工作台」**。
-   - 视觉重构为现代开发者网站首页：极简毛玻璃顶栏 + 居中点阵微光 Hero 区（大标题、居中一体化搜索/目标 Agent 栏、能力统计）+ 仓库快捷过滤胶囊 + 悬停抬升卡片网格与带标题栏的深色终端代码块 + 简约页脚。
+   - 视觉重构为现代开发者网站首页：极简毛玻璃顶栏 + 居中点阵微光 Hero 区（大标题、居中一体化搜索/目标 Agent 栏、能力统计）+ 仓库快捷过滤胶囊 + 悬停抬升卡片网格（快照居右对齐仓库行、点击复制安装命令直接复制不展开命令块）+ 简约页脚。
+   - 目标 Agent 列表精简为 13 个常用 Agent：`antigravity`, `antigravity-cli`, `openclaw`, `cline`, `codex`, `codebuddy`, `claude-code`, `gemini-cli`, `opencode`, `pi`, `grok`, `hermes-agent`, `qoder`。
 4. **侧边栏图标区分（`AppShell`）**：
    - 「Skills 来源」使用 `GitBranch`，「Skills 广场」使用 `Sparkles`，与品牌图标 `Boxes` 区分。
