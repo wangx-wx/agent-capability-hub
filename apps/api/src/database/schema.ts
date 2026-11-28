@@ -87,6 +87,7 @@ export interface SkillEntryTable {
   repoRelativeDir: string;
   published: number;
   missing: number;
+  missingReason: Generated<string | null>;
 }
 
 export interface ServiceTable {

@@ -52,7 +52,7 @@ export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchem
       try {
         const result = await discoverGitHubSkills(detail.source.url, options, { ref: detail.source.ref, subpath: detail.source.subpath }, controller.signal);
         controller.signal.throwIfAborted();
-        await saveSkillSnapshot(database, detail.source.id, result.commitSha, result.skills, result.warnings, { ref: result.ref, subpath: result.subpath });
+        await saveSkillSnapshot(database, detail.source.id, result);
       } catch (error) {
         await database.updateTable("skill_sources").set({ status: error instanceof SkillDiscoveryError ? error.state : "incomplete",
           error: error instanceof Error ? error.message : "来源读取失败", errorCode: error instanceof SkillDiscoveryError ? error.code : "network_error" })

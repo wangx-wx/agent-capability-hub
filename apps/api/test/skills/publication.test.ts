@@ -27,6 +27,28 @@ it("publishes only administrator-selected skills to the anonymous catalog", asyn
   expect((await request(platform!.app).get("/api/skills")).body.skills).toEqual([]);
 });
 
+it("retains publication and role grants across missing and reappearing source directories", async () => {
+  const detail = await discover({ "skills/review/SKILL.md": skillMarkdown("review") });
+  const skill = detail.skills[0];
+  await platform!.admin.patch(`/api/admin/skills/${skill.id}`).send({ published: true, visibility: "restricted" }).expect(200);
+  const role = (await platform!.admin.post("/api/admin/roles").send({ name: "Persistent readers" })).body.role;
+  await platform!.admin.put(`/api/admin/roles/${role.id}/resources`).send({ resourceIds: [skill.id] }).expect(200);
+  github!.commits.set(commitB, {}); github!.refs.set("main", commitB);
+  const missing = (await platform!.admin.post(`/api/admin/skill-sources/${detail.source.id}/refresh`).expect(200)).body;
+  expect(missing.skills).toEqual([expect.objectContaining({ id: skill.id, missing: true, published: true, missingReason: "directory_missing" })]);
+  expect((await platform!.admin.get("/api/skills")).body.skills).toEqual([]);
+  await platform!.admin.get(`/api/skills/${skill.id}/command`).expect(404);
+  expect((await platform!.admin.get(`/api/admin/roles/${role.id}/resources`)).body.resourceIds).toEqual([skill.id]);
+  const nextCommit = "c".repeat(40);
+  github!.commits.set(nextCommit, { "skills/review/SKILL.md": skillMarkdown("renamed"), "skills/new/SKILL.md": skillMarkdown("new") }); github!.refs.set("main", nextCommit);
+  const reappeared = (await platform!.admin.post(`/api/admin/skill-sources/${detail.source.id}/refresh`).expect(200)).body;
+  expect(reappeared.skills).toEqual(expect.arrayContaining([
+    expect.objectContaining({ id: skill.id, name: "renamed", missing: false, published: true, visibility: "restricted" }),
+    expect.objectContaining({ name: "new", published: false }),
+  ]));
+  expect((await platform!.admin.get(`/api/admin/roles/${role.id}/resources`)).body.resourceIds).toEqual([skill.id]);
+});
+
 it("generates a directory-bound POSIX command with exact safely quoted arguments", async () => {
   const name = "-review'$(printf injected)";
   const detail = await discover({ "skills/public/SKILL.md": skillMarkdown(name) });

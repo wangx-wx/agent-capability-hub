@@ -18,6 +18,7 @@ async function discoverSource(url: string, options: SkillOptions, scope: SourceS
   const github = await readGitHubSource(url, options, scope, signal);
   const skills: DiscoveredSkill[] = [];
   const warnings: string[] = [];
+  const excluded: Record<string, string> = {};
   const files = new Set(github.tree.filter((entry) => entry.type === "blob").map((entry) => entry.path));
   const parsed = new Set<string>();
   const names = new Set<string>();
@@ -43,15 +44,18 @@ async function discoverSource(url: string, options: SkillOptions, scope: SourceS
     const text = (await github.read(path))!;
     let metadata;
     try { metadata = parseSkillMetadata(text); }
-    catch (error) { warnings.push(`${path}: ${error instanceof Error ? error.message : "元数据无效"}`); return true; }
+    catch (error) { warnings.push(`${path}: ${error instanceof Error ? error.message : "元数据无效"}`); excluded[dir] = "invalid_metadata"; return true; }
+    if (!metadata) excluded[dir] = "internal";
+    else if (names.has(metadata.name)) excluded[dir] = "duplicate_name";
     if (metadata && !names.has(metadata.name)) {
       const agentPath = AGENT_SKILL_DIRECTORIES.some((path) => dir === path || dir.startsWith(`${path}/`));
-      if (agentPath && (locked.has(normalizeName(metadata.name)) || locked.has(normalizeName(posix.basename(dir))))) return true;
+      if (agentPath && (locked.has(normalizeName(metadata.name)) || locked.has(normalizeName(posix.basename(dir))))) { excluded[dir] = "installed_dependency"; return true; }
       skills.push({ repoRelativeDir: dir, ...metadata }); names.add(metadata.name);
     }
     return true;
   };
-  const result = () => ({ commitSha: github.commitSha, ref: github.ref, subpath: github.subpath, skills, warnings });
+  const result = () => ({ commitSha: github.commitSha, ref: github.ref, subpath: github.subpath, skills, warnings, excluded,
+    directories: [github.searchRoot, ...github.tree.filter((entry) => entry.type === "tree").map((entry) => entry.path)] });
   await trySkill(github.searchRoot);
   if (skills.length) return result();
   const walk = async (dir: string, maxDepth: number, depth = 1): Promise<void> => {
