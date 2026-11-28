@@ -178,10 +178,10 @@ export function RolesPage({ setError: _setError }: { setError?: (error: string) 
       ) : (
         <div className="flex flex-col gap-4 pb-20">
           {/* Top horizontal role switcher bar */}
-          <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-3.5 shadow-[var(--shadow-xs)] flex flex-col gap-3">
+          <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 shadow-[var(--shadow-xs)] flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[12px] font-medium text-[#5B6270]">选择角色</span>
+                <span className="text-[12px] font-medium text-[var(--text-tertiary)]">选择角色</span>
                 <Badge tone="neutral" mono>
                   共 {manager.roles.length} 个
                 </Badge>
@@ -214,7 +214,7 @@ export function RolesPage({ setError: _setError }: { setError?: (error: string) 
                   size="sm"
                   variant="ghost"
                   disabled={!selectedRole}
-                  className="text-[#B91C1C] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
+                  className="text-[var(--status-err)] hover:bg-[var(--status-err-bg)] hover:text-[var(--status-err)]"
                   onClick={() => setDeleteOpen(true)}
                 >
                   <Trash2 size={14} strokeWidth={1.75} />
@@ -241,22 +241,22 @@ export function RolesPage({ setError: _setError }: { setError?: (error: string) 
                     className={cn(
                       "inline-flex items-center gap-2 px-3.5 py-2 rounded-[var(--radius-sm)] border text-left cursor-pointer transition-all duration-150",
                       active
-                        ? "bg-[#18181B] border-[#18181B] text-white shadow-[var(--shadow-xs)]"
-                        : "bg-[#F5F6F8]/60 border-[#E2E5EC] text-[#111827] hover:bg-[#EEF0F4] hover:border-[#CBD2DF]",
+                        ? "bg-[var(--primary)] border-transparent text-[var(--primary-fg)] shadow-[var(--primary-shadow)]"
+                        : "bg-[var(--bg-subtle)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)]",
                     )}
                   >
                     <Shield
                       size={14}
                       strokeWidth={1.75}
-                      className={cn("shrink-0", active ? "text-white/85" : "text-[#4B5563]")}
+                      className={cn("shrink-0", active ? "text-white/85" : "text-[var(--text-secondary)]")}
                     />
                     <span className="text-[13px] font-medium max-w-[200px] truncate">{role.name}</span>
                     <span
                       className={cn(
                         "font-mono text-[11px] tabular-nums px-1.5 py-0.5 rounded-[4px]",
                         active
-                          ? "bg-white/15 text-white/90"
-                          : "bg-white text-[#5B6270] border border-[#E2E5EC]",
+                          ? "bg-[var(--bg-surface)]/15 text-white/90"
+                          : "bg-[var(--bg-surface)] text-[var(--text-tertiary)] border border-[var(--border-subtle)]",
                       )}
                     >
                       {role.grantCount ?? 0} 项 · {role.userCount ?? 0} 人
@@ -265,7 +265,7 @@ export function RolesPage({ setError: _setError }: { setError?: (error: string) 
                 );
               })}
               {visibleRoles.length === 0 && (
-                <span className="py-1.5 text-[12px] text-[#5B6270]">无匹配角色</span>
+                <span className="py-1.5 text-[12px] text-[var(--text-tertiary)]">无匹配角色</span>
               )}
             </nav>
           </div>
@@ -294,7 +294,7 @@ export function RolesPage({ setError: _setError }: { setError?: (error: string) 
                   aria-label="仅看已授权"
                   onCheckedChange={setOnlyGranted}
                 />
-                <span className="text-[12px] text-[#4B5563]">仅看已授权</span>
+                <span className="text-[12px] text-[var(--text-secondary)]">仅看已授权</span>
               </label>
             </div>
 
@@ -340,8 +340,8 @@ export function RolesPage({ setError: _setError }: { setError?: (error: string) 
           )}
 
           {manager.dirtyCount > 0 && (
-            <div className="sticky bottom-4 z-20 rounded-[var(--radius-md)] border border-[#BFDBFE] bg-white/95 backdrop-blur px-4 py-3 shadow-[var(--shadow-md)] flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[13px] font-medium text-[#111827] tabular-nums">
+            <div className="sticky bottom-4 z-20 rounded-[var(--radius-md)] border border-[var(--accent-border)] bg-[var(--bg-elevated)] backdrop-blur px-4 py-3 shadow-[var(--shadow-md)] flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[13px] font-medium text-[var(--text-primary)] tabular-nums">
                 {selectedRole ? `角色「${selectedRole.name}」有 ` : "有 "}
                 {manager.dirtyCount} 项未保存更改
               </span>

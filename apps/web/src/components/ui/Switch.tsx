@@ -34,7 +34,7 @@ export function Switch({
         "peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent",
         "transition-colors duration-150 focus-visible:outline-none",
         "disabled:cursor-not-allowed disabled:opacity-50",
-        "data-[state=checked]:bg-[#18181B] data-[state=unchecked]:bg-[#CBD2DF]",
+        "data-[state=checked]:bg-[var(--primary)] data-[state=unchecked]:bg-[var(--border-strong)]",
         className,
       )}
     >

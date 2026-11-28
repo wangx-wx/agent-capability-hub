@@ -164,10 +164,10 @@ export function KeysPage({
   return (
     <section className="flex flex-col">
       {isManaged && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white px-4 py-2.5 shadow-[var(--shadow-xs)]">
-          <div className="flex items-center gap-2 text-[13px] text-[#4B5563]">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 shadow-[var(--shadow-xs)]">
+          <div className="flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
             <span>正在代管用户凭证：</span>
-            <strong className="text-[#111827]">{ownerUser?.username ?? "…"}</strong>
+            <strong className="text-[var(--text-primary)]">{ownerUser?.username ?? "…"}</strong>
           </div>
           <div className="flex items-center gap-2">
             {onBackToUsers && (
@@ -214,7 +214,7 @@ export function KeysPage({
       {ownerDisabled && (
         <div
           role="alert"
-          className="mb-4 flex items-center gap-2.5 rounded-[var(--radius-md)] border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-[13px] text-[#B45309]"
+          className="mb-4 flex items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-4 py-3 text-[13px] text-[var(--status-warn)]"
         >
           <AlertTriangle size={16} strokeWidth={1.75} className="shrink-0" />
           <span>该用户当前已被停用，无法为其签发新的 API Key；请先在用户管理页重新启用该账号。</span>
@@ -256,7 +256,7 @@ export function KeysPage({
               </>
             }
             right={
-              <span className="text-[12px] text-[#5B6270] tabular-nums">
+              <span className="text-[12px] text-[var(--text-tertiary)] tabular-nums">
                 显示 {filteredKeys.length} / {keys.length} 条凭证
               </span>
             }
@@ -269,11 +269,11 @@ export function KeysPage({
               <Skeleton className="h-12 w-full" />
             </div>
           ) : (
-            <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white shadow-[var(--shadow-sm)] overflow-hidden">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-[#EEF0F4] border-b border-[#E2E5EC]">
-                    <tr className="text-[12px] font-medium text-[#4B5563]">
+                  <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)]">
+                    <tr className="text-[12px] font-medium text-[var(--text-secondary)]">
                       <th className="px-4 py-2.5 whitespace-nowrap">名称</th>
                       <th className="px-4 py-2.5 whitespace-nowrap">凭证</th>
                       <th className="px-4 py-2.5 whitespace-nowrap">创建时间</th>
@@ -282,7 +282,7 @@ export function KeysPage({
                       <th className="px-4 py-2.5 text-right whitespace-nowrap">操作</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E5EC] text-[13px]">
+                  <tbody className="divide-y divide-[var(--border-subtle)] text-[13px]">
                     {filteredKeys.map((key) => {
                       const status = keyStatus(key, nowIso);
                       const isActive = status === "active";
@@ -292,13 +292,13 @@ export function KeysPage({
                         Date.parse(key.expiresAt) <= soonCutoffMs;
 
                       return (
-                        <tr key={key.id} className="hover:bg-[#F5F6F8]/60 transition-colors">
+                        <tr key={key.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
                           <td className="px-4 py-3 whitespace-nowrap">
-                            <strong className="font-semibold text-[#111827]">{key.name}</strong>
+                            <strong className="font-semibold text-[var(--text-primary)]">{key.name}</strong>
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             <div className="inline-flex items-center gap-1.5">
-                              <code className="px-2 py-0.5 rounded bg-[#F5F6F8] border border-[#E2E5EC] font-mono text-[12px] text-[#111827]">
+                              <code className="px-2 py-0.5 rounded bg-[var(--bg-canvas)] border border-[var(--border-subtle)] font-mono text-[12px] text-[var(--text-primary)]">
                                 {maskKeyValue(key.value)}
                               </code>
                               {isActive && (
@@ -327,11 +327,11 @@ export function KeysPage({
                               </IconButton>
                             </div>
                           </td>
-                          <td className="px-4 py-3 whitespace-nowrap font-mono text-[12px] text-[#4B5563] tabular-nums">
+                          <td className="px-4 py-3 whitespace-nowrap font-mono text-[12px] text-[var(--text-secondary)] tabular-nums">
                             {formatDateTime(key.createdAt)}
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap">
-                            <div className="inline-flex items-center gap-2 font-mono text-[12px] text-[#111827] tabular-nums">
+                            <div className="inline-flex items-center gap-2 font-mono text-[12px] text-[var(--text-primary)] tabular-nums">
                               <span>{key.expiresAt ? formatDateTime(key.expiresAt) : "永久"}</span>
                               {expiringSoon && <Badge tone="warn">即将过期</Badge>}
                             </div>
@@ -356,7 +356,7 @@ export function KeysPage({
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                className="text-[#B91C1C] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
+                                className="text-[var(--status-err)] hover:bg-[var(--status-err-bg)] hover:text-[var(--status-err)]"
                                 onClick={() => setRevokeTarget(key)}
                               >
                                 吊销
@@ -371,12 +371,12 @@ export function KeysPage({
                       <tr>
                         <td colSpan={6} className="px-4 py-12 text-center">
                           {keys.length === 0 ? (
-                            <div className="flex flex-col items-center gap-2 text-[#5B6270]">
+                            <div className="flex flex-col items-center gap-2 text-[var(--text-tertiary)]">
                               <KeyRound size={20} strokeWidth={1.75} />
                               <span>暂无 API Key，点击右上角「创建 Key」签发凭证</span>
                             </div>
                           ) : (
-                            <span className="text-[#5B6270]">没有符合筛选条件的 API Key</span>
+                            <span className="text-[var(--text-tertiary)]">没有符合筛选条件的 API Key</span>
                           )}
                         </td>
                       </tr>

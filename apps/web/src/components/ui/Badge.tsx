@@ -4,11 +4,11 @@ import { cn } from "./cn";
 export type BadgeTone = "ok" | "warn" | "err" | "info" | "neutral";
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  ok: "bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]",
-  warn: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]",
-  err: "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]",
-  info: "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
-  neutral: "bg-[#EEF0F4] text-[#4B5563] border-[#E2E5EC]",
+  ok: "bg-[var(--status-ok-bg)] text-[var(--status-ok)] border-[var(--status-ok-border)]",
+  warn: "bg-[var(--status-warn-bg)] text-[var(--status-warn)] border-[var(--status-warn-border)]",
+  err: "bg-[var(--status-err-bg)] text-[var(--status-err)] border-[var(--status-err-border)]",
+  info: "bg-[var(--accent-soft)] text-[var(--accent-text)] border-[var(--accent-border)]",
+  neutral: "bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-subtle)]",
 };
 
 export interface BadgeProps {
@@ -65,7 +65,7 @@ export function Tag({
   return (
     <span
       className={cn(
-        "inline-flex items-center h-5 px-2 rounded-[var(--radius-xs)] bg-[#EEF0F4] text-[#4B5563] text-[12px] font-medium whitespace-nowrap",
+        "inline-flex items-center h-5 px-2 rounded-[var(--radius-xs)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] text-[12px] font-medium whitespace-nowrap",
         mono && "font-mono text-[11px]",
         className,
       )}
@@ -92,17 +92,17 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center text-center gap-2.5 px-6 py-12 rounded-[var(--radius-md)] bg-white border border-dashed border-[#CBD2DF]",
+        "flex flex-col items-center justify-center text-center gap-2.5 px-6 py-12 rounded-[var(--radius-md)] bg-[var(--bg-surface)] border border-dashed border-[var(--border-strong)]",
         className,
       )}
     >
       {icon && (
-        <div className="inline-grid place-items-center h-10 w-10 rounded-full bg-[#EEF0F4] text-[#4B5563]">
+        <div className="inline-grid place-items-center h-10 w-10 rounded-full bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
           {icon}
         </div>
       )}
-      <h3 className="text-[14px] font-semibold text-[#111827]">{title}</h3>
-      {description && <p className="text-[13px] text-[#4B5563] max-w-md">{description}</p>}
+      <h3 className="text-[14px] font-semibold text-[var(--text-primary)]">{title}</h3>
+      {description && <p className="text-[13px] text-[var(--text-secondary)] max-w-md">{description}</p>}
       {action && <div className="mt-1">{action}</div>}
     </div>
   );
@@ -113,7 +113,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse rounded-[var(--radius-sm)] bg-[#E6E9EF]", className)}
+      className={cn("animate-pulse rounded-[var(--radius-sm)] bg-[var(--bg-hover)]", className)}
     />
   );
 }

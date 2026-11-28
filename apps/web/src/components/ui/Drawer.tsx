@@ -55,7 +55,7 @@ export function Drawer({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[#0F172A]/40 backdrop-blur-[2px] ach-fade-in" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--bg-backdrop)] backdrop-blur-[2px] ach-fade-in" />
         <DialogPrimitive.Content
           aria-describedby={description ? descId : undefined}
           onEscapeKeyDown={(event) => {
@@ -68,22 +68,22 @@ export function Drawer({
             if (locked) event.preventDefault();
           }}
           className={cn(
-            "fixed inset-y-0 z-40 flex flex-col bg-white border-[#E2E5EC] shadow-[var(--shadow-lg)] outline-none",
+            "fixed inset-y-0 z-40 flex flex-col bg-[var(--bg-surface)] border-[var(--border-subtle)] shadow-[var(--shadow-lg)] outline-none",
             isLeft
               ? "left-0 w-[264px] border-r ach-drawer-left-in"
               : cn("right-0 border-l ach-drawer-right-in", RIGHT_SIZE_CLASSES[size]),
             className,
           )}
         >
-          <div className="flex items-start justify-between gap-3 px-6 max-[640px]:px-4 py-4 border-b border-[#E2E5EC] bg-white shrink-0">
+          <div className="flex items-start justify-between gap-3 px-6 max-[640px]:px-4 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] shrink-0">
             <div className="min-w-0 flex-1">
-              <DialogPrimitive.Title className="text-[16px] font-semibold text-[#111827] leading-snug break-words">
+              <DialogPrimitive.Title className="text-[16px] font-semibold text-[var(--text-primary)] leading-snug break-words">
                 {title}
               </DialogPrimitive.Title>
               {description && (
                 <DialogPrimitive.Description
                   id={descId}
-                  className="mt-1 text-[13px] text-[#4B5563] leading-relaxed"
+                  className="mt-1 text-[13px] text-[var(--text-secondary)] leading-relaxed"
                 >
                   {description}
                 </DialogPrimitive.Description>
@@ -95,7 +95,7 @@ export function Drawer({
                 type="button"
                 disabled={busy}
                 aria-label="关闭"
-                className="inline-grid place-items-center h-8 w-8 rounded-[var(--radius-sm)] text-[#4B5563] hover:text-[#111827] hover:bg-[#EEF0F4] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="inline-grid place-items-center h-8 w-8 rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 <X size={16} strokeWidth={1.75} />
               </DialogPrimitive.Close>
@@ -107,7 +107,7 @@ export function Drawer({
           </div>
 
           {footer && (
-            <div className="flex items-center justify-end gap-2.5 px-6 max-[640px]:px-4 py-3.5 border-t border-[#E2E5EC] bg-[#F5F6F8]/70 shrink-0">
+            <div className="flex items-center justify-end gap-2.5 px-6 max-[640px]:px-4 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] shrink-0">
               {footer}
             </div>
           )}

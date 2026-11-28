@@ -183,7 +183,7 @@ export function ServiceEditorForm({
         </Field>
       </section>
 
-      <section className="flex flex-col gap-4 pt-4 border-t border-[#E2E5EC]">
+      <section className="flex flex-col gap-4 pt-4 border-t border-[var(--border-subtle)]">
         <div className="grid grid-cols-2 max-[1024px]:grid-cols-1 gap-4">
           <Field label="接入方式" htmlFor={kindId}>
             <Input id={kindId} value={connectionKindLabels[kind]} readOnly disabled />
@@ -262,7 +262,7 @@ export function ServiceEditorForm({
         </Field>
       </section>
 
-      <section className="flex flex-col gap-2 pt-4 border-t border-[#E2E5EC]">
+      <section className="flex flex-col gap-2 pt-4 border-t border-[var(--border-subtle)]">
         <HeadersEditor
           value={headers}
           onChange={(next) => {
@@ -271,7 +271,7 @@ export function ServiceEditorForm({
           }}
           onErrorChange={setHeadersError}
         />
-        <p className="text-[12px] text-[#5B6270] leading-relaxed">
+        <p className="text-[12px] text-[var(--text-tertiary)] leading-relaxed">
           固定请求头由网关在出站请求时独立注入，调用方传参无法覆盖。
           {kind === "rest"
             ? " REST 配置有效且启用后即可调用，保存后可定义或导入工具。"
@@ -282,20 +282,20 @@ export function ServiceEditorForm({
       {impact && (
         <div
           role="alert"
-          className="rounded-[var(--radius-md)] border border-[#FDE68A] bg-[#FFFBEB] p-4 flex flex-col gap-2.5"
+          className="rounded-[var(--radius-md)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] p-4 flex flex-col gap-2.5"
         >
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#B45309]">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--status-warn)]">
             <AlertTriangle size={16} strokeWidth={1.75} />
             <span>命名空间变更将重命名 {impact.length} 个公开工具</span>
           </div>
-          <div className="max-h-[220px] overflow-y-auto rounded-[var(--radius-sm)] bg-white/80 border border-[#FDE68A] p-2.5 flex flex-col gap-1 font-mono text-[12px] text-[#111827]">
+          <div className="max-h-[220px] overflow-y-auto rounded-[var(--radius-sm)] bg-[var(--bg-glass)] border border-[var(--status-warn-border)] p-2.5 flex flex-col gap-1 font-mono text-[12px] text-[var(--text-primary)]">
             {impact.map((item) => (
               <div key={item.oldName} className="break-all">
                 {item.oldName} → {item.newName}
               </div>
             ))}
           </div>
-          <p className="text-[12px] text-[#92400E] leading-relaxed">
+          <p className="text-[12px] text-[var(--status-warn)] leading-relaxed">
             保存后旧名称立即失效（不保留别名），内部 ID、角色授权及历史审计统计保留。
             {connectionWillReset ? " 同时检测到连接参数变更，保存后将重置现有下游连接。" : ""}
           </p>
@@ -305,13 +305,13 @@ export function ServiceEditorForm({
       {error && (
         <div
           role="alert"
-          className="rounded-[var(--radius-sm)] border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[13px] text-[#B91C1C]"
+          className="rounded-[var(--radius-sm)] border border-[var(--status-err-border)] bg-[var(--status-err-bg)] px-3.5 py-2.5 text-[13px] text-[var(--status-err)]"
         >
           {error}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E2E5EC]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[var(--border-subtle)]">
         <div className="flex items-center gap-2.5">
           <Switch
             id={enabledId}
@@ -321,7 +321,7 @@ export function ServiceEditorForm({
               resetImpact();
             }}
           />
-          <label htmlFor={enabledId} className="text-[13px] font-medium text-[#111827] cursor-pointer">
+          <label htmlFor={enabledId} className="text-[13px] font-medium text-[var(--text-primary)] cursor-pointer">
             启用服务
           </label>
         </div>

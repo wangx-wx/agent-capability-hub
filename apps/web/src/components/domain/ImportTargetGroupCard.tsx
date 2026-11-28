@@ -94,14 +94,14 @@ export function ImportTargetGroupCard({
   return (
     <section
       aria-label={`目标服务 ${index + 1}`}
-      className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-5 flex flex-col gap-4 shadow-[var(--shadow-xs)]"
+      className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col gap-4 shadow-[var(--shadow-xs)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E5EC]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
         <div className="min-w-0">
-          <h3 className="text-[14px] font-semibold text-[#111827] break-all">
+          <h3 className="text-[14px] font-semibold text-[var(--text-primary)] break-all">
             目标 {index + 1}：{group.url || "地址未解析"}
           </h3>
-          <p className="text-[12px] text-[#4B5563] mt-0.5">
+          <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
             更新按 HTTP 方法＋路径模板匹配，保留 ID 和授权；未选中的旧操作不会删除。
           </p>
         </div>
@@ -158,12 +158,12 @@ export function ImportTargetGroupCard({
           checked={group.enabled}
           onCheckedChange={(checked) => onChangeGroup({ enabled: checked })}
         />
-        <label htmlFor={enabledId} className="text-[13px] font-medium text-[#111827] cursor-pointer">
+        <label htmlFor={enabledId} className="text-[13px] font-medium text-[var(--text-primary)] cursor-pointer">
           导入后启用
         </label>
       </div>
 
-      <div className="pt-3 border-t border-[#E2E5EC] flex flex-col gap-3">
+      <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <SearchInput
             value={search}
@@ -188,7 +188,7 @@ export function ImportTargetGroupCard({
           </div>
         </div>
 
-        <div className="flex flex-col divide-y divide-[#E2E5EC] rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-[#F5F6F8]/40">
+        <div className="flex flex-col divide-y divide-[var(--border-subtle)] rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
           {visibleOperations.map((operation) => {
             const expanded = Boolean(expandedOps[operation.id]);
             const changeBadge = operation.supported
@@ -211,9 +211,9 @@ export function ImportTargetGroupCard({
                       onChange={(event) =>
                         onUpdateOperation(operation.id, { checked: event.target.checked })
                       }
-                      className="h-4 w-4 rounded border-[#CBD2DF] accent-[#18181B] cursor-pointer disabled:cursor-not-allowed"
+                      className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--primary)] cursor-pointer disabled:cursor-not-allowed"
                     />
-                    <span className="font-mono text-[13px] font-medium text-[#111827] break-all">
+                    <span className="font-mono text-[13px] font-medium text-[var(--text-primary)] break-all">
                       {operation.label}
                     </span>
                     {operation.dirty && (
@@ -240,7 +240,7 @@ export function ImportTargetGroupCard({
                 {operation.reasons.length > 0 && (
                   <div className="mt-2 flex flex-col gap-1">
                     {operation.reasons.map((reason) => (
-                      <p key={reason} className="text-[12px] text-[#B91C1C]">
+                      <p key={reason} className="text-[12px] text-[var(--status-err)]">
                         {reason}
                       </p>
                     ))}
@@ -266,7 +266,7 @@ export function ImportTargetGroupCard({
           })}
 
           {visibleOperations.length === 0 && (
-            <p className="py-6 text-center text-[13px] text-[#5B6270]">未找到匹配的操作定义</p>
+            <p className="py-6 text-center text-[13px] text-[var(--text-tertiary)]">未找到匹配的操作定义</p>
           )}
         </div>
       </div>
@@ -275,5 +275,5 @@ export function ImportTargetGroupCard({
 }
 
 function cnPadding(highlighted: boolean) {
-  return highlighted ? "p-3.5 bg-[#FEF2F2]" : "p-3.5 bg-white";
+  return highlighted ? "p-3.5 bg-[var(--status-err-bg)]" : "p-3.5 bg-[var(--bg-surface)]";
 }

@@ -141,15 +141,15 @@ export function OverviewPage({
 
       {user.isAdmin && (
         <div className="grid grid-cols-3 max-[768px]:grid-cols-1 gap-4">
-          <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-4 shadow-[var(--shadow-sm)] flex items-center justify-between gap-3">
+          <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)] flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="inline-grid place-items-center h-9 w-9 rounded-[var(--radius-sm)] bg-[#EFF6FF] text-[#2563EB]">
+              <span className="inline-grid place-items-center h-9 w-9 rounded-[var(--radius-sm)] bg-[var(--accent-soft)] text-[var(--accent)]">
                 <Server size={18} strokeWidth={1.75} />
               </span>
               <div>
-                <div className="text-[12px] text-[#4B5563]">MCP 服务</div>
+                <div className="text-[12px] text-[var(--text-secondary)]">MCP 服务</div>
                 {adminSummary ? (
-                  <div className="font-mono text-[16px] font-semibold text-[#111827] tabular-nums">
+                  <div className="font-mono text-[16px] font-semibold text-[var(--text-primary)] tabular-nums">
                     {adminSummary.servicesEnabled} / {adminSummary.servicesTotal} 已启用
                   </div>
                 ) : (
@@ -163,15 +163,15 @@ export function OverviewPage({
             </Button>
           </div>
 
-          <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-4 shadow-[var(--shadow-sm)] flex items-center justify-between gap-3">
+          <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)] flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="inline-grid place-items-center h-9 w-9 rounded-[var(--radius-sm)] bg-[#F0FDF4] text-[#15803D]">
+              <span className="inline-grid place-items-center h-9 w-9 rounded-[var(--radius-sm)] bg-[var(--status-ok-bg)] text-[var(--status-ok)]">
                 <Users size={18} strokeWidth={1.75} />
               </span>
               <div>
-                <div className="text-[12px] text-[#4B5563]">平台用户</div>
+                <div className="text-[12px] text-[var(--text-secondary)]">平台用户</div>
                 {adminSummary ? (
-                  <div className="font-mono text-[16px] font-semibold text-[#111827] tabular-nums">
+                  <div className="font-mono text-[16px] font-semibold text-[var(--text-primary)] tabular-nums">
                     {adminSummary.usersActive} / {adminSummary.usersTotal} 启用
                   </div>
                 ) : (
@@ -185,15 +185,15 @@ export function OverviewPage({
             </Button>
           </div>
 
-          <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-4 shadow-[var(--shadow-sm)] flex items-center justify-between gap-3">
+          <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)] flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="inline-grid place-items-center h-9 w-9 rounded-[var(--radius-sm)] bg-[#FFFBEB] text-[#B45309]">
+              <span className="inline-grid place-items-center h-9 w-9 rounded-[var(--radius-sm)] bg-[var(--status-warn-bg)] text-[var(--status-warn)]">
                 <Shield size={18} strokeWidth={1.75} />
               </span>
               <div>
-                <div className="text-[12px] text-[#4B5563]">自定义角色</div>
+                <div className="text-[12px] text-[var(--text-secondary)]">自定义角色</div>
                 {adminSummary ? (
-                  <div className="font-mono text-[16px] font-semibold text-[#111827] tabular-nums">
+                  <div className="font-mono text-[16px] font-semibold text-[var(--text-primary)] tabular-nums">
                     {adminSummary.customRoles} 个角色
                   </div>
                 ) : (
@@ -210,13 +210,13 @@ export function OverviewPage({
       )}
 
       <div className="grid grid-cols-[1.25fr_1fr] max-[1024px]:grid-cols-1 gap-4">
-        <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-5 shadow-[var(--shadow-sm)] flex flex-col gap-3">
-          <h2 className="text-[16px] font-semibold text-[#111827]">实例运行状态</h2>
-          <div className="divide-y divide-[#EEF0F4]">
+        <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-sm)] flex flex-col gap-3">
+          <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">实例运行状态</h2>
+          <div className="divide-y divide-[var(--border-divider)]">
             <div className="py-3 flex items-center justify-between gap-4">
               <div>
-                <strong className="block text-[13px] font-semibold text-[#111827]">API 服务</strong>
-                <small className="text-[12px] text-[#4B5563]">Express · 本地服务进程</small>
+                <strong className="block text-[13px] font-semibold text-[var(--text-primary)]">API 服务</strong>
+                <small className="text-[12px] text-[var(--text-secondary)]">Express · 本地服务进程</small>
               </div>
               <Badge tone={apiBadge.tone} dot pulse={apiBadge.pulse}>
                 {apiBadge.label}
@@ -225,8 +225,8 @@ export function OverviewPage({
 
             <div className="py-3 flex items-center justify-between gap-4">
               <div>
-                <strong className="block text-[13px] font-semibold text-[#111827]">数据库</strong>
-                <small className="text-[12px] text-[#4B5563]">SQLite · 单实例持久化</small>
+                <strong className="block text-[13px] font-semibold text-[var(--text-primary)]">数据库</strong>
+                <small className="text-[12px] text-[var(--text-secondary)]">SQLite · 单实例持久化</small>
               </div>
               <Badge tone={dbBadge.tone} dot pulse={dbBadge.pulse}>
                 {dbBadge.label}
@@ -235,14 +235,14 @@ export function OverviewPage({
 
             <div className="pt-3 flex items-center justify-between gap-4">
               <div>
-                <strong className="block text-[13px] font-semibold text-[#111827]">有效 API Keys</strong>
-                <small className="text-[12px] text-[#4B5563]">未吊销且未过期的当前可用凭证</small>
+                <strong className="block text-[13px] font-semibold text-[var(--text-primary)]">有效 API Keys</strong>
+                <small className="text-[12px] text-[var(--text-secondary)]">未吊销且未过期的当前可用凭证</small>
               </div>
               {keysLoading ? (
                 <Skeleton className="h-6 w-10" />
               ) : (
                 <div className="flex items-center gap-2.5">
-                  <span className="font-mono text-[18px] font-semibold text-[#111827] tabular-nums">
+                  <span className="font-mono text-[18px] font-semibold text-[var(--text-primary)] tabular-nums">
                     {activeKeyCount}
                   </span>
                   <Button size="sm" variant="secondary" onClick={() => onNavigate("keys")}>
@@ -257,11 +257,11 @@ export function OverviewPage({
         <UsageCard refreshToken={refreshToken} />
       </div>
 
-      <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-5 shadow-[var(--shadow-sm)] flex flex-col gap-4">
+      <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-sm)] flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-[16px] font-semibold text-[#111827]">MCP 客户端接入</h2>
-            <p className="mt-1 text-[12px] text-[#4B5563]">
+            <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">MCP 客户端接入</h2>
+            <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
               使用你的 API Key 作为 Bearer 凭证连接网关；工具列表按角色授权过滤，服务目录授权不会自动开放子工具。
             </p>
           </div>
@@ -277,10 +277,10 @@ export function OverviewPage({
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-[#F5F6F8] px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Terminal size={16} strokeWidth={1.75} className="text-[#2563EB] shrink-0" />
-            <code className="font-mono text-[13px] font-medium text-[#111827] break-all">
+            <Terminal size={16} strokeWidth={1.75} className="text-[var(--accent)] shrink-0" />
+            <code className="font-mono text-[13px] font-medium text-[var(--text-primary)] break-all">
               {mcpEndpoint}
             </code>
           </div>
@@ -288,7 +288,7 @@ export function OverviewPage({
         </div>
 
         <div className="relative">
-          <pre className="m-0 overflow-x-auto rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-[#18181B] text-[#F8FAFC] p-4 font-mono text-[12px] leading-relaxed">
+          <pre className="m-0 overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--primary)] text-[#F8FAFC] p-4 font-mono text-[12px] leading-relaxed">
             {snippetContent}
           </pre>
           <div className="mt-2 flex justify-end">

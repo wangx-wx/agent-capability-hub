@@ -7,13 +7,13 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#18181B] text-white border border-[#18181B] hover:bg-[#27272A] hover:border-[#27272A] shadow-[var(--shadow-xs)]",
+    "bg-[var(--primary)] text-[var(--primary-fg)] border border-transparent hover:bg-[var(--primary-hover)] shadow-[var(--primary-shadow)]",
   secondary:
-    "bg-white text-[#111827] border border-[#CBD2DF] hover:bg-[#EEF0F4] hover:border-[#9CA3AF] shadow-[var(--shadow-xs)]",
+    "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] shadow-[var(--shadow-xs)]",
   ghost:
-    "bg-transparent text-[#4B5563] border border-transparent hover:bg-[#EEF0F4] hover:text-[#111827]",
+    "bg-transparent text-[var(--text-secondary)] border border-transparent hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
   danger:
-    "bg-[#DC2626] text-white border border-[#DC2626] hover:bg-[#B91C1C] hover:border-[#B91C1C] shadow-[var(--shadow-xs)]",
+    "bg-[var(--danger-solid)] text-white border border-transparent hover:bg-[var(--danger-solid-hover)] shadow-[var(--shadow-xs)]",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

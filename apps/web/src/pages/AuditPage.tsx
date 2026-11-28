@@ -193,14 +193,14 @@ export function AuditPage() {
           </>
         }
         right={
-          <span className="text-[12px] text-[#5B6270] tabular-nums">共 {total} 条记录</span>
+          <span className="text-[12px] text-[var(--text-tertiary)] tabular-nums">共 {total} 条记录</span>
         }
       />
 
       {error && (
         <div
           role="alert"
-          className="mb-4 flex items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-[13px] text-[#B91C1C]"
+          className="mb-4 flex items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--status-err-border)] bg-[var(--status-err-bg)] px-4 py-2.5 text-[13px] text-[var(--status-err)]"
         >
           <span>{error}</span>
           <Button size="sm" variant="secondary" onClick={() => void fetchAudit(offset, false)}>
@@ -218,11 +218,11 @@ export function AuditPage() {
           <Skeleton className="h-12 w-full" />
         </div>
       ) : (
-        <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white shadow-[var(--shadow-sm)] overflow-hidden">
+        <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)] overflow-hidden">
           <div className="overflow-x-auto">
             <table aria-label="审计记录" className="w-full text-left border-collapse">
-              <thead className="bg-[#EEF0F4] border-b border-[#E2E5EC]">
-                <tr className="text-[12px] font-medium text-[#4B5563]">
+              <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)]">
+                <tr className="text-[12px] font-medium text-[var(--text-secondary)]">
                   <th className="px-4 py-2.5 whitespace-nowrap">时间</th>
                   <th className="px-4 py-2.5 whitespace-nowrap">用户</th>
                   <th className="px-4 py-2.5 whitespace-nowrap">服务</th>
@@ -232,7 +232,7 @@ export function AuditPage() {
                   <th className="px-4 py-2.5 whitespace-nowrap">客户端</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E5EC] text-[13px]">
+              <tbody className="divide-y divide-[var(--border-subtle)] text-[13px]">
                 {records.map((record) => {
                   const status = STATUS_META[record.status] ?? {
                     label: record.status,
@@ -242,22 +242,22 @@ export function AuditPage() {
                     [record.clientName, record.clientVersion].filter(Boolean).join(" ") || "—";
 
                   return (
-                    <tr key={record.id} className="hover:bg-[#F5F6F8]/60 transition-colors">
-                      <td className="px-4 py-3 whitespace-nowrap font-mono text-[12px] text-[#4B5563] tabular-nums">
+                    <tr key={record.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
+                      <td className="px-4 py-3 whitespace-nowrap font-mono text-[12px] text-[var(--text-secondary)] tabular-nums">
                         <Tooltip content={formatDateTimeWithMs(record.createdAt)}>
                           <span>{formatDateTime(record.createdAt)}</span>
                         </Tooltip>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <strong className="font-semibold text-[#111827]">{record.username}</strong>
+                        <strong className="font-semibold text-[var(--text-primary)]">{record.username}</strong>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-[#4B5563]">
+                      <td className="px-4 py-3 whitespace-nowrap text-[var(--text-secondary)]">
                         {record.serviceName ?? "—"}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div className="inline-flex items-center gap-1 max-w-[260px]">
                           <Tooltip content={record.toolName}>
-                            <span className="font-mono text-[12px] text-[#111827] truncate">
+                            <span className="font-mono text-[12px] text-[var(--text-primary)] truncate">
                               {record.toolName}
                             </span>
                           </Tooltip>
@@ -270,7 +270,7 @@ export function AuditPage() {
                           />
                         </div>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap font-mono text-[12px] text-[#4B5563] tabular-nums">
+                      <td className="px-4 py-3 whitespace-nowrap font-mono text-[12px] text-[var(--text-secondary)] tabular-nums">
                         {formatDuration(record.durationMs)}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
@@ -290,7 +290,7 @@ export function AuditPage() {
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap max-w-[200px]">
                         <Tooltip content={clientText}>
-                          <span className="font-mono text-[12px] text-[#4B5563] truncate block">
+                          <span className="font-mono text-[12px] text-[var(--text-secondary)] truncate block">
                             {clientText}
                           </span>
                         </Tooltip>
@@ -315,7 +315,7 @@ export function AuditPage() {
             </table>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-[#E2E5EC] bg-[#F5F6F8]/60 text-[12px] text-[#4B5563]">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[12px] text-[var(--text-secondary)]">
             <span className="font-mono tabular-nums">
               第 {currentPage} / {totalPages} 页
             </span>

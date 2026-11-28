@@ -94,7 +94,7 @@ export function ServicesPage({ isAdmin = true }: { isAdmin?: boolean }) {
       {importBanner && (
         <div
           role="status"
-          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 text-[13px] text-[#15803D]"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--status-ok-border)] bg-[var(--status-ok-bg)] px-4 py-3 text-[13px] text-[var(--status-ok)]"
         >
           <div className="flex flex-wrap items-center gap-3 min-w-0">
             <span className="font-medium">{importBanner.message}</span>
@@ -178,7 +178,7 @@ export function ServicesPage({ isAdmin = true }: { isAdmin?: boolean }) {
               </>
             }
             right={
-              <span className="text-[12px] text-[#5B6270] tabular-nums">
+              <span className="text-[12px] text-[var(--text-tertiary)] tabular-nums">
                 显示 {catalog.filteredServices.length} / {catalog.services.length} 个服务
               </span>
             }

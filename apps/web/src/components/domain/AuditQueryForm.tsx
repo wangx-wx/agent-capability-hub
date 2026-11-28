@@ -54,10 +54,10 @@ export function AuditQueryForm({ onApply, busy }: { onApply: (query: AuditQuery,
   };
 
   return (
-    <form aria-label="审计查询条件" onSubmit={submit} className="mb-4 rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-4 shadow-[var(--shadow-sm)]">
+    <form aria-label="审计查询条件" onSubmit={submit} className="mb-4 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)]">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h2 className="text-[14px] font-semibold text-[#111827]">查询条件</h2>
-        <span className="text-[12px] text-[#5B6270]">多项条件同时匹配</span>
+        <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">查询条件</h2>
+        <span className="text-[12px] text-[var(--text-tertiary)]">多项条件同时匹配</span>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <Field label="时间范围" htmlFor="audit-range">
@@ -89,9 +89,9 @@ export function AuditQueryForm({ onApply, busy }: { onApply: (query: AuditQuery,
           </Field>
         ))}
       </div>
-      {error && <p role="alert" className="mt-3 text-[12px] text-[#B91C1C]">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-[12px] text-[var(--status-err)]">{error}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
-        <p className="text-[12px] text-[#5B6270]">时间输入使用本地时间；查询后同步更新统计、趋势和明细。</p>
+        <p className="text-[12px] text-[var(--text-tertiary)]">时间输入使用本地时间；查询后同步更新统计、趋势和明细。</p>
         <div className="flex gap-2">
           <Button variant="ghost" disabled={busy} onClick={() => {
             setDraft(DEFAULT_AUDIT_QUERY); setError(""); onApply(DEFAULT_AUDIT_QUERY, true);

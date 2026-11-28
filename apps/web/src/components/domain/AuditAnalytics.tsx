@@ -53,20 +53,20 @@ export function AuditAnalytics({ stats }: { stats: AuditStats }) {
     <section aria-label="审计统计" className="mb-4 min-w-0">
       <div className="grid grid-cols-2 min-[1100px]:grid-cols-4 gap-3 mb-4">
         {metrics.map((metric) => (
-          <div key={metric.id} className="min-w-0 rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-4 shadow-[var(--shadow-sm)]">
-            <Tooltip content={metric.hint}><span className="text-[12px] text-[#4B5563]">{metric.label}</span></Tooltip>
-            <strong data-testid={metric.id} className="block mt-2 font-mono text-[24px] font-semibold tabular-nums text-[#111827]">{metric.value}</strong>
-            <p className="mt-1 text-[11px] text-[#5B6270] leading-relaxed">{metric.hint}</p>
+          <div key={metric.id} className="min-w-0 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)]">
+            <Tooltip content={metric.hint}><span className="text-[12px] text-[var(--text-secondary)]">{metric.label}</span></Tooltip>
+            <strong data-testid={metric.id} className="block mt-2 font-mono text-[24px] font-semibold tabular-nums text-[var(--text-primary)]">{metric.value}</strong>
+            <p className="mt-1 text-[11px] text-[var(--text-tertiary)] leading-relaxed">{metric.hint}</p>
           </div>
         ))}
       </div>
-      <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-4 shadow-[var(--shadow-sm)]">
+      <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)]">
         <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
           <div>
-            <h2 className="text-[14px] font-semibold text-[#111827]">调用量趋势</h2>
-            <p className="mt-1 text-[12px] text-[#5B6270]">{INTERVAL_LABELS[interval]}统计 · 北京时间 · 全部匹配记录</p>
+            <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">调用量趋势</h2>
+            <p className="mt-1 text-[12px] text-[var(--text-tertiary)]">{INTERVAL_LABELS[interval]}统计 · 北京时间 · 全部匹配记录</p>
           </div>
-          <div className="flex gap-4 text-[12px] text-[#4B5563]">
+          <div className="flex gap-4 text-[12px] text-[var(--text-secondary)]">
             {SERIES.map((series) => <span key={series.key} className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="w-4 border-t-2" style={{ borderColor: series.color, borderStyle: series.key === "failed" ? "dashed" : "solid" }} />{series.label}
             </span>)}
@@ -93,18 +93,18 @@ export function AuditAnalytics({ stats }: { stats: AuditStats }) {
                 <circle cx={x(index)} cy={y(point.total)} r={index === activeIndex ? 5 : 3} fill="#2563EB" stroke="white" strokeWidth="1.5" />
               </g>)}
             </svg>
-            {active && <p aria-live="polite" className="text-[12px] text-[#4B5563] flex flex-wrap gap-x-4 gap-y-1 mt-1">
+            {active && <p aria-live="polite" className="text-[12px] text-[var(--text-secondary)] flex flex-wrap gap-x-4 gap-y-1 mt-1">
               <span>{timeLabel(active.time, interval, true)}</span><span>总调用 {active.total}</span>
               <span>成功 {active.succeeded}</span><span>失败 {active.failed}</span>
             </p>}
           </>}
         </div>
-        {trend.length > 0 && <details className="mt-4 border-t border-[#E2E5EC] pt-3">
-          <summary className="text-[12px] text-[#2563EB] cursor-pointer">查看趋势数据</summary>
+        {trend.length > 0 && <details className="mt-4 border-t border-[var(--border-subtle)] pt-3">
+          <summary className="text-[12px] text-[var(--accent)] cursor-pointer">查看趋势数据</summary>
           <div className="overflow-x-auto max-h-64 mt-3">
             <table aria-label="调用趋势数据" className="w-full text-left text-[12px] tabular-nums">
-              <thead className="text-[#5B6270]"><tr><th className="py-2">北京时间</th><th>总调用</th><th>成功</th><th>失败</th></tr></thead>
-              <tbody>{trend.map((point) => <tr key={point.time} className="border-t border-[#E2E5EC]">
+              <thead className="text-[var(--text-tertiary)]"><tr><th className="py-2">北京时间</th><th>总调用</th><th>成功</th><th>失败</th></tr></thead>
+              <tbody>{trend.map((point) => <tr key={point.time} className="border-t border-[var(--border-subtle)]">
                 <td className="py-2 whitespace-nowrap">{timeLabel(point.time, interval, true)}</td><td>{point.total}</td><td>{point.succeeded}</td><td>{point.failed}</td>
               </tr>)}</tbody>
             </table>

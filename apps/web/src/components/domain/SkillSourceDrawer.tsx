@@ -81,19 +81,19 @@ export function SkillSourceDrawer({
         </div>
       ) : (
         <div aria-label="来源详情" className="flex flex-col gap-4">
-          <div className="rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-[#F5F6F8]/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#4B5563]">
+          <div className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--text-secondary)]">
             <div className="flex flex-wrap items-center gap-2">
               <span>
-                分支：<strong className="font-mono text-[#111827]">{detail.source.ref || "默认分支"}</strong>
+                分支：<strong className="font-mono text-[var(--text-primary)]">{detail.source.ref || "默认分支"}</strong>
               </span>
               {detail.source.subpath && (
                 <span>
-                  目录：<strong className="font-mono text-[#111827]">{detail.source.subpath}</strong>
+                  目录：<strong className="font-mono text-[var(--text-primary)]">{detail.source.subpath}</strong>
                 </span>
               )}
             </div>
             {detail.source.parsedAt && (
-              <span className="font-mono text-[#5B6270] break-all">
+              <span className="font-mono text-[var(--text-tertiary)] break-all">
                 完整快照 {detail.source.commitSha?.slice(0, 12)} · {formatDateTime(detail.source.parsedAt)}
               </span>
             )}
@@ -102,7 +102,7 @@ export function SkillSourceDrawer({
           {detail.source.error && (
             <div
               role="alert"
-              className="rounded-[var(--radius-sm)] border border-[#FDE68A] bg-[#FFFBEB] p-3 text-[13px] text-[#92400E] break-words"
+              className="rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] p-3 text-[13px] text-[var(--status-warn)] break-words"
             >
               <div>{detail.source.error}</div>
               {detail.source.parsedAt && <p className="mt-1 text-[12px]">当前条目保留上次完整快照。</p>}
@@ -110,13 +110,13 @@ export function SkillSourceDrawer({
           )}
 
           {Boolean(detail.source.warnings?.length) && (
-            <details className="rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-[#F5F6F8]/50 px-3.5 py-2.5 text-[12px] text-[#4B5563]">
+            <details className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-[12px] text-[var(--text-secondary)]">
               <summary className="cursor-pointer font-medium">
                 解析提示（{detail.source.warnings.length}）
               </summary>
               <div className="mt-2 flex flex-col gap-1.5">
                 {detail.source.warnings.map((warning, index) => (
-                  <p key={index} className="break-words text-[#5B6270]">
+                  <p key={index} className="break-words text-[var(--text-tertiary)]">
                     {warning}
                   </p>
                 ))}
@@ -126,7 +126,7 @@ export function SkillSourceDrawer({
 
           {detail.skills.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2 text-[13px] font-medium text-[#111827]">
+              <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-primary)]">
                 <span>发现的 Skills</span>
                 <Badge tone="info" mono>
                   已发布 {publishedCount} / {detail.skills.length}
@@ -158,14 +158,14 @@ export function SkillSourceDrawer({
                 <article
                   key={skill.id}
                   aria-label={skill.name}
-                  className="min-w-0 rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-4 shadow-[var(--shadow-xs)]"
+                  className="min-w-0 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-xs)]"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-[14px] font-semibold text-[#111827] break-words">
+                      <h3 className="text-[14px] font-semibold text-[var(--text-primary)] break-words">
                         {skill.name}
                       </h3>
-                      <p className="mt-1 text-[12px] font-mono text-[#5B6270] break-all">
+                      <p className="mt-1 text-[12px] font-mono text-[var(--text-tertiary)] break-all">
                         {skill.repoRelativeDir}
                       </p>
                     </div>
@@ -178,13 +178,13 @@ export function SkillSourceDrawer({
                   </div>
 
                   {skill.description && (
-                    <p className="mt-2.5 text-[13px] text-[#4B5563] leading-relaxed break-words">
+                    <p className="mt-2.5 text-[13px] text-[var(--text-secondary)] leading-relaxed break-words">
                       {skill.description}
                     </p>
                   )}
 
-                  <div className="mt-4 pt-3 border-t border-[#EEF0F4] flex flex-wrap items-center justify-between gap-3">
-                    <label className="inline-flex items-center gap-2 text-[12px] text-[#4B5563]">
+                  <div className="mt-4 pt-3 border-t border-[var(--border-divider)] flex flex-wrap items-center justify-between gap-3">
+                    <label className="inline-flex items-center gap-2 text-[12px] text-[var(--text-secondary)]">
                       <span>可见性</span>
                       <span className="relative inline-flex items-center">
                         <select
@@ -196,7 +196,7 @@ export function SkillSourceDrawer({
                               visibility: event.target.value as ManagedSkill["visibility"],
                             })
                           }
-                          className="appearance-none h-8 rounded-[var(--radius-sm)] border border-[#CBD2DF] bg-white pl-2.5 pr-7 text-[12px] text-[#111827] shadow-[var(--shadow-xs)] hover:border-[#9CA3AF] focus:outline-none focus:border-[#2563EB] disabled:opacity-50 cursor-pointer"
+                          className="appearance-none h-8 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] pl-2.5 pr-7 text-[12px] text-[var(--text-primary)] shadow-[var(--shadow-xs)] hover:border-[var(--border-strong)] focus:outline-none focus:border-[var(--border-focus)] disabled:opacity-50 cursor-pointer"
                         >
                           <option value="public">公开</option>
                           <option value="restricted">特殊（按角色可见）</option>
@@ -204,7 +204,7 @@ export function SkillSourceDrawer({
                         <ChevronDown
                           size={13}
                           strokeWidth={1.75}
-                          className="pointer-events-none absolute right-2 text-[#5B6270]"
+                          className="pointer-events-none absolute right-2 text-[var(--text-tertiary)]"
                         />
                       </span>
                     </label>
@@ -223,7 +223,7 @@ export function SkillSourceDrawer({
             </div>
           )}
 
-          <p className="text-[12px] text-[#5B6270]">
+          <p className="text-[12px] text-[var(--text-tertiary)]">
             特殊条目在“角色与授权”中分配；公开 GitHub 来源的权限仅控制广场可见性。
           </p>
         </div>

@@ -5,27 +5,44 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
 }
 
-:root {
-  --bg-canvas: #F5F6F8;
+/* Indigo Nebula — Light Mode */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-canvas: #F6F7FB;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #EEF0F4;
-  --bg-hover: #E6E9EF;
+  --bg-elevated: #FFFFFF;
+  --bg-subtle: #EEF0F7;
+  --bg-hover: #E5E8F3;
+  --bg-glass: rgba(255, 255, 255, 0.82);
+  --bg-topbar-glass: rgba(246, 247, 251, 0.84);
+  --bg-backdrop: rgba(15, 23, 42, 0.42);
+  --bg-tooltip: #1E1B4B;
 
-  --text-primary: #111827;
-  --text-secondary: #4B5563;
-  --text-tertiary: #5B6270;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-tertiary: #64748B;
+  --text-on-tooltip: #F8FAFC;
 
-  --border-subtle: #E2E5EC;
-  --border-strong: #CBD2DF;
-  --border-focus: #2563EB;
+  --border-subtle: #E2E6F0;
+  --border-divider: #EEF0F7;
+  --border-strong: #CBD2E3;
+  --border-focus: #4F46E5;
 
-  --primary: #18181B;
-  --primary-hover: #27272A;
+  --primary: #4F46E5;
+  --primary-hover: #4338CA;
+  --primary-fg: #FFFFFF;
+  --primary-shadow: 0 1px 2px rgba(79, 70, 229, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 
-  --accent: #2563EB;
-  --accent-hover: #1D4ED8;
-  --accent-soft: #EFF6FF;
-  --accent-border: #BFDBFE;
+  --brand-gradient: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+  --brand-soft-gradient: linear-gradient(135deg, #EEF2FF 0%, #F3E8FF 100%);
+
+  --accent: #4F46E5;
+  --accent-hover: #4338CA;
+  --accent-soft: #EEF2FF;
+  --accent-border: #C7D2FE;
+  --accent-text: #4338CA;
 
   --status-ok: #15803D;
   --status-ok-bg: #F0FDF4;
@@ -38,15 +55,24 @@
   --status-err: #B91C1C;
   --status-err-bg: #FEF2F2;
   --status-err-border: #FECACA;
+  --danger-solid: #DC2626;
+  --danger-solid-hover: #B91C1C;
 
-  --status-info: #1D4ED8;
-  --status-info-bg: #EFF6FF;
-  --status-info-border: #BFDBFE;
+  --status-info: #4338CA;
+  --status-info-bg: #EEF2FF;
+  --status-info-border: #C7D2FE;
+
+  --hero-glow: radial-gradient(62% 95% at 50% -15%, rgba(79, 70, 229, 0.14) 0%, rgba(124, 58, 237, 0.06) 44%, rgba(255, 255, 255, 0) 75%);
+  --hero-dots: radial-gradient(rgba(99, 102, 241, 0.17) 1px, transparent 1px);
+  --search-shadow: 0 12px 32px -12px rgba(79, 70, 229, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --card-hover-shadow: 0 14px 30px -14px rgba(79, 70, 229, 0.18), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
 
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 8px 24px -4px rgba(15, 23, 42, 0.10), 0 2px 6px -1px rgba(15, 23, 42, 0.05);
-  --shadow-lg: 0 20px 48px -12px rgba(15, 23, 42, 0.18);
+  --shadow-md: 0 10px 26px -6px rgba(15, 23, 42, 0.10), 0 2px 6px -1px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 22px 50px -12px rgba(15, 23, 42, 0.20);
+
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px rgba(79, 70, 229, 0.35);
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -57,6 +83,75 @@
   --sidebar-width: 232px;
   --topbar-height: 52px;
   --content-max: 1360px;
+}
+
+/* Indigo Nebula — Dark Mode */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: #0B0E14;
+  --bg-surface: #121722;
+  --bg-elevated: #171E2E;
+  --bg-subtle: #1B2335;
+  --bg-hover: #242E45;
+  --bg-glass: rgba(11, 14, 20, 0.80);
+  --bg-topbar-glass: rgba(11, 14, 20, 0.82);
+  --bg-backdrop: rgba(2, 6, 23, 0.72);
+  --bg-tooltip: #272E44;
+
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-tertiary: #64748B;
+  --text-on-tooltip: #F8FAFC;
+
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-divider: rgba(148, 163, 184, 0.10);
+  --border-strong: rgba(148, 163, 184, 0.24);
+  --border-focus: #818CF8;
+
+  --primary: #6366F1;
+  --primary-hover: #4F46E5;
+  --primary-fg: #FFFFFF;
+  --primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(129, 140, 248, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+
+  --brand-gradient: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+  --brand-soft-gradient: linear-gradient(135deg, rgba(99, 102, 241, 0.20) 0%, rgba(139, 92, 246, 0.16) 100%);
+
+  --accent: #818CF8;
+  --accent-hover: #A5B4FC;
+  --accent-soft: rgba(99, 102, 241, 0.16);
+  --accent-border: rgba(129, 140, 248, 0.32);
+  --accent-text: #A5B4FC;
+
+  --status-ok: #4ADE80;
+  --status-ok-bg: rgba(34, 197, 94, 0.14);
+  --status-ok-border: rgba(74, 222, 128, 0.28);
+
+  --status-warn: #FBBF24;
+  --status-warn-bg: rgba(245, 158, 11, 0.14);
+  --status-warn-border: rgba(251, 191, 36, 0.28);
+
+  --status-err: #F87171;
+  --status-err-bg: rgba(239, 68, 68, 0.14);
+  --status-err-border: rgba(248, 113, 113, 0.28);
+  --danger-solid: #DC2626;
+  --danger-solid-hover: #EF4444;
+
+  --status-info: #A5B4FC;
+  --status-info-bg: rgba(99, 102, 241, 0.16);
+  --status-info-border: rgba(129, 140, 248, 0.32);
+
+  --hero-glow: radial-gradient(62% 95% at 50% -15%, rgba(99, 102, 241, 0.26) 0%, rgba(139, 92, 246, 0.11) 44%, rgba(11, 14, 20, 0) 75%);
+  --hero-dots: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  --search-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(129, 140, 248, 0.12);
+  --card-hover-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(129, 140, 248, 0.22);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.36);
+  --shadow-md: 0 12px 28px -6px rgba(0, 0, 0, 0.50);
+  --shadow-lg: 0 24px 56px -12px rgba(0, 0, 0, 0.68);
+
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px rgba(129, 140, 248, 0.45);
 }
 
 @layer base {
@@ -80,7 +175,7 @@
 
   :focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px rgba(37, 99, 235, 0.35);
+    box-shadow: var(--focus-ring);
   }
 }
 

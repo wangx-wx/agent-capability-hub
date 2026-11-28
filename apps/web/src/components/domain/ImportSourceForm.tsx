@@ -60,11 +60,11 @@ export function ImportSourceForm({
   };
 
   return (
-    <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-5 flex flex-col gap-4 shadow-[var(--shadow-xs)]">
+    <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 flex flex-col gap-4 shadow-[var(--shadow-xs)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-[14px] font-semibold text-[#111827]">导入来源</h3>
-          <p className="text-[12px] text-[#4B5563] mt-0.5">
+          <h3 className="text-[14px] font-semibold text-[var(--text-primary)]">导入来源</h3>
+          <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
             {kind === "openapi"
               ? "支持 OpenAPI 3.0.x / 3.1.x（JSON 或 YAML），不支持 Swagger 2.0；不同 server URL 自动分组。"
               : "仅解析单条 cURL 请求结构，不执行 shell 命令、不读取本机文件或环境变量。"}
@@ -73,7 +73,7 @@ export function ImportSourceForm({
 
         {kind === "openapi" && (
           <div className="flex items-center gap-2">
-            <label htmlFor={modeId} className="text-[12px] font-medium text-[#4B5563] whitespace-nowrap">
+            <label htmlFor={modeId} className="text-[12px] font-medium text-[var(--text-secondary)] whitespace-nowrap">
               输入方式
             </label>
             <Select
@@ -134,17 +134,17 @@ export function ImportSourceForm({
             className={cn(
               "flex flex-col items-center justify-center gap-2 px-4 py-6 rounded-[var(--radius-md)] border border-dashed cursor-pointer transition-colors",
               dragging
-                ? "border-[#2563EB] bg-[#EFF6FF]"
-                : "border-[#CBD2DF] bg-[#F5F6F8] hover:border-[#9CA3AF]",
+                ? "border-[var(--border-focus)] bg-[var(--accent-soft)]"
+                : "border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:border-[var(--border-strong)]",
             )}
           >
-            <FileUp size={20} strokeWidth={1.75} className="text-[#4B5563]" />
-            <span className="text-[13px] font-medium text-[#111827]">
+            <FileUp size={20} strokeWidth={1.75} className="text-[var(--text-secondary)]" />
+            <span className="text-[13px] font-medium text-[var(--text-primary)]">
               OpenAPI 文件（点击选择或拖拽到此处）
             </span>
-            <span className="text-[12px] text-[#5B6270]">支持 .json、.yaml、.yml 格式</span>
+            <span className="text-[12px] text-[var(--text-tertiary)]">支持 .json、.yaml、.yml 格式</span>
             {file && (
-              <span className="mt-1 px-2.5 py-0.5 rounded-full bg-white border border-[#E2E5EC] font-mono text-[12px] text-[#111827]">
+              <span className="mt-1 px-2.5 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] font-mono text-[12px] text-[var(--text-primary)]">
                 {file.name}
               </span>
             )}

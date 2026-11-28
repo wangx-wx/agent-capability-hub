@@ -52,7 +52,7 @@ export function SecretDialog({ open = true, kind, title, value, onClose }: Secre
         {isPassword ? (
           <div
             role="alert"
-            className="flex items-start gap-2.5 px-3.5 py-3 rounded-[var(--radius-sm)] border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] text-[13px] leading-relaxed"
+            className="flex items-start gap-2.5 px-3.5 py-3 rounded-[var(--radius-sm)] border border-[var(--status-err-border)] bg-[var(--status-err-bg)] text-[var(--status-err)] text-[13px] leading-relaxed"
           >
             <AlertTriangle size={16} strokeWidth={1.75} className="shrink-0 mt-0.5" />
             <span>
@@ -60,13 +60,13 @@ export function SecretDialog({ open = true, kind, title, value, onClose }: Secre
             </span>
           </div>
         ) : (
-          <p className="text-[13px] text-[#4B5563] leading-relaxed">
+          <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
             凭证已保存在本地 SQLite 实例中，之后仍可随时查看和复制。请妥善保管并仅在受信客户端中使用。
           </p>
         )}
 
-        <div className="flex items-center gap-2.5 px-3.5 py-3 rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-[#F5F6F8]">
-          <code className="flex-1 min-w-0 font-mono text-[13px] text-[#111827] break-all">
+        <div className="flex items-center gap-2.5 px-3.5 py-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+          <code className="flex-1 min-w-0 font-mono text-[13px] text-[var(--text-primary)] break-all">
             {value}
           </code>
           <IconButton
@@ -77,7 +77,7 @@ export function SecretDialog({ open = true, kind, title, value, onClose }: Secre
             onClick={() => void copy()}
           >
             {copied ? (
-              <Check size={14} strokeWidth={1.75} className="text-[#15803D]" />
+              <Check size={14} strokeWidth={1.75} className="text-[var(--status-ok)]" />
             ) : (
               <Copy size={14} strokeWidth={1.75} />
             )}

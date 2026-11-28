@@ -95,10 +95,10 @@ export function ToolPanel({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-[14px] font-semibold text-[#111827]">
+          <h3 className="text-[14px] font-semibold text-[var(--text-primary)]">
             工具目录（{tools.length}）
           </h3>
-          <p className="text-[12px] text-[#4B5563] mt-0.5">
+          <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
             仅已确认的工具进入目录；普通角色需在「角色与授权」精确授予工具权限。
           </p>
         </div>
@@ -142,7 +142,7 @@ export function ToolPanel({
       ) : filteredTools.length === 0 ? (
         <EmptyState title="未找到匹配的工具" description="尝试清空或更换搜索关键字。" />
       ) : (
-        <div className="flex flex-col divide-y divide-[#E2E5EC] rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white">
+        <div className="flex flex-col divide-y divide-[var(--border-subtle)] rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
           {filteredTools.map((tool) => {
             const paramRows = extractParamRows(tool.inputSchema);
             const requiredCount = paramRows.filter((row) => row.required).length;
@@ -157,7 +157,7 @@ export function ToolPanel({
                 <div className="flex flex-col min-[520px]:flex-row min-[520px]:items-start min-[520px]:justify-between gap-3 min-[520px]:gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <strong className="font-mono text-[13px] font-semibold text-[#111827] break-all">
+                      <strong className="font-mono text-[13px] font-semibold text-[var(--text-primary)] break-all">
                         {tool.name}
                       </strong>
                       {tool.rest && (
@@ -165,7 +165,7 @@ export function ToolPanel({
                           <Badge tone={METHOD_TONE[tool.rest.method] ?? "neutral"} mono>
                             {tool.rest.method}
                           </Badge>
-                          <code className="font-mono text-[12px] text-[#4B5563] break-all">
+                          <code className="font-mono text-[12px] text-[var(--text-secondary)] break-all">
                             {tool.rest.path}
                           </code>
                         </span>
@@ -176,7 +176,7 @@ export function ToolPanel({
                       <div className="mt-1">
                         <p
                           className={cn(
-                            "text-[13px] text-[#4B5563] leading-relaxed break-words",
+                            "text-[13px] text-[var(--text-secondary)] leading-relaxed break-words",
                             !descExpanded && "line-clamp-2",
                           )}
                         >
@@ -188,7 +188,7 @@ export function ToolPanel({
                             onClick={() =>
                               setExpandedDesc((prev) => ({ ...prev, [tool.id]: !descExpanded }))
                             }
-                            className="mt-0.5 text-[12px] text-[#2563EB] hover:underline cursor-pointer"
+                            className="mt-0.5 text-[12px] text-[var(--accent)] hover:underline cursor-pointer"
                           >
                             {descExpanded ? "收起" : "展开"}
                           </button>
@@ -222,7 +222,7 @@ export function ToolPanel({
                       size="sm"
                       variant="ghost"
                       aria-label={`删除 ${tool.name}`}
-                      className="text-[#B91C1C] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
+                      className="text-[var(--status-err)] hover:bg-[var(--status-err-bg)] hover:text-[var(--status-err)]"
                       onClick={() => setDeleteTarget(tool)}
                     >
                       <Trash2 size={13} strokeWidth={1.75} />
@@ -237,7 +237,7 @@ export function ToolPanel({
                     onClick={() =>
                       setExpandedSchema((prev) => ({ ...prev, [tool.id]: !schemaExpanded }))
                     }
-                    className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#5B6270] hover:text-[#111827] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
                   >
                     {schemaExpanded ? (
                       <ChevronDown size={14} strokeWidth={1.75} />
@@ -250,7 +250,7 @@ export function ToolPanel({
                   </button>
 
                   {schemaExpanded && (
-                    <div className="mt-2.5 flex flex-col gap-2.5 rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-[#F5F6F8]/70 p-3">
+                    <div className="mt-2.5 flex flex-col gap-2.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
                       <div className="flex items-center justify-between">
                         <SegmentedControl
                           aria-label={`${tool.name} 参数视图`}
@@ -267,11 +267,11 @@ export function ToolPanel({
 
                       {activeTab === "table" ? (
                         paramRows.length === 0 ? (
-                          <p className="text-[12px] text-[#5B6270] py-1">无入参定义</p>
+                          <p className="text-[12px] text-[var(--text-tertiary)] py-1">无入参定义</p>
                         ) : (
-                          <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-white">
+                          <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
                             <table className="w-full text-left border-collapse text-[12px]">
-                              <thead className="bg-[#EEF0F4] text-[#4B5563]">
+                              <thead className="bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
                                 <tr>
                                   <th className="px-3 py-1.5 font-medium">分组</th>
                                   <th className="px-3 py-1.5 font-medium">名称</th>
@@ -280,22 +280,22 @@ export function ToolPanel({
                                   <th className="px-3 py-1.5 font-medium">说明</th>
                                 </tr>
                               </thead>
-                              <tbody className="divide-y divide-[#E2E5EC]">
+                              <tbody className="divide-y divide-[var(--border-subtle)]">
                                 {paramRows.map((row) => (
                                   <tr key={`${row.group}-${row.name}`}>
-                                    <td className="px-3 py-1.5 font-mono text-[#5B6270]">{row.group}</td>
-                                    <td className="px-3 py-1.5 font-mono font-medium text-[#111827]">
+                                    <td className="px-3 py-1.5 font-mono text-[var(--text-tertiary)]">{row.group}</td>
+                                    <td className="px-3 py-1.5 font-mono font-medium text-[var(--text-primary)]">
                                       {row.name}
                                     </td>
-                                    <td className="px-3 py-1.5 font-mono text-[#4B5563]">{row.type}</td>
+                                    <td className="px-3 py-1.5 font-mono text-[var(--text-secondary)]">{row.type}</td>
                                     <td className="px-3 py-1.5">
                                       {row.required ? (
                                         <Badge tone="warn">必填</Badge>
                                       ) : (
-                                        <span className="text-[#5B6270]">可选</span>
+                                        <span className="text-[var(--text-tertiary)]">可选</span>
                                       )}
                                     </td>
-                                    <td className="px-3 py-1.5 text-[#4B5563]">{row.description || "—"}</td>
+                                    <td className="px-3 py-1.5 text-[var(--text-secondary)]">{row.description || "—"}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -303,7 +303,7 @@ export function ToolPanel({
                           </div>
                         )
                       ) : (
-                        <pre className="m-0 max-h-64 overflow-auto rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-white p-3 font-mono text-[12px] text-[#111827]">
+                        <pre className="m-0 max-h-64 overflow-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 font-mono text-[12px] text-[var(--text-primary)]">
                           {JSON.stringify(tool.inputSchema, null, 2)}
                         </pre>
                       )}

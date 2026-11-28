@@ -139,9 +139,9 @@ export function CreateKeyModal({
         </Field>
 
         <div className="flex flex-col gap-2">
-          <span className="text-[12px] font-medium text-[#111827]">
+          <span className="text-[12px] font-medium text-[var(--text-primary)]">
             有效期
-            <span aria-hidden="true" className="ml-1 text-[#DC2626]">
+            <span aria-hidden="true" className="ml-1 text-[var(--status-err)]">
               *
             </span>
           </span>
@@ -160,8 +160,8 @@ export function CreateKeyModal({
                   className={cn(
                     "h-9 px-3 rounded-[var(--radius-sm)] border text-[13px] font-medium cursor-pointer transition-colors",
                     active
-                      ? "border-[#18181B] bg-[#18181B] text-white"
-                      : "border-[#CBD2DF] bg-white text-[#111827] hover:bg-[#EEF0F4]",
+                      ? "border-[#18181B] bg-[var(--primary)] text-white"
+                      : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]",
                   )}
                 >
                   {item.label}
@@ -189,7 +189,7 @@ export function CreateKeyModal({
         )}
 
         {error && (
-          <p className="text-[12px] text-[#B91C1C]" role="alert">
+          <p className="text-[12px] text-[var(--status-err)]" role="alert">
             {error}
           </p>
         )}

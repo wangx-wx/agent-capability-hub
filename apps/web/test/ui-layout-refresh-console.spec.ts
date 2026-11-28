@@ -105,6 +105,21 @@ test("refreshed roles top-bar + tabs, skill sources drawer, and skills plaza ren
   await expect(card.locator("pre")).toHaveCount(0);
   await page.screenshot({ path: path.join(ARTIFACT_DIR, "skills-plaza-desktop.png"), fullPage: true });
 
+  // 4. Switch to Dark Mode via ThemeToggle on Skills Plaza and verify workspace dark theme
+  await page.getByRole("button", { name: "切换主题", exact: true }).click();
+  await page.getByRole("menuitem", { name: "深色模式", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.screenshot({ path: path.join(ARTIFACT_DIR, "skills-plaza-dark.png"), fullPage: true });
+
+  await page.getByRole("button", { name: "进入工作台", exact: true }).click();
+  await page.getByRole("button", { name: "角色与授权", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.screenshot({ path: path.join(ARTIFACT_DIR, "roles-dark.png"), fullPage: true });
+
+  // Restore to system theme
+  await page.getByRole("button", { name: "切换主题", exact: true }).click();
+  await page.getByRole("menuitem", { name: "跟随系统", exact: true }).click();
+
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

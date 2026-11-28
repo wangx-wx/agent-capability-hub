@@ -130,7 +130,7 @@ export function HeadersEditor({
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[12px] font-medium text-[#111827]">{label}</span>
+        <span className="text-[12px] font-medium text-[var(--text-primary)]">{label}</span>
         <SegmentedControl
           aria-label={`${label}编辑模式`}
           value={mode}
@@ -143,9 +143,9 @@ export function HeadersEditor({
       </div>
 
       {mode === "kv" ? (
-        <div className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-[#F5F6F8]/60 p-3">
+        <div className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
           {rows.length === 0 ? (
-            <p className="text-[12px] text-[#5B6270] py-1">
+            <p className="text-[12px] text-[var(--text-tertiary)] py-1">
               未配置固定请求头。可添加自定义头部或直接选用下方鉴权模板。
             </p>
           ) : (
@@ -184,7 +184,7 @@ export function HeadersEditor({
                           ),
                         )
                       }
-                      className="absolute right-1.5 inline-grid place-items-center h-7 w-7 rounded text-[#5B6270] hover:text-[#111827] hover:bg-[#EEF0F4] cursor-pointer"
+                      className="absolute right-1.5 inline-grid place-items-center h-7 w-7 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
                     >
                       {row.revealed ? <EyeOff size={14} strokeWidth={1.75} /> : <Eye size={14} strokeWidth={1.75} />}
                     </button>
@@ -194,7 +194,7 @@ export function HeadersEditor({
                     variant="ghost"
                     aria-label="删除请求头"
                     onClick={() => updateRows(rows.filter((item) => item.id !== row.id))}
-                    className="text-[#B91C1C] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
+                    className="text-[var(--status-err)] hover:bg-[var(--status-err-bg)] hover:text-[var(--status-err)]"
                   >
                     <Trash2 size={14} strokeWidth={1.75} />
                   </IconButton>
@@ -213,7 +213,7 @@ export function HeadersEditor({
               <span>添加请求头</span>
             </Button>
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-[#5B6270]">快速填充：</span>
+              <span className="text-[11px] text-[var(--text-tertiary)]">快速填充：</span>
               <Button size="sm" variant="ghost" onClick={() => applyTemplate("Authorization", "Bearer ")}>
                 Bearer Token
               </Button>
@@ -237,7 +237,7 @@ export function HeadersEditor({
             spellCheck={false}
           />
           {jsonError && (
-            <p className="text-[12px] text-[#B91C1C]" role="alert">
+            <p className="text-[12px] text-[var(--status-err)]" role="alert">
               {jsonError}
             </p>
           )}

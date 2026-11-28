@@ -244,7 +244,7 @@ export function RestImportForm({
       {error && (
         <div
           role="alert"
-          className="rounded-[var(--radius-sm)] border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[13px] text-[#B91C1C]"
+          className="rounded-[var(--radius-sm)] border border-[var(--status-err-border)] bg-[var(--status-err-bg)] px-4 py-3 text-[13px] text-[var(--status-err)]"
         >
           {error}
         </div>
@@ -313,8 +313,8 @@ export function RestImportForm({
       ))}
 
       {previewId && (
-        <div className="sticky bottom-0 z-10 -mx-6 px-6 py-3.5 border-t border-[#E2E5EC] bg-white/95 backdrop-blur flex items-center justify-between gap-4">
-          <span className="text-[13px] text-[#4B5563] tabular-nums">
+        <div className="sticky bottom-0 z-10 -mx-6 px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] backdrop-blur flex items-center justify-between gap-4">
+          <span className="text-[13px] text-[var(--text-secondary)] tabular-nums">
             共 {groups.length} 个目标服务，已勾选 {selectedTotal} 个操作
           </span>
           <Button

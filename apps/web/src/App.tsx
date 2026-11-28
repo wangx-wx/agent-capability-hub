@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { api, setUnauthorizedHandler } from "./lib/api";
 import { useHashRoute } from "./lib/router";
 import { useHealth } from "./hooks/useHealth";
+import { ThemeProvider } from "./hooks/useTheme";
 import { Toaster, TooltipProvider } from "./components/ui";
 import { AppShell, type BreadcrumbItem } from "./components/layout/AppShell";
 import { SecretDialog } from "./components/SecretDialog";
@@ -72,10 +73,11 @@ export default function App() {
   }, [user, route.view, route.keyOwnerId, managedKeyOwnerName, navigate]);
 
   return (
-    <TooltipProvider>
-      <Toaster />
+    <ThemeProvider>
+      <TooltipProvider>
+        <Toaster />
       {loading ? (
-        <div className="min-h-screen grid place-items-center bg-[#F5F6F8] text-[13px] text-[#4B5563]">
+        <div className="min-h-screen grid place-items-center bg-[var(--bg-canvas)] text-[13px] text-[var(--text-secondary)]">
           正在连接本地实例…
         </div>
       ) : route.view === "skills" ? (
@@ -149,6 +151,7 @@ export default function App() {
           )}
         </>
       )}
-    </TooltipProvider>
+      </TooltipProvider>
+    </ThemeProvider>
   );
 }

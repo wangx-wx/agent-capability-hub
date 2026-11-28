@@ -28,3 +28,4 @@ export {
 } from "./DropdownMenu";
 export { TooltipProvider, Tooltip } from "./Tooltip";
 export { Toaster } from "./Toaster";
+export { ThemeToggle } from "./ThemeToggle";

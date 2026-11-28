@@ -24,25 +24,25 @@ function RoleChecklist({
       {roles.length > 4 && (
         <SearchInput value={search} onValueChange={setSearch} placeholder="筛选角色名称…" />
       )}
-      <div className="max-h-56 overflow-y-auto rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-[#F5F6F8]/60 p-2 flex flex-col gap-1">
+      <div className="max-h-56 overflow-y-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2 flex flex-col gap-1">
         {visible.map((role) => {
           const checked = selected.includes(role.id);
           return (
             <label
               key={role.id}
-              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-[var(--radius-sm)] hover:bg-white cursor-pointer text-[13px] text-[#111827]"
+              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-[var(--radius-sm)] hover:bg-[var(--bg-surface)] cursor-pointer text-[13px] text-[var(--text-primary)]"
             >
               <span className="inline-flex items-center gap-2.5 min-w-0">
                 <input
                   type="checkbox"
                   checked={checked}
                   onChange={(event) => onToggle(role.id, event.target.checked)}
-                  className="h-4 w-4 accent-[#18181B] cursor-pointer"
+                  className="h-4 w-4 accent-[var(--primary)] cursor-pointer"
                 />
                 <span className="truncate font-medium">{role.name}</span>
               </span>
               {role.grantCount !== undefined && (
-                <span aria-hidden="true" className="font-mono text-[11px] text-[#5B6270] shrink-0">
+                <span aria-hidden="true" className="font-mono text-[11px] text-[var(--text-tertiary)] shrink-0">
                   {role.grantCount} 项权限
                 </span>
               )}
@@ -50,7 +50,7 @@ function RoleChecklist({
           );
         })}
         {visible.length === 0 && (
-          <p className="py-4 text-center text-[12px] text-[#5B6270]">暂无匹配角色</p>
+          <p className="py-4 text-center text-[12px] text-[var(--text-tertiary)]">暂无匹配角色</p>
         )}
       </div>
     </div>
@@ -147,9 +147,9 @@ export function CreateUserModal({
         </Field>
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-[#111827]">
+          <span className="text-[12px] font-medium text-[var(--text-primary)]">
             分配角色
-            <span aria-hidden="true" className="ml-1 text-[#DC2626]">
+            <span aria-hidden="true" className="ml-1 text-[var(--status-err)]">
               *
             </span>
           </span>
@@ -166,7 +166,7 @@ export function CreateUserModal({
         </div>
 
         {error && (
-          <p className="text-[12px] text-[#B91C1C]" role="alert">
+          <p className="text-[12px] text-[var(--status-err)]" role="alert">
             {error}
           </p>
         )}
@@ -254,7 +254,7 @@ export function EditUserRolesModal({
           }}
         />
         {error && (
-          <p className="text-[12px] text-[#B91C1C]" role="alert">
+          <p className="text-[12px] text-[var(--status-err)]" role="alert">
             {error}
           </p>
         )}

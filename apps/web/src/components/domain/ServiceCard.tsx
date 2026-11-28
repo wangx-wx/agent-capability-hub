@@ -69,11 +69,11 @@ export function ServiceCard({
     <article
       onClick={() => onOpenDetail(service)}
       className={[
-        "group flex flex-col justify-between gap-3.5 p-5 rounded-[var(--radius-md)] bg-white border cursor-pointer",
+        "group flex flex-col justify-between gap-3.5 p-5 rounded-[var(--radius-md)] bg-[var(--bg-surface)] border cursor-pointer",
         "transition-[box-shadow,border-color] duration-150",
         selected
-          ? "border-[#2563EB] shadow-[var(--shadow-md)]"
-          : "border-[#E2E5EC] shadow-[var(--shadow-sm)] hover:border-[#CBD2DF] hover:shadow-[var(--shadow-md)]",
+          ? "border-[var(--border-focus)] shadow-[var(--shadow-md)]"
+          : "border-[var(--border-subtle)] shadow-[var(--shadow-sm)] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-md)]",
       ].join(" ")}
     >
       <div className="flex flex-col gap-2.5 min-w-0">
@@ -85,7 +85,7 @@ export function ServiceCard({
                 event.stopPropagation();
                 onOpenDetail(service);
               }}
-              className="min-w-0 truncate text-left text-[15px] font-semibold text-[#111827] hover:text-[#2563EB] transition-colors cursor-pointer"
+              className="min-w-0 truncate text-left text-[15px] font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors cursor-pointer"
             >
               {service.name}
             </button>
@@ -103,8 +103,8 @@ export function ServiceCard({
           </div>}
         </div>
 
-        <div className="flex items-center gap-1.5 text-[12px] font-mono text-[#5B6270] min-w-0">
-          <span className="shrink-0 text-[#4B5563]">{service.namespace}</span>
+        <div className="flex items-center gap-1.5 text-[12px] font-mono text-[var(--text-tertiary)] min-w-0">
+          <span className="shrink-0 text-[var(--text-secondary)]">{service.namespace}</span>
           {service.kind === "mcp" && (
             <>
               <span aria-hidden="true">·</span>
@@ -117,14 +117,14 @@ export function ServiceCard({
           </span>
         </div>
 
-        <p className="text-[13px] text-[#4B5563] leading-relaxed line-clamp-2 min-h-[40px]">
+        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed line-clamp-2 min-h-[40px]">
           {service.description || "暂无服务说明"}
         </p>
       </div>
 
-      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#EEF0F4]">
+      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--border-divider)]">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="font-mono text-[12px] text-[#4B5563] tabular-nums whitespace-nowrap">
+          <span className="font-mono text-[12px] text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
             {toolCount} 工具
           </span>
           <Badge tone={status.tone} dot>

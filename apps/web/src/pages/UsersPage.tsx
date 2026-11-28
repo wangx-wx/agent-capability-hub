@@ -181,7 +181,7 @@ export function UsersPage({
       />
 
       {!loading && roles.length === 0 && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-[13px] text-[#1D4ED8]">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 text-[13px] text-[var(--accent-text)]">
           <div className="flex items-center gap-2">
             <Info size={16} strokeWidth={1.75} className="shrink-0" />
             <span>尚未创建自定义角色；普通用户至少需要分配一个角色，请先创建角色并配置授权。</span>
@@ -238,7 +238,7 @@ export function UsersPage({
               </>
             }
             right={
-              <span className="text-[12px] text-[#5B6270] tabular-nums">
+              <span className="text-[12px] text-[var(--text-tertiary)] tabular-nums">
                 显示 {filteredUsers.length} / {users.length} 名用户
               </span>
             }
@@ -251,11 +251,11 @@ export function UsersPage({
               <Skeleton className="h-12 w-full" />
             </div>
           ) : (
-            <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white shadow-[var(--shadow-sm)] overflow-hidden">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-[#EEF0F4] border-b border-[#E2E5EC]">
-                    <tr className="text-[12px] font-medium text-[#4B5563]">
+                  <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)]">
+                    <tr className="text-[12px] font-medium text-[var(--text-secondary)]">
                       <th className="px-4 py-2.5 whitespace-nowrap">账号</th>
                       <th className="px-4 py-2.5 whitespace-nowrap">角色</th>
                       <th className="px-4 py-2.5 whitespace-nowrap">状态</th>
@@ -263,19 +263,19 @@ export function UsersPage({
                       <th className="px-4 py-2.5 text-right whitespace-nowrap">操作</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E5EC] text-[13px]">
+                  <tbody className="divide-y divide-[var(--border-subtle)] text-[13px]">
                     {filteredUsers.map((entry) => (
-                      <tr key={entry.id} className="hover:bg-[#F5F6F8]/60 transition-colors">
+                      <tr key={entry.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
                         <td className="px-4 py-3 whitespace-nowrap">
                           <div className="flex items-center gap-2">
-                            <strong className="font-semibold text-[#111827]">{entry.username}</strong>
+                            <strong className="font-semibold text-[var(--text-primary)]">{entry.username}</strong>
                             {entry.isAdmin && <Badge tone="info">管理员</Badge>}
                             {entry.id === currentUserId && <Badge tone="neutral">当前登录</Badge>}
                           </div>
                         </td>
                         <td className="px-4 py-3">
                           {entry.isAdmin ? (
-                            <span className="text-[12px] text-[#5B6270]">固定管理员角色</span>
+                            <span className="text-[12px] text-[var(--text-tertiary)]">固定管理员角色</span>
                           ) : (
                             <div className="flex flex-wrap items-center gap-1.5">
                               {entry.roleIds.map((roleId) => (
@@ -289,7 +289,7 @@ export function UsersPage({
                             {entry.active ? "启用" : "停用"}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap font-mono text-[12px] text-[#4B5563] tabular-nums">
+                        <td className="px-4 py-3 whitespace-nowrap font-mono text-[12px] text-[var(--text-secondary)] tabular-nums">
                           {entry.createdAt ? formatDateTime(entry.createdAt) : "—"}
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -322,7 +322,7 @@ export function UsersPage({
                                 <Button
                                   size="sm"
                                   variant="ghost"
-                                  className="text-[#B91C1C] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
+                                  className="text-[var(--status-err)] hover:bg-[var(--status-err-bg)] hover:text-[var(--status-err)]"
                                   onClick={() => setDisableTarget(entry)}
                                 >
                                   <UserX size={13} strokeWidth={1.75} />
@@ -346,7 +346,7 @@ export function UsersPage({
 
                     {filteredUsers.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="px-4 py-12 text-center text-[13px] text-[#5B6270]">
+                        <td colSpan={5} className="px-4 py-12 text-center text-[13px] text-[var(--text-tertiary)]">
                           {users.length === 0 ? "暂无用户" : "没有符合当前筛选条件的用户"}
                         </td>
                       </tr>

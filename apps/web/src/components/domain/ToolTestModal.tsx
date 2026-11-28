@@ -246,21 +246,21 @@ export function ToolTestModal({ open, serviceId, tool, onClose }: ToolTestModalP
             </div>
 
             {!inspection.supported && inspection.reason && (
-              <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 text-[12px] text-[#1D4ED8]">
+              <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2 text-[12px] text-[var(--accent-text)]">
                 <Info size={15} strokeWidth={1.75} className="shrink-0 mt-0.5" />
                 <span>{inspection.reason}</span>
               </div>
             )}
 
             {inputMode === "form" && inspection.supported ? (
-              <div className="flex flex-col gap-4 rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-[#F5F6F8]/60 p-3.5 max-h-[380px] overflow-y-auto">
+              <div className="flex flex-col gap-4 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5 max-h-[380px] overflow-y-auto">
                 {groupedFields.length === 0 ? (
-                  <p className="text-[13px] text-[#5B6270] py-2">该工具无需传入参数，可直接执行。</p>
+                  <p className="text-[13px] text-[var(--text-tertiary)] py-2">该工具无需传入参数，可直接执行。</p>
                 ) : (
                   groupedFields.map(([groupName, fields]) => (
                     <div key={groupName} className="flex flex-col gap-3">
                       {groupedFields.length > 1 && (
-                        <div className="text-[11px] font-mono font-semibold uppercase tracking-wide text-[#5B6270] border-b border-[#E2E5EC] pb-1">
+                        <div className="text-[11px] font-mono font-semibold uppercase tracking-wide text-[var(--text-tertiary)] border-b border-[var(--border-subtle)] pb-1">
                           {groupName}
                         </div>
                       )}
@@ -301,7 +301,7 @@ export function ToolTestModal({ open, serviceId, tool, onClose }: ToolTestModalP
             {error && (
               <div
                 role="alert"
-                className="rounded-[var(--radius-sm)] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] text-[#B91C1C]"
+                className="rounded-[var(--radius-sm)] border border-[var(--status-err-border)] bg-[var(--status-err-bg)] px-3 py-2 text-[12px] text-[var(--status-err)]"
               >
                 {error}
               </div>
@@ -315,17 +315,17 @@ export function ToolTestModal({ open, serviceId, tool, onClose }: ToolTestModalP
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 min-w-0 rounded-[var(--radius-md)] border border-[#E2E5EC] bg-[#F5F6F8]/60 p-4">
+          <div className="flex flex-col gap-3 min-w-0 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-[13px] font-semibold text-[#111827]">返回结果</span>
+                <span className="text-[13px] font-semibold text-[var(--text-primary)]">返回结果</span>
                 {result !== null && (
                   <Badge tone={hasToolError ? "err" : "ok"}>
                     {hasToolError ? "返回错误 (isError)" : "执行成功"}
                   </Badge>
                 )}
                 {elapsedMs !== null && (
-                  <span className="font-mono text-[12px] text-[#5B6270] tabular-nums">
+                  <span className="font-mono text-[12px] text-[var(--text-tertiary)] tabular-nums">
                     {elapsedMs} ms
                   </span>
                 )}
@@ -353,13 +353,13 @@ export function ToolTestModal({ open, serviceId, tool, onClose }: ToolTestModalP
             </div>
 
             {result === null ? (
-              <div className="py-16 text-center text-[13px] text-[#5B6270]">
+              <div className="py-16 text-center text-[13px] text-[var(--text-tertiary)]">
                 {busy ? "正在向目标服务发起调用…" : "填写参数后点击「执行试调用」查看响应结果。"}
               </div>
             ) : (
               <pre
                 data-testid="tool-result"
-                className="m-0 max-h-[380px] overflow-auto rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-white p-3.5 font-mono text-[12px] leading-relaxed text-[#111827] whitespace-pre-wrap break-all"
+                className="m-0 max-h-[380px] overflow-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 font-mono text-[12px] leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-all"
               >
                 {resultMode === "friendly" ? friendlyString : rawJsonString}
               </pre>
@@ -441,14 +441,14 @@ function SchemaFieldInput({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[12px] font-medium text-[#111827]">
+        <span className="text-[12px] font-medium text-[var(--text-primary)]">
           {field.name}
           {field.required && (
-            <span aria-hidden="true" className="ml-1 text-[#DC2626]">
+            <span aria-hidden="true" className="ml-1 text-[var(--status-err)]">
               *
             </span>
           )}
-          <span className="ml-1.5 font-mono text-[11px] font-normal text-[#5B6270]">
+          <span className="ml-1.5 font-mono text-[11px] font-normal text-[var(--text-tertiary)]">
             {field.type}
           </span>
         </span>
@@ -462,7 +462,7 @@ function SchemaFieldInput({
                   : { mode: "value", value: "" },
               )
             }
-            className="text-[11px] text-[#2563EB] hover:underline cursor-pointer"
+            className="text-[11px] text-[var(--accent)] hover:underline cursor-pointer"
           >
             {entry.mode === "value" && entry.value === "" ? "改为省略" : entry.mode === "unset" ? "显式传空串 \"\"" : ""}
           </button>
@@ -487,7 +487,7 @@ function SchemaFieldInput({
           }
         }}
       />
-      {field.description && <p className="text-[11px] text-[#5B6270]">{field.description}</p>}
+      {field.description && <p className="text-[11px] text-[var(--text-tertiary)]">{field.description}</p>}
     </div>
   );
 }

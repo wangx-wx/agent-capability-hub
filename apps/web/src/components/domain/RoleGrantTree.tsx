@@ -151,10 +151,10 @@ export function RoleGrantTree({
     return (
       <div className="flex flex-col gap-4">
         {restrictedSkills.length > 0 && (
-          <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white shadow-[var(--shadow-xs)] overflow-hidden">
-            <div className="px-4 py-3 bg-[#F5F6F8]/70 border-b border-[#E2E5EC] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[13px] font-semibold text-[#111827]">
-                <Lock size={14} strokeWidth={1.75} className="text-[#4B5563]" />
+          <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-xs)] overflow-hidden">
+            <div className="px-4 py-3 bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--text-primary)]">
+                <Lock size={14} strokeWidth={1.75} className="text-[var(--text-secondary)]" />
                 <span>受限技能（需显式授予角色）</span>
               </div>
               <Badge tone="info" mono>
@@ -170,20 +170,20 @@ export function RoleGrantTree({
                     className={cn(
                       "flex items-start gap-3 p-3 rounded-[var(--radius-sm)] border cursor-pointer transition-colors",
                       checked
-                        ? "border-[#BFDBFE] bg-[#EFF6FF]/50"
-                        : "border-[#E2E5EC] bg-white hover:bg-[#F5F6F8]/70",
+                        ? "border-[var(--accent-border)] bg-[var(--accent-soft)]"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]",
                     )}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleSkill(skill.id)}
-                      className="mt-0.5 h-4 w-4 accent-[#18181B] cursor-pointer shrink-0"
+                      className="mt-0.5 h-4 w-4 accent-[var(--primary)] cursor-pointer shrink-0"
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[13px] font-medium text-[#111827] break-words">{skill.name}</div>
+                      <div className="text-[13px] font-medium text-[var(--text-primary)] break-words">{skill.name}</div>
                       {skill.description && (
-                        <div className="text-[12px] text-[#5B6270] mt-0.5 line-clamp-2">{skill.description}</div>
+                        <div className="text-[12px] text-[var(--text-tertiary)] mt-0.5 line-clamp-2">{skill.description}</div>
                       )}
                     </div>
                   </label>
@@ -194,11 +194,11 @@ export function RoleGrantTree({
         )}
 
         {publicSkills.length > 0 && (
-          <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white shadow-[var(--shadow-xs)] overflow-hidden">
+          <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-xs)] overflow-hidden">
             <button
               type="button"
               onClick={() => setPublicSkillsOpen((prev) => !prev)}
-              className="w-full px-4 py-3 bg-[#F5F6F8]/50 flex items-center justify-between gap-2 text-[13px] font-medium text-[#4B5563] hover:text-[#111827] cursor-pointer"
+              className="w-full px-4 py-3 bg-[var(--bg-subtle)] flex items-center justify-between gap-2 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <span className="inline-flex items-center gap-2">
                 <Sparkles size={14} strokeWidth={1.75} />
@@ -211,16 +211,16 @@ export function RoleGrantTree({
               )}
             </button>
             {publicSkillsOpen && (
-              <div className="grid grid-cols-2 max-[900px]:grid-cols-1 gap-3 p-3.5 border-t border-[#E2E5EC]">
+              <div className="grid grid-cols-2 max-[900px]:grid-cols-1 gap-3 p-3.5 border-t border-[var(--border-subtle)]">
                 {publicSkills.map((skill) => (
                   <div
                     key={skill.id}
-                    className="p-3 rounded-[var(--radius-sm)] border border-[#EEF0F4] bg-[#F5F6F8]/40 flex items-start justify-between gap-3"
+                    className="p-3 rounded-[var(--radius-sm)] border border-[var(--border-divider)] bg-[var(--bg-subtle)] flex items-start justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="text-[13px] font-medium text-[#111827] break-words">{skill.name}</div>
+                      <div className="text-[13px] font-medium text-[var(--text-primary)] break-words">{skill.name}</div>
                       {skill.description && (
-                        <div className="text-[12px] text-[#5B6270] mt-0.5 line-clamp-2">{skill.description}</div>
+                        <div className="text-[12px] text-[var(--text-tertiary)] mt-0.5 line-clamp-2">{skill.description}</div>
                       )}
                     </div>
                     <Badge tone="ok" className="shrink-0">公开只读</Badge>
@@ -249,20 +249,20 @@ export function RoleGrantTree({
           return (
             <div
               key={service.id}
-              className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white shadow-[var(--shadow-xs)] overflow-hidden"
+              className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-xs)] overflow-hidden"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-[#F5F6F8]/70">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-[var(--bg-subtle)]">
                 <button
                   type="button"
                   onClick={() => onToggleExpand(service.id)}
                   className="flex flex-wrap items-center gap-2 text-left min-w-0 flex-1 cursor-pointer"
                 >
                   {expanded ? (
-                    <ChevronDown size={15} strokeWidth={1.75} className="text-[#4B5563] shrink-0" />
+                    <ChevronDown size={15} strokeWidth={1.75} className="text-[var(--text-secondary)] shrink-0" />
                   ) : (
-                    <ChevronRight size={15} strokeWidth={1.75} className="text-[#4B5563] shrink-0" />
+                    <ChevronRight size={15} strokeWidth={1.75} className="text-[var(--text-secondary)] shrink-0" />
                   )}
-                  <strong className="text-[14px] font-semibold text-[#111827] truncate">
+                  <strong className="text-[14px] font-semibold text-[var(--text-primary)] truncate">
                     {service.name}
                   </strong>
                   <Badge tone={service.kind === "mcp" ? "info" : "neutral"}>
@@ -279,7 +279,7 @@ export function RoleGrantTree({
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                   {grantedToolCount === 0 && (
                     <Tooltip content="未勾选子工具时，仅开放服务空目录，不开放调用权">
-                      <label className="inline-flex items-center gap-1.5 text-[12px] text-[#4B5563] cursor-pointer select-none">
+                      <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)] cursor-pointer select-none">
                         <Switch
                           checked={directoryOnlyGranted}
                           aria-label={`${service.name} 仅开放空目录`}
@@ -289,7 +289,7 @@ export function RoleGrantTree({
                       </label>
                     </Tooltip>
                   )}
-                  <span className="font-mono text-[12px] text-[#4B5563] tabular-nums">
+                  <span className="font-mono text-[12px] text-[var(--text-secondary)] tabular-nums">
                     {grantedToolCount} / {allTools.length}
                   </span>
                   {allTools.length > 0 && (
@@ -310,9 +310,9 @@ export function RoleGrantTree({
               </div>
 
               {expanded && (
-                <div className="border-t border-[#E2E5EC] p-3">
+                <div className="border-t border-[var(--border-subtle)] p-3">
                   {visibleTools.length === 0 ? (
-                    <p className="px-1.5 py-1 text-[12px] text-[#5B6270]">
+                    <p className="px-1.5 py-1 text-[12px] text-[var(--text-tertiary)]">
                       {allTools.length === 0 ? "该服务暂无已确认工具" : "当前筛选下无匹配工具"}
                     </p>
                   ) : (
@@ -325,22 +325,22 @@ export function RoleGrantTree({
                             className={cn(
                               "flex items-start gap-2.5 px-3 py-2.5 rounded-[var(--radius-sm)] border cursor-pointer transition-colors",
                               checked
-                                ? "border-[#BFDBFE] bg-[#EFF6FF]/45"
-                                : "border-[#EEF0F4] bg-white hover:bg-[#F5F6F8]/70 hover:border-[#E2E5EC]",
+                                ? "border-[var(--accent-border)] bg-[var(--accent-soft)]"
+                                : "border-[var(--border-divider)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] hover:border-[var(--border-subtle)]",
                             )}
                           >
                             <input
                               type="checkbox"
                               checked={checked}
                               onChange={() => toggleTool(service.id, allTools, tool.id)}
-                              className="mt-0.5 h-4 w-4 accent-[#18181B] cursor-pointer shrink-0"
+                              className="mt-0.5 h-4 w-4 accent-[var(--primary)] cursor-pointer shrink-0"
                             />
                             <div className="min-w-0 flex-1">
-                              <div className="font-mono text-[13px] font-medium text-[#111827] break-all">
+                              <div className="font-mono text-[13px] font-medium text-[var(--text-primary)] break-all">
                                 {tool.name}
                               </div>
                               {tool.description && (
-                                <div className="text-[12px] text-[#5B6270] mt-0.5 line-clamp-2">
+                                <div className="text-[12px] text-[var(--text-tertiary)] mt-0.5 line-clamp-2">
                                   {tool.description}
                                 </div>
                               )}

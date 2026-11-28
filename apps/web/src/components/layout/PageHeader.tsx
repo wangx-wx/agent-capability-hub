@@ -13,16 +13,16 @@ export function PageHeader({ title, description, actions, className }: PageHeade
   return (
     <div
       className={cn(
-        "flex flex-wrap items-end justify-between gap-4 pb-5 mb-5 border-b border-[#E2E5EC]",
+        "flex flex-wrap items-end justify-between gap-4 pb-5 mb-5 border-b border-[var(--border-subtle)]",
         className,
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-[22px] leading-[1.3] font-semibold tracking-[-0.02em] text-[#111827]">
+        <h1 className="text-[22px] leading-[1.3] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
           {title}
         </h1>
         {description && (
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[#4B5563] max-w-[68ch]">
+          <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--text-secondary)] max-w-[68ch]">
             {description}
           </p>
         )}

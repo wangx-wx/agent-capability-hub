@@ -60,7 +60,7 @@ export function CopyButton({
           void handleCopy();
         }}
       >
-        {copied ? <Check size={14} strokeWidth={1.75} className="text-[#15803D]" /> : <Copy size={14} strokeWidth={1.75} />}
+        {copied ? <Check size={14} strokeWidth={1.75} className="text-[var(--status-ok)]" /> : <Copy size={14} strokeWidth={1.75} />}
       </IconButton>
     );
   }
@@ -76,7 +76,7 @@ export function CopyButton({
         void handleCopy();
       }}
     >
-      {copied ? <Check size={14} strokeWidth={1.75} className="text-[#15803D]" /> : <Copy size={14} strokeWidth={1.75} />}
+      {copied ? <Check size={14} strokeWidth={1.75} className="text-[var(--status-ok)]" /> : <Copy size={14} strokeWidth={1.75} />}
       <span>{copied ? "已复制" : label}</span>
     </Button>
   );

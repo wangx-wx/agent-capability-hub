@@ -62,8 +62,8 @@ export function ConfirmDialog({
             className={cn(
               "flex items-center gap-2.5 px-3.5 py-2.5 rounded-[var(--radius-sm)] border text-[13px]",
               isDanger
-                ? "bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]"
-                : "bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]",
+                ? "bg-[var(--status-err-bg)] border-[var(--status-err-border)] text-[var(--status-err)]"
+                : "bg-[var(--status-warn-bg)] border-[var(--status-warn-border)] text-[var(--status-warn)]",
             )}
           >
             <AlertTriangle size={16} strokeWidth={1.75} className="shrink-0" />
@@ -72,7 +72,7 @@ export function ConfirmDialog({
         )}
 
         {consequences && consequences.length > 0 && (
-          <ul className="m-0 pl-5 flex flex-col gap-1.5 text-[13px] text-[#4B5563] list-disc">
+          <ul className="m-0 pl-5 flex flex-col gap-1.5 text-[13px] text-[var(--text-secondary)] list-disc">
             {consequences.map((item) => (
               <li key={item}>{item}</li>
             ))}

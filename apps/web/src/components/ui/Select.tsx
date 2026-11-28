@@ -41,15 +41,15 @@ export function Select<T extends string = string>({
         aria-label={ariaLabel}
         className={cn(
           "inline-flex items-center justify-between gap-2 h-9 px-3 rounded-[var(--radius-sm)]",
-          "border border-[#CBD2DF] bg-white text-[13px] text-[#111827] shadow-[var(--shadow-xs)]",
-          "hover:border-[#9CA3AF] focus:outline-none focus:border-[#2563EB]",
-          "disabled:bg-[#EEF0F4] disabled:text-[#5B6270] disabled:cursor-not-allowed",
-          "data-[placeholder]:text-[#5B6270] cursor-pointer whitespace-nowrap",
+          "border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[13px] text-[var(--text-primary)] shadow-[var(--shadow-xs)]",
+          "hover:border-[var(--border-strong)] focus:outline-none focus:border-[var(--border-focus)]",
+          "disabled:bg-[var(--bg-subtle)] disabled:text-[var(--text-tertiary)] disabled:cursor-not-allowed",
+          "data-[placeholder]:text-[var(--text-tertiary)] cursor-pointer whitespace-nowrap",
           className,
         )}
       >
         <SelectPrimitive.Value placeholder={placeholder} />
-        <SelectPrimitive.Icon className="text-[#5B6270] shrink-0">
+        <SelectPrimitive.Icon className="text-[var(--text-tertiary)] shrink-0">
           <ChevronDown size={15} strokeWidth={1.75} />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
@@ -60,7 +60,7 @@ export function Select<T extends string = string>({
           sideOffset={4}
           className={cn(
             "z-[70] min-w-[var(--radix-select-trigger-width)] max-h-64 overflow-hidden",
-            "rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-1 shadow-[var(--shadow-md)]",
+            "rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 shadow-[var(--shadow-md)]",
           )}
         >
           <SelectPrimitive.Viewport className="p-0.5">
@@ -71,13 +71,13 @@ export function Select<T extends string = string>({
                 disabled={option.disabled}
                 className={cn(
                   "relative flex items-center justify-between gap-3 rounded-[var(--radius-sm)] px-2.5 py-1.5 text-[13px]",
-                  "text-[#111827] select-none cursor-pointer outline-none",
-                  "data-[highlighted]:bg-[#EFF6FF] data-[highlighted]:text-[#1D4ED8]",
+                  "text-[var(--text-primary)] select-none cursor-pointer outline-none",
+                  "data-[highlighted]:bg-[var(--accent-soft)] data-[highlighted]:text-[var(--accent-text)]",
                   "data-[disabled]:opacity-45 data-[disabled]:cursor-not-allowed",
                 )}
               >
                 <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
-                <SelectPrimitive.ItemIndicator className="text-[#2563EB] shrink-0">
+                <SelectPrimitive.ItemIndicator className="text-[var(--accent)] shrink-0">
                   <Check size={14} strokeWidth={2} />
                 </SelectPrimitive.ItemIndicator>
               </SelectPrimitive.Item>
@@ -116,7 +116,7 @@ export function SegmentedControl<T extends string = string>({
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center h-9 p-0.5 rounded-[var(--radius-sm)] bg-[#EEF0F4] border border-[#E2E5EC]",
+        "inline-flex items-center h-9 p-0.5 rounded-[var(--radius-sm)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]",
         className,
       )}
     >
@@ -132,8 +132,8 @@ export function SegmentedControl<T extends string = string>({
               "inline-flex items-center gap-1.5 h-full px-2.5 rounded-[4px] text-[12px] font-medium whitespace-nowrap cursor-pointer",
               "transition-[background-color,color,box-shadow] duration-150",
               active
-                ? "bg-white text-[#111827] shadow-[var(--shadow-xs)]"
-                : "text-[#4B5563] hover:text-[#111827]",
+                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
             )}
           >
             <span>{option.label}</span>
@@ -141,7 +141,7 @@ export function SegmentedControl<T extends string = string>({
               <span
                 className={cn(
                   "font-mono tabular-nums text-[11px]",
-                  active ? "text-[#2563EB]" : "text-[#5B6270]",
+                  active ? "text-[var(--accent)]" : "text-[var(--text-tertiary)]",
                 )}
               >
                 {option.count}

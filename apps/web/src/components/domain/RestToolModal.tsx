@@ -282,7 +282,7 @@ export function RestToolModal({ open, serviceId, initial, onClose, onSaved }: Re
             ]}
           />
           {complexLocked && (
-            <span className="inline-flex items-center gap-1.5 text-[12px] text-[#1D4ED8]">
+            <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--accent-text)]">
               <Info size={14} strokeWidth={1.75} />
               <span>含高级 Schema 约束，已锁定 JSON 模式防丢失</span>
             </span>
@@ -331,7 +331,7 @@ export function RestToolModal({ open, serviceId, initial, onClose, onSaved }: Re
 
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <span className="text-[12px] font-medium text-[#111827]">
+                <span className="text-[12px] font-medium text-[var(--text-primary)]">
                   请求参数（path / query / header）
                 </span>
                 <Button
@@ -349,7 +349,7 @@ export function RestToolModal({ open, serviceId, initial, onClose, onSaved }: Re
                 </Button>
               </div>
               {params.length > 0 && (
-                <div className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-[#E2E5EC] bg-[#F5F6F8]/60 p-2.5">
+                <div className="flex flex-col gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2.5">
                   {params.map((row) => (
                     <div key={row.id} className="flex flex-wrap items-center gap-2">
                       <Select
@@ -395,7 +395,7 @@ export function RestToolModal({ open, serviceId, initial, onClose, onSaved }: Re
                         }
                         options={PARAM_TYPES.map((t) => ({ value: t, label: t }))}
                       />
-                      <label className="inline-flex items-center gap-1.5 text-[12px] text-[#4B5563] cursor-pointer">
+                      <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={row.required || row.in === "path"}
@@ -407,7 +407,7 @@ export function RestToolModal({ open, serviceId, initial, onClose, onSaved }: Re
                               ),
                             )
                           }
-                          className="h-3.5 w-3.5 accent-[#18181B]"
+                          className="h-3.5 w-3.5 accent-[var(--primary)]"
                         />
                         <span>必填</span>
                       </label>
@@ -416,7 +416,7 @@ export function RestToolModal({ open, serviceId, initial, onClose, onSaved }: Re
                         variant="ghost"
                         aria-label="删除参数"
                         onClick={() => setParams((prev) => prev.filter((item) => item.id !== row.id))}
-                        className="text-[#B91C1C] hover:bg-[#FEF2F2]"
+                        className="text-[var(--status-err)] hover:bg-[var(--status-err-bg)]"
                       >
                         <Trash2 size={14} strokeWidth={1.75} />
                       </IconButton>
@@ -427,14 +427,14 @@ export function RestToolModal({ open, serviceId, initial, onClose, onSaved }: Re
             </div>
 
             {method !== "GET" && method !== "HEAD" && (
-              <div className="flex flex-col gap-3 pt-2 border-t border-[#E2E5EC]">
+              <div className="flex flex-col gap-3 pt-2 border-t border-[var(--border-subtle)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[12px] font-medium text-[#111827]">
+                  <span className="text-[12px] font-medium text-[var(--text-primary)]">
                     JSON 请求体 Schema（可选）
                   </span>
                   <div className="flex items-center gap-2">
                     <Switch checked={bodyRequired} onCheckedChange={setBodyRequired} aria-label="Body 必填" />
-                    <span className="text-[12px] text-[#4B5563]">Body 必填</span>
+                    <span className="text-[12px] text-[var(--text-secondary)]">Body 必填</span>
                   </div>
                 </div>
                 <Input
@@ -480,7 +480,7 @@ export function RestToolModal({ open, serviceId, initial, onClose, onSaved }: Re
         {error && (
           <div
             role="alert"
-            className="rounded-[var(--radius-sm)] border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[13px] text-[#B91C1C]"
+            className="rounded-[var(--radius-sm)] border border-[var(--status-err-border)] bg-[var(--status-err-bg)] px-3.5 py-2.5 text-[13px] text-[var(--status-err)]"
           >
             {error}
           </div>

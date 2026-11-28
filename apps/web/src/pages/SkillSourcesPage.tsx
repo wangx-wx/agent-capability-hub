@@ -217,7 +217,7 @@ export function SkillSourcesPage() {
       {error && (
         <p
           role="alert"
-          className="mb-4 rounded-[var(--radius-sm)] border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-[13px] text-[#B91C1C]"
+          className="mb-4 rounded-[var(--radius-sm)] border border-[var(--status-err-border)] bg-[var(--status-err-bg)] px-4 py-2.5 text-[13px] text-[var(--status-err)]"
         >
           {error}
         </p>
@@ -259,7 +259,7 @@ export function SkillSourcesPage() {
             </>
           }
           right={
-            <span className="text-[12px] text-[#5B6270] tabular-nums">
+            <span className="text-[12px] text-[var(--text-tertiary)] tabular-nums">
               显示 {filteredSources.length} / {sources.length} 个来源
             </span>
           }
@@ -318,10 +318,10 @@ export function SkillSourcesPage() {
               <div
                 key={source.id}
                 className={cn(
-                  "flex flex-col rounded-[var(--radius-md)] border bg-white p-4 shadow-[var(--shadow-xs)] transition-all duration-150",
+                  "flex flex-col rounded-[var(--radius-md)] border bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-xs)] transition-all duration-150",
                   active
-                    ? "border-[#2563EB] ring-1 ring-[#2563EB]/20"
-                    : "border-[#E2E5EC] hover:border-[#CBD2DF] hover:shadow-[var(--shadow-sm)]",
+                    ? "border-[var(--border-focus)] ring-1 ring-[var(--accent-border)]"
+                    : "border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-sm)]",
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -330,14 +330,14 @@ export function SkillSourcesPage() {
                     onClick={() => setSelectedId(source.id)}
                     className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer group"
                   >
-                    <span className="inline-grid place-items-center h-8 w-8 rounded-[var(--radius-sm)] bg-[#F5F6F8] border border-[#E2E5EC] text-[#4B5563] shrink-0 group-hover:border-[#CBD2DF]">
+                    <span className="inline-grid place-items-center h-8 w-8 rounded-[var(--radius-sm)] bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-secondary)] shrink-0 group-hover:border-[var(--border-strong)]">
                       <GitBranch size={15} strokeWidth={1.75} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[14px] font-semibold text-[#111827] truncate group-hover:text-[#2563EB] transition-colors">
+                      <div className="text-[14px] font-semibold text-[var(--text-primary)] truncate group-hover:text-[var(--accent)] transition-colors">
                         {formatRepoLabel(source.url)}
                       </div>
-                      <div className="text-[12px] text-[#5B6270] truncate">{source.url}</div>
+                      <div className="text-[12px] text-[var(--text-tertiary)] truncate">{source.url}</div>
                     </div>
                   </button>
                   <Badge tone={meta.tone} className="shrink-0">
@@ -352,14 +352,14 @@ export function SkillSourcesPage() {
                 </div>
 
                 {source.error && (
-                  <div className="mt-3 flex items-start gap-1.5 rounded-[var(--radius-sm)] border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1.5 text-[12px] text-[#B45309]">
+                  <div className="mt-3 flex items-start gap-1.5 rounded-[var(--radius-sm)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)] px-2.5 py-1.5 text-[12px] text-[var(--status-warn)]">
                     <AlertTriangle size={13} strokeWidth={1.75} className="shrink-0 mt-0.5" />
                     <span className="line-clamp-2 break-words">{source.error}</span>
                   </div>
                 )}
 
-                <div className="mt-auto pt-3.5 border-t border-[#EEF0F4] flex items-center justify-between gap-2">
-                  <span className="text-[12px] text-[#5B6270] truncate">
+                <div className="mt-auto pt-3.5 border-t border-[var(--border-divider)] flex items-center justify-between gap-2">
+                  <span className="text-[12px] text-[var(--text-tertiary)] truncate">
                     {source.parsedAt ? `解析于 ${formatDateTime(source.parsedAt)}` : "尚未完成解析"}
                   </span>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -368,7 +368,7 @@ export function SkillSourcesPage() {
                       target="_blank"
                       rel="noreferrer"
                       aria-label={`打开 ${formatRepoLabel(source.url)}`}
-                      className="inline-grid place-items-center h-8 w-8 rounded-[var(--radius-sm)] text-[#5B6270] hover:text-[#111827] hover:bg-[#EEF0F4] transition-colors"
+                      className="inline-grid place-items-center h-8 w-8 rounded-[var(--radius-sm)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
                     >
                       <ExternalLink size={14} strokeWidth={1.75} />
                     </a>
@@ -447,7 +447,7 @@ export function SkillSourcesPage() {
             />
           </Field>
           {modalError && (
-            <p role="alert" className="text-[13px] text-[#B91C1C]">
+            <p role="alert" className="text-[13px] text-[var(--status-err)]">
               {modalError}
             </p>
           )}

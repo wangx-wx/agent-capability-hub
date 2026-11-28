@@ -33,10 +33,10 @@ export function UsageCard({ refreshToken }: { refreshToken: number }) {
   }, [refreshToken]);
 
   return (
-    <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-5 shadow-[var(--shadow-sm)] flex flex-col justify-between gap-4">
+    <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-sm)] flex flex-col justify-between gap-4">
       <div>
-        <h2 className="text-[16px] font-semibold text-[#111827]">我的调用统计</h2>
-        <p className="mt-1 text-[12px] text-[#4B5563] leading-relaxed">
+        <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">我的调用统计</h2>
+        <p className="mt-1 text-[12px] text-[var(--text-secondary)] leading-relaxed">
           累计包含你全部 API Key 的正式调用。进行中与结果未知仅计入总次数，管理员试调用不计入。
         </p>
       </div>
@@ -44,7 +44,7 @@ export function UsageCard({ refreshToken }: { refreshToken: number }) {
       {error && (
         <div
           role="alert"
-          className="rounded-[var(--radius-sm)] border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] text-[#B91C1C]"
+          className="rounded-[var(--radius-sm)] border border-[var(--status-err-border)] bg-[var(--status-err-bg)] px-3 py-2 text-[12px] text-[var(--status-err)]"
         >
           {error}
         </div>
@@ -57,30 +57,30 @@ export function UsageCard({ refreshToken }: { refreshToken: number }) {
           <Skeleton className="h-16 w-full" />
         </div>
       ) : (
-        <div className="grid grid-cols-2 rounded-[var(--radius-sm)] border border-[#E2E5EC] overflow-hidden">
-          <div className="col-span-2 p-4 bg-[#F5F6F8]/80 border-b border-[#E2E5EC] flex flex-col gap-1">
-            <span className="text-[12px] text-[#4B5563]">总次数</span>
+        <div className="grid grid-cols-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] overflow-hidden">
+          <div className="col-span-2 p-4 bg-[var(--bg-canvas)]/80 border-b border-[var(--border-subtle)] flex flex-col gap-1">
+            <span className="text-[12px] text-[var(--text-secondary)]">总次数</span>
             <strong
               data-testid="usage-total"
-              className="font-mono text-[28px] leading-tight font-semibold text-[#111827] tabular-nums"
+              className="font-mono text-[28px] leading-tight font-semibold text-[var(--text-primary)] tabular-nums"
             >
               {usage?.total ?? "—"}
             </strong>
           </div>
-          <div className="p-3.5 bg-white flex flex-col gap-1">
-            <span className="text-[12px] text-[#4B5563]">成功数</span>
+          <div className="p-3.5 bg-[var(--bg-surface)] flex flex-col gap-1">
+            <span className="text-[12px] text-[var(--text-secondary)]">成功数</span>
             <strong
               data-testid="usage-successful"
-              className="font-mono text-[20px] leading-tight font-semibold text-[#15803D] tabular-nums"
+              className="font-mono text-[20px] leading-tight font-semibold text-[var(--status-ok)] tabular-nums"
             >
               {usage?.successful ?? "—"}
             </strong>
           </div>
-          <div className="p-3.5 bg-white border-l border-[#E2E5EC] flex flex-col gap-1">
-            <span className="text-[12px] text-[#4B5563]">失败数</span>
+          <div className="p-3.5 bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] flex flex-col gap-1">
+            <span className="text-[12px] text-[var(--text-secondary)]">失败数</span>
             <strong
               data-testid="usage-failed"
-              className="font-mono text-[20px] leading-tight font-semibold text-[#B91C1C] tabular-nums"
+              className="font-mono text-[20px] leading-tight font-semibold text-[var(--status-err)] tabular-nums"
             >
               {usage?.failed ?? "—"}
             </strong>

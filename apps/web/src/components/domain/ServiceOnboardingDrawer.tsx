@@ -63,7 +63,7 @@ function OnboardingFlow({
     <div className="flex flex-col gap-5">
       {!target && (
         <div className="flex flex-col gap-2.5">
-          <h3 className="text-[14px] font-semibold text-[#111827]">选择接入方式</h3>
+          <h3 className="text-[14px] font-semibold text-[var(--text-primary)]">选择接入方式</h3>
           <div className="grid grid-cols-2 max-[768px]:grid-cols-1 gap-3" role="group" aria-label="接入方式">
             {(["mcp", "rest"] as const).map((value) => {
               const Icon = value === "mcp" ? Plug : Braces;
@@ -78,19 +78,19 @@ function OnboardingFlow({
                   className={cn(
                     "flex flex-col items-start gap-2 p-4 rounded-[var(--radius-md)] border text-left cursor-pointer transition-all",
                     selected
-                      ? "border-[#2563EB] bg-[#EFF6FF] shadow-[var(--shadow-xs)]"
-                      : "border-[#E2E5EC] bg-white hover:border-[#CBD2DF]",
+                      ? "border-[var(--border-focus)] bg-[var(--accent-soft)] shadow-[var(--shadow-xs)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]",
                   )}
                 >
                   <Icon
                     size={20}
                     strokeWidth={1.75}
-                    className={selected ? "text-[#2563EB]" : "text-[#4B5563]"}
+                    className={selected ? "text-[var(--accent)]" : "text-[var(--text-secondary)]"}
                   />
-                  <strong className="text-[14px] font-semibold text-[#111827]">
+                  <strong className="text-[14px] font-semibold text-[var(--text-primary)]">
                     {connectionKindLabels[value]}
                   </strong>
-                  <span className="text-[12px] text-[#4B5563]">
+                  <span className="text-[12px] text-[var(--text-secondary)]">
                     {value === "mcp"
                       ? "连接已有 Streamable HTTP 或旧版 SSE MCP 服务，发现并同步工具。"
                       : "将 HTTP REST API 映射为 MCP 工具（支持手工定义、OpenAPI 或 cURL 导入）。"}
@@ -120,7 +120,7 @@ function OnboardingFlow({
       )}
 
       {kind && (kind === "mcp" || method === "manual") && (
-        <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-white p-5">
+        <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <ServiceEditorForm
             key={kind}
             connectionKind={kind}

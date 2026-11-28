@@ -17,3 +17,7 @@
    - 目标 Agent 列表精简为 13 个常用 Agent：`antigravity`, `antigravity-cli`, `openclaw`, `cline`, `codex`, `codebuddy`, `claude-code`, `gemini-cli`, `opencode`, `pi`, `grok`, `hermes-agent`, `qoder`。
 4. **侧边栏图标区分（`AppShell`）**：
    - 「Skills 来源」使用 `GitBranch`，「Skills 广场」使用 `Sparkles`，与品牌图标 `Boxes` 区分。
+5. **靛蓝星云（Indigo Nebula）双模式主题系统**：
+   - 升级全局视觉系统为「靛蓝星云」配色：浅色模式采用微冷瓷白画布 `#F6F7FB` + 靛蓝主色 `#4F46E5` 与蓝紫微光；深色模式采用深渊靛黑 `#0B0E14` + 抬升深蓝灰卡片 `#121722` + 柔和亮靛蓝 `#6366F1`/`#818CF8`。
+   - 新增 `ThemeProvider` / `ThemeToggle` 与 `index.html` 首屏零闪烁初始化脚本，支持 **浅色 / 深色 / 跟随系统** 三态切换与 `localStorage` 持久化，入口统一置于 Skills 广场顶栏、工作台顶栏及登录页右上角。
+   - 迁移全量前端组件与页面至语义化 CSS Variables，`Toaster`（Sonner）同步跟随深浅模式。

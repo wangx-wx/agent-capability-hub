@@ -16,30 +16,30 @@ export interface FieldProps {
 export function Field({ label, htmlFor, required, hint, error, className, children }: FieldProps) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <div className="flex items-center gap-1 text-[12px] font-medium text-[#111827]">
+      <div className="flex items-center gap-1 text-[12px] font-medium text-[var(--text-primary)]">
         <label htmlFor={htmlFor}>{label}</label>
         {required && (
-          <span aria-hidden="true" className="text-[#DC2626]">
+          <span aria-hidden="true" className="text-[var(--status-err)]">
             *
           </span>
         )}
       </div>
       {children}
       {error ? (
-        <p className="text-[12px] text-[#B91C1C] leading-snug" role="alert">
+        <p className="text-[12px] text-[var(--status-err)] leading-snug" role="alert">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-[12px] text-[#5B6270] leading-snug">{hint}</p>
+        <p className="text-[12px] text-[var(--text-tertiary)] leading-snug">{hint}</p>
       ) : null}
     </div>
   );
 }
 
 const INPUT_BASE =
-  "w-full rounded-[var(--radius-sm)] border bg-white text-[#111827] placeholder:text-[#5B6270] " +
+  "w-full rounded-[var(--radius-sm)] border bg-[var(--bg-surface)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] " +
   "transition-[border-color,box-shadow,background-color] duration-150 " +
-  "focus:outline-none focus:border-[#2563EB] disabled:bg-[#EEF0F4] disabled:text-[#5B6270] disabled:cursor-not-allowed";
+  "focus:outline-none focus:border-[var(--border-focus)] disabled:bg-[var(--bg-subtle)] disabled:text-[var(--text-tertiary)] disabled:cursor-not-allowed";
 
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
   controlSize?: "md" | "lg";
@@ -54,7 +54,7 @@ export function Input({ controlSize = "md", invalid, mono, className, ...props }
       className={cn(
         INPUT_BASE,
         controlSize === "lg" ? "h-10 px-3.5 text-[14px]" : "h-9 px-3 text-[13px]",
-        invalid ? "border-[#DC2626] focus:border-[#DC2626]" : "border-[#CBD2DF]",
+        invalid ? "border-[#DC2626] focus:border-[#DC2626]" : "border-[var(--border-strong)]",
         mono && "font-mono",
         className,
       )}
@@ -75,7 +75,7 @@ export function Textarea({ invalid, mono, className, ...props }: TextareaProps) 
       className={cn(
         INPUT_BASE,
         "min-h-[120px] p-3 text-[13px] leading-relaxed resize-y",
-        invalid ? "border-[#DC2626] focus:border-[#DC2626]" : "border-[#CBD2DF]",
+        invalid ? "border-[#DC2626] focus:border-[#DC2626]" : "border-[var(--border-strong)]",
         mono && "font-mono text-[12px]",
         className,
       )}
@@ -101,7 +101,7 @@ export function PasswordInput({ controlSize = "md", className, ...props }: Passw
         type="button"
         onClick={() => setVisible((current) => !current)}
         aria-label={visible ? "隐藏密码" : "显示密码"}
-        className="absolute right-1.5 inline-grid place-items-center h-7 w-7 rounded text-[#5B6270] hover:text-[#111827] hover:bg-[#EEF0F4] transition-colors"
+        className="absolute right-1.5 inline-grid place-items-center h-7 w-7 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
       >
         {visible ? <EyeOff size={15} strokeWidth={1.75} /> : <Eye size={15} strokeWidth={1.75} />}
       </button>
@@ -132,7 +132,7 @@ export function SearchInput({
         size={15}
         strokeWidth={1.75}
         aria-hidden="true"
-        className="pointer-events-none absolute left-3 text-[#5B6270]"
+        className="pointer-events-none absolute left-3 text-[var(--text-tertiary)]"
       />
       <Input
         id={id ?? fallbackId}
@@ -151,7 +151,7 @@ export function SearchInput({
             onValueChange("");
             onClear?.();
           }}
-          className="absolute right-1.5 inline-grid place-items-center h-6 w-6 rounded text-[#5B6270] hover:text-[#111827] hover:bg-[#EEF0F4] transition-colors"
+          className="absolute right-1.5 inline-grid place-items-center h-6 w-6 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
         >
           <X size={14} strokeWidth={1.75} />
         </button>

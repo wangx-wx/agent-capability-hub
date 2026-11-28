@@ -73,7 +73,7 @@ export function ServiceDrawer({
     >
       {service && (
         <div className="flex flex-col gap-5">
-          <div className="rounded-[var(--radius-md)] border border-[#E2E5EC] bg-[#F5F6F8]/70 p-4 flex flex-col gap-3">
+          <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={service.kind === "mcp" ? "info" : "neutral"}>
                 {connectionKindLabels[service.kind]}
@@ -94,8 +94,8 @@ export function ServiceDrawer({
               </Badge>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-white border border-[#E2E5EC] px-3 py-2">
-              <code className="font-mono text-[12px] text-[#111827] break-all">{readOnly ? `${window.location.origin}${service.url}` : service.url}</code>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2">
+              <code className="font-mono text-[12px] text-[var(--text-primary)] break-all">{readOnly ? `${window.location.origin}${service.url}` : service.url}</code>
               <CopyButton size="sm" iconOnly value={readOnly ? `${window.location.origin}${service.url}` : service.url} ariaLabel="复制服务地址" />
             </div>
 
@@ -137,7 +137,7 @@ export function ServiceDrawer({
 
               {!readOnly && <Button
                 variant="ghost"
-                className="text-[#B91C1C] hover:bg-[#FEF2F2] hover:text-[#B91C1C] ml-auto"
+                className="text-[var(--status-err)] hover:bg-[var(--status-err-bg)] hover:text-[var(--status-err)] ml-auto"
                 onClick={() => onRequestDelete(service)}
               >
                 <Trash2 size={14} strokeWidth={1.75} />
