@@ -3,6 +3,7 @@ import { Router, type Express } from "express";
 import type { Kysely } from "kysely";
 import type { DatabaseSchema } from "../../database/schema.js";
 import type { ResolveSessionUser } from "../auth/session.js";
+import { parseGitHubSource } from "./source.js";
 
 export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchema>, resolveUser: ResolveSessionUser) {
   const router = Router();
@@ -13,6 +14,8 @@ export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchem
     next();
   });
   router.post("/", async (request, response) => {
+    try { parseGitHubSource(request.body?.url); }
+    catch (error) { response.status(400).json({ error: error instanceof Error ? error.message : "GitHub 来源地址格式无效" }); return; }
     const source = { id: randomUUID(), url: request.body.url as string, status: "pending", commitSha: null, parsedAt: null };
     await database.insertInto("skill_sources").values(source).execute();
     response.status(201).json({ source });
