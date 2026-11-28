@@ -54,7 +54,19 @@ export async function readGitHubSource(url: string, options: SkillOptions = {}, 
   if (!matches.length) throw new SkillDiscoveryError("GitHub ref 或目录不存在", "source_not_found", "error");
   if (matches.length > 1) throw new SkillDiscoveryError("请明确 GitHub ref 和目录，来源地址存在多种有效拆分", "ambiguous_source", "error");
   const match = matches[0];
-  const tree = (await treeAt(match.sha, true))!;
+  const completeTree = async (sha: string): Promise<TreeEntry[]> => {
+    const recursive = (await treeAt(sha, true))!;
+    if (!recursive.truncated) return recursive.tree;
+    const direct = (await treeAt(sha))!;
+    if (direct.truncated) throw new SkillDiscoveryError("GitHub 目录树不完整，无法完整枚举", "incomplete_tree");
+    const entries = [...direct.tree];
+    for (const entry of direct.tree) if (entry.type === "tree") {
+      const nested = await completeTree(entry.sha);
+      entries.push(...nested.map((child) => ({ ...child, path: `${entry.path}/${child.path}` })));
+    }
+    return entries;
+  };
+  const tree = await completeTree(match.sha);
   const read = async (path: string, optional = false) => {
     const response = await fetch(`${raw}/${repository}/${match.commit.sha}/${path.split("/").map(encodeURIComponent).join("/")}`);
     if (response.status === 404 && optional) return null;
@@ -62,7 +74,7 @@ export async function readGitHubSource(url: string, options: SkillOptions = {}, 
     return response.text();
   };
   return { commitSha: match.commit.sha, ref: source.tail.length || scope?.ref ? match.ref : null, subpath: match.subpath || null,
-    searchRoot: match.subpath || ".", tree: tree.tree.map((entry) => ({ ...entry, path: posixPath(match.subpath, entry.path) })), read };
+    searchRoot: match.subpath || ".", tree: tree.map((entry) => ({ ...entry, path: posixPath(match.subpath, entry.path) })), read };
 }
 
 function posixPath(base: string, path: string) { return base ? `${base}/${path}` : path; }
