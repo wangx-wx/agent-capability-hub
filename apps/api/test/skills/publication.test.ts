@@ -27,6 +27,16 @@ it("publishes only administrator-selected skills to the anonymous catalog", asyn
   expect((await request(platform!.app).get("/api/skills")).body.skills).toEqual([]);
 });
 
+it("marks an existing constructor directory missing when a root skill takes priority", async () => {
+  const detail = await discover({ "constructor/SKILL.md": skillMarkdown("nested") });
+  const skill = detail.skills[0];
+  await platform!.admin.patch(`/api/admin/skills/${skill.id}`).send({ published: true }).expect(200);
+  github!.commits.set(commitB, { "SKILL.md": skillMarkdown("root"), "constructor/SKILL.md": skillMarkdown("nested") }); github!.refs.set("main", commitB);
+  const result = (await platform!.admin.post(`/api/admin/skill-sources/${detail.source.id}/refresh`).expect(200)).body;
+  expect(result.source.status).toBe("ready");
+  expect(result.skills).toEqual(expect.arrayContaining([expect.objectContaining({ id: skill.id, missing: true, missingReason: "not_discovered" })]));
+});
+
 it("expands a short commit source to the complete SHA in its installation command", async () => {
   github = await startGitHubSource({ "skills/review/SKILL.md": skillMarkdown("review") });
   github.refs.set("aaaaaaa", commitA);

@@ -18,7 +18,7 @@ async function discoverSource(url: string, options: SkillOptions, scope: SourceS
   const github = await readGitHubSource(url, options, scope, signal);
   const skills: DiscoveredSkill[] = [];
   const warnings: string[] = [];
-  const excluded: Record<string, string> = {};
+  const excluded = Object.create(null) as Record<string, string>;
   const files = new Set(github.tree.filter((entry) => entry.type === "blob").map((entry) => entry.path));
   const parsed = new Set<string>();
   const names = new Set<string>();
