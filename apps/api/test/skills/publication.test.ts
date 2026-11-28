@@ -27,6 +27,18 @@ it("publishes only administrator-selected skills to the anonymous catalog", asyn
   expect((await request(platform!.app).get("/api/skills")).body.skills).toEqual([]);
 });
 
+it("expands a short commit source to the complete SHA in its installation command", async () => {
+  github = await startGitHubSource({ "skills/review/SKILL.md": skillMarkdown("review") });
+  github.refs.set("aaaaaaa", commitA);
+  platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl } });
+  const source = (await platform.admin.post("/api/admin/skill-sources").send({ url: "https://github.com/example/workflows/tree/aaaaaaa/skills/review" })).body.source;
+  const detail = (await platform.admin.post(`/api/admin/skill-sources/${source.id}/refresh`).expect(200)).body;
+  expect(detail.source.ref).toBe(commitA);
+  await platform.admin.patch(`/api/admin/skills/${detail.skills[0].id}`).send({ published: true }).expect(200);
+  expect((await request(platform.app).get(`/api/skills/${detail.skills[0].id}/command`).expect(200)).body.command)
+    .toBe(`npx skills@latest add 'https://github.com/example/workflows/tree/${commitA}/skills/review' --skill='review'`);
+});
+
 it("does not leak unpublished or missing managed skills through existing API Key capabilities", async () => {
   const detail = await discover({ "skills/review/SKILL.md": skillMarkdown("review") });
   const skill = detail.skills[0];

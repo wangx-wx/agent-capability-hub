@@ -76,7 +76,8 @@ export async function readGitHubSource(url: string, options: SkillOptions = {}, 
     if (!response.ok) throw gitHubHttpError(response.status, true);
     return response.text();
   };
-  return { commitSha: match.commit.sha, ref: source.tail.length || scope?.ref ? match.ref : null, subpath: match.subpath || null,
+  const ref = /^[a-f0-9]{7,39}$/i.test(match.ref) && match.commit.sha.toLowerCase().startsWith(match.ref.toLowerCase()) ? match.commit.sha : match.ref;
+  return { commitSha: match.commit.sha, ref: source.tail.length || scope?.ref ? ref : null, subpath: match.subpath || null,
     searchRoot: match.subpath || ".", tree: tree.map((entry) => ({ ...entry, path: posixPath(match.subpath, entry.path) })), read };
 }
 
