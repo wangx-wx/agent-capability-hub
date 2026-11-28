@@ -15,6 +15,10 @@ test("refreshed roles top-bar + tabs, skill sources drawer, and skills plaza ren
   await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Skills 广场", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "登录", exact: true })).toBeVisible();
+  await page.screenshot({ path: path.join(ARTIFACT_DIR, "skills-plaza-home-anon.png"), fullPage: true });
+  await page.getByRole("button", { name: "登录", exact: true }).click();
   await page.getByLabel("账号").fill("browser-admin");
   await page.getByLabel("密码", { exact: true }).fill("browser-test-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();
@@ -22,6 +26,7 @@ test("refreshed roles top-bar + tabs, skill sources drawer, and skills plaza ren
 
   // 1. Register or open existing Skill source via full-width card + right Drawer
   await page.getByRole("button", { name: "Skills 来源", exact: true }).click();
+  await expect(page.getByText(/显示 \d+ \/ \d+ 个来源|尚未登记任何 Skills 来源/)).toBeVisible();
   const existingSource = page.getByRole("button", { name: /example\/workflows/ }).first();
   if (await existingSource.isVisible().catch(() => false)) {
     await existingSource.click();
@@ -70,12 +75,13 @@ test("refreshed roles top-bar + tabs, skill sources drawer, and skills plaza ren
   const tabGroup = page.getByRole("group", { name: "授权资源分类" });
   await tabGroup.getByRole("button", { name: /Agent Skills/ }).click();
   await expect(page.getByText("受限技能（需显式授予角色）")).toBeVisible();
-  await page.getByRole("checkbox", { name: /special-workflow/ }).check();
+  await page.getByRole("checkbox", { name: /special-workflow/ }).first().check();
   await page.getByRole("button", { name: "保存授权", exact: true }).click();
   await page.screenshot({ path: path.join(ARTIFACT_DIR, "roles-skills-tab.png"), fullPage: true });
 
-  // 3. Skills Plaza modern card grid + dark terminal command preview
+  // 3. Skills Plaza modern card grid + dark terminal command preview (authenticated -> 进入工作台)
   await page.getByRole("button", { name: "Skills 广场", exact: true }).click();
+  await expect(page.getByRole("button", { name: "进入工作台", exact: true })).toBeVisible();
   const card = page.getByRole("article", { name: "browser-review", exact: true });
   await expect(card).toBeVisible();
   await card.getByRole("button", { name: "复制安装命令", exact: true }).click();

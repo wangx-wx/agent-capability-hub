@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("audit queries update full-result metrics and trends independently of pagination", async ({ page, request }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/#/overview");
   await page.getByLabel("账号").fill("browser-admin");
   await page.getByLabel("密码", { exact: true }).fill("browser-test-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();
@@ -60,7 +60,7 @@ test("audit queries update full-result metrics and trends independently of pagin
 });
 
 test("custom audit ranges validate dates, update hourly trends, and reset all query conditions", async ({ page, request }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/#/overview");
   await page.getByLabel("账号").fill("browser-admin");
   await page.getByLabel("密码", { exact: true }).fill("browser-test-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();

@@ -20,10 +20,10 @@ export const VIEW_TITLES: Record<ViewId, string> = {
   "skill-sources": "Skills 来源",
 };
 
-/** Parses window.location.hash into a normalized workspace route. */
+/** Parses window.location.hash into a normalized route; root defaults to the public Skills Plaza. */
 export function parseHashRoute(hash: string): RouteState {
   const raw = hash.replace(/^#/, "").replace(/^\/+/, "");
-  if (!raw) return { view: "overview" };
+  if (!raw) return { view: "skills" };
   const segments = raw.split("/").filter(Boolean);
   if (segments[0] === "users" && segments.length === 3 && segments[2] === "keys") {
     return { view: "keys", keyOwnerId: decodeURIComponent(segments[1]) };
@@ -32,7 +32,7 @@ export function parseHashRoute(hash: string): RouteState {
   if (ALL_VIEWS.has(candidate)) {
     return { view: candidate };
   }
-  return { view: "overview" };
+  return { view: "skills" };
 }
 
 /** Formats a RouteState into a canonical hash URL. */
@@ -68,9 +68,11 @@ export function useHashRoute(isAdmin: boolean, guardActive = true) {
         return;
       }
       const next = normalizeForUser(parsed, isAdmin);
-      const targetHash = buildHashRoute(next.view, next.keyOwnerId);
-      if (window.location.hash !== targetHash) {
-        window.history.replaceState(null, "", targetHash);
+      if (next.view !== "skills" || window.location.hash) {
+        const targetHash = buildHashRoute(next.view, next.keyOwnerId);
+        if (window.location.hash !== targetHash) {
+          window.history.replaceState(null, "", targetHash);
+        }
       }
       setRoute(next);
     };
@@ -80,7 +82,10 @@ export function useHashRoute(isAdmin: boolean, guardActive = true) {
   }, [isAdmin, guardActive]);
 
   useEffect(() => {
-    document.title = `${VIEW_TITLES[route.view]} · Agent 能力中台`;
+    document.title =
+      route.view === "skills"
+        ? "Agent Hub · Skills 广场"
+        : `${VIEW_TITLES[route.view]} · Agent 能力中台`;
     window.scrollTo(0, 0);
   }, [route.view, route.keyOwnerId]);
 

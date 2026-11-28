@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("administrator can collapse and expand the desktop sidebar", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/overview");
   await page.getByLabel("账号").fill("browser-admin");
   await page.getByLabel("密码", { exact: true }).fill("browser-test-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();

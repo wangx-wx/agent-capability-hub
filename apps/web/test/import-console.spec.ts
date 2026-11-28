@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("administrator reviews editable REST imports and confirms only supported operations", async ({ page }, testInfo) => {
   const targets = await (await page.request.get("http://127.0.0.1:3310/__fixture__/targets")).json();
-  await page.goto("/");
+  await page.goto("/#/overview");
   await page.getByLabel("账号").fill("browser-admin");
   await page.getByLabel("密码", { exact: true }).fill("browser-test-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();

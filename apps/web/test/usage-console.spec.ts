@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("role grants, user keys, formal calls and private usage statistics form a complete browser loop", async ({ page }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/#/overview");
   await page.getByLabel("账号").fill("browser-admin");
   await page.getByLabel("密码", { exact: true }).fill("browser-test-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();
