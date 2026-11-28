@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import { readGitHubSource, type SkillOptions } from "./github.js";
 import { parseSkillMetadata } from "./metadata.js";
+import { AGENT_SKILL_DIRECTORIES } from "./agents.js";
 
 export interface DiscoveredSkill { repoRelativeDir: string; name: string; description: string }
 
@@ -12,6 +13,16 @@ export async function discoverGitHubSkills(url: string, options: SkillOptions = 
   const parsed = new Set<string>();
   const names = new Set<string>();
   const skip = new Set([".git", "node_modules", "dist", "build", "__pycache__"]);
+  const jsonFile = async (path: string) => {
+    if (!files.has(path)) return null;
+    const text = await github.read(path);
+    try { return JSON.parse(text); }
+    catch { warnings.push(`${path}: JSON 清单无效，已忽略`); return null; }
+  };
+  const lock = await jsonFile("skills-lock.json");
+  const normalizeName = (name: string) => name.toLowerCase().replace(/[\s_]+/g, "-");
+  const locked = new Set<string>((lock && [1, 2].includes(lock.version) && lock.skills && typeof lock.skills === "object" && !Array.isArray(lock.skills)
+    ? Object.keys(lock.skills) : []).map(normalizeName));
   const children = (dir: string) => github.tree.filter((entry) => entry.type === "tree" && posix.dirname(entry.path) === dir)
     .map((entry) => entry.path).sort((left, right) => Buffer.compare(Buffer.from(left), Buffer.from(right)));
   const trySkill = async (dir: string): Promise<boolean> => {
@@ -24,6 +35,8 @@ export async function discoverGitHubSkills(url: string, options: SkillOptions = 
     try { metadata = parseSkillMetadata(text); }
     catch (error) { warnings.push(`${path}: ${error instanceof Error ? error.message : "元数据无效"}`); return true; }
     if (metadata && !names.has(metadata.name)) {
+      const agentPath = AGENT_SKILL_DIRECTORIES.some((path) => dir === path || dir.startsWith(`${path}/`));
+      if (agentPath && (locked.has(normalizeName(metadata.name)) || locked.has(normalizeName(posix.basename(dir))))) return true;
       skills.push({ repoRelativeDir: dir, ...metadata }); names.add(metadata.name);
     }
     return true;
@@ -37,7 +50,32 @@ export async function discoverGitHubSkills(url: string, options: SkillOptions = 
       if (!found && depth < maxDepth) await walk(child, maxDepth, depth + 1);
     }
   };
-  for (const [dir, depth] of [[".", 1], ["skills", 3], ["skills/.curated", 3], ["skills/.experimental", 3], ["skills/.system", 3]] as const) {
+  const containers: Array<[string, number]> = [[".", 1], ["skills", 3], ["skills/.curated", 3], ["skills/.experimental", 3], ["skills/.system", 3],
+    ...AGENT_SKILL_DIRECTORIES.map((dir): [string, number] => [dir, 3])];
+  const relativePath = (value: unknown) => typeof value === "string" && value.startsWith("./") && !value.includes("\\") &&
+    !posix.normalize(value).startsWith("../") && posix.normalize(value) !== "..";
+  const custom = await jsonFile("skills.sh.json");
+  if (Array.isArray(custom?.paths)) for (const path of custom.paths) {
+    if (relativePath(path) && posix.normalize(path) !== ".") containers.push([posix.normalize(path).replace(/\/+$/, ""), 3]);
+  }
+  const pluginContainers = (base: string, skillPaths: unknown) => {
+    if (base === ".." || base.startsWith("../") || posix.isAbsolute(base)) return;
+    if (Array.isArray(skillPaths)) for (const path of skillPaths) {
+      if (!relativePath(path)) continue;
+      const parent = posix.dirname(posix.join(base, path));
+      if (parent !== ".." && !parent.startsWith("../")) containers.push([parent, 1]);
+    }
+    containers.push([posix.join(base, "skills"), 1]);
+  };
+  const marketplace = await jsonFile(".claude-plugin/marketplace.json");
+  const pluginRoot = marketplace?.metadata?.pluginRoot;
+  if (pluginRoot === undefined || relativePath(pluginRoot)) for (const plugin of Array.isArray(marketplace?.plugins) ? marketplace.plugins : []) {
+    if (plugin.source !== undefined && !relativePath(plugin.source)) continue;
+    pluginContainers(posix.join(pluginRoot ?? ".", plugin.source ?? "."), plugin.skills);
+  }
+  const plugin = await jsonFile(".claude-plugin/plugin.json");
+  if (plugin) pluginContainers(".", plugin.skills);
+  for (const [dir, depth] of containers) {
     await walk(dir, depth);
   }
   const fallback = async (dir: string, depth = 0): Promise<void> => {

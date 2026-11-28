@@ -17,6 +17,23 @@ it("discovers skill metadata at a fixed commit without reading supporting resour
   expect((await platform.admin.get(`/api/admin/skill-sources/${source.id}`).expect(200)).body.skills).toEqual(result.body.skills);
 });
 
+it("discovers agent and manifest containers while excluding locked third-party skills", async () => {
+  github = await startGitHubSource({
+    "skills-lock.json": JSON.stringify({ version: 2, skills: { "third-party": {} } }),
+    ".agents/skills/third-party/SKILL.md": skillMarkdown("third-party"),
+    ".agents/skills/own/SKILL.md": skillMarkdown("owned"),
+    "skills.sh.json": JSON.stringify({ paths: ["./custom", "bad-container", "../outside"] }),
+    "custom/category/tool/SKILL.md": skillMarkdown("custom"), "bad-container/child/SKILL.md": skillMarkdown("ignored-custom"),
+    ".claude-plugin/plugin.json": JSON.stringify({ skills: ["./docs/tool"] }), "docs/tool/SKILL.md": skillMarkdown("plugin"),
+    ".claude-plugin/marketplace.json": JSON.stringify({ plugins: [{ source: "./plugins/local" }, { source: { source: "github", repo: "other/repo" } }] }),
+    "plugins/local/skills/test/SKILL.md": skillMarkdown("marketplace"),
+  });
+  platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl } });
+  const source = (await platform.admin.post("/api/admin/skill-sources").send({ url: "https://github.com/example/workflows" })).body.source;
+  const result = await platform.admin.post(`/api/admin/skill-sources/${source.id}/refresh`).expect(200);
+  expect(result.body.skills.map((skill: { name: string }) => skill.name).sort()).toEqual(["custom", "marketplace", "owned", "plugin"]);
+});
+
 it("falls back to five levels without shadowing descendants when no priority skill exists", async () => {
   github = await startGitHubSource({
     "a/b/SKILL.md": skillMarkdown("fallback-parent"), "a/b/c/d/e/SKILL.md": skillMarkdown("fallback-child"),
