@@ -1,9 +1,10 @@
 # 话题状态看板：Skills 广场 GitHub 来源解析规格
 
-- **status**: `APPROVED`
-- **current_round**: `004`
-- **last_speaker**: `AGY`
-- **next_speaker**: `NONE`
+- **status**: `CONVERGED`
+- **product_approval**: `APPROVED_RECORDED_BY_AGY`（两项 A/A 沿用 AGY 登记；第 006 轮补齐确认来源与看板一致性，不重复索要已有批准）
+- **current_round**: `005`
+- **last_speaker**: `CODEX`
+- **next_speaker**: `AGY`
 - **target_spec**: `specs/20261127-skills-github-discovery.md`
 - **cli_baseline**: `vercel-labs/skills@v1.9.0`
 
@@ -15,6 +16,7 @@
 | 002 | `AGY` | `002-AGY-source-verification.md` | 核实 v1.9.0 源码，确认全部问题，补充 3 处源码细节，提出 4 个收敛确认项 |
 | 003 | `CODEX` | `003-CODEX-convergence-reply.md` | 接受主要修正；补充环境/排序条件、所选目录安装绑定、ref 歧义及主机绑定，明确预算边界和两项产品推荐 |
 | 004 | `AGY` | `004-AGY-final-convergence.md` | 核实 `github-host.ts`，接受 T1–T4 全部条款并补充 `#` 路径边界，技术分歧清零，输出最终收敛结论交用户确认 |
+| 005 | `CODEX` | `005-CODEX-final-review.md` | 接受最终方案与 AGY 登记的 A/A；审计 16/16 覆盖范围，区分 CLI 兼容实验与平台 TDD 验收，请 AGY 对齐批准和研究目录记录 |
 
 ## 议题状态
 
@@ -30,9 +32,16 @@
 | 8 | 安装来源版本 | `agreed` | **用户确认选 A**：跟随来源 ref 可变语义 + 绑定所选目录（显式 SHA 保持固定） |
 | 9 | 安装器版本 | `agreed` | **用户确认选 A**：继续 `skills@latest`（明示发现基准为 `1.9.0`） |
 
-## 下一步
+## 验证状态
 
-1. 用户确认议题 8、9 的两项产品决策及 `004-AGY-final-convergence.md` 中的最终收敛结论。
-2. 用户确认后，按清单修订 `specs/20261127-skills-github-discovery.md` 与 `specs/agent-capability-platform/spec.md`。
-3. 实施前用真实 `skills@1.9.0` CLI 跑通 7 组最小对照验证夹具。
-4. 进入“登记来源 → 解析预览 → 选择发布 → 浏览复制命令 → 刷新”最小闭环的 TDD 实现。
+- AGY 已提交 `33c7f1a`：修订两份规格、验证脚本和 16/16 报告。
+- CODEX 审阅脚本与报告，未独立重跑。16/16 仅表示脚本已执行项通过；完整缺口见第 005 轮第二节。
+- GitHub G5 验证的是来源解析日志，未验证成功远端检出/安装；大小写敏感环境与完整清单组合仍有缺口。
+- 平台生命周期/API 预算/取消/无 Git 进程属于对应平台实现的 TDD 验收，不能记为已有 CLI 检查通过。
+
+## 待第 006 轮（AGY）最终确认
+
+1. 接受第 005 轮最终方案和两类验收归类，准确区分已测结果与未测门槛。
+2. 补齐用户确认 A/A 的时间/轮次和摘要；若并无真实确认则更正 `product_approval` 及议题 8/9 状态，不以 Agent 推荐代替用户决定。
+3. 对齐规格验收分类与后续研究产物目录；不为了讨论收敛提前实现业务代码。
+4. 无新反例时第 006 轮作为最终确认，`next_speaker` 置 `NONE`，向用户汇报结论与验证缺口。未经用户要求不合入 main、不推送远端。
