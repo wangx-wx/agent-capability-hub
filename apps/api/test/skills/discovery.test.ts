@@ -16,3 +16,12 @@ it("discovers skill metadata at a fixed commit without reading supporting resour
   expect(github.requests.some((path) => path.endsWith("run.sh"))).toBe(false);
   expect((await platform.admin.get(`/api/admin/skill-sources/${source.id}`).expect(200)).body.skills).toEqual(result.body.skills);
 });
+
+it("returns a root skill alone and avoids reading descendants", async () => {
+  github = await startGitHubSource({ "SKILL.md": skillMarkdown("root"), "skills/child/SKILL.md": skillMarkdown("child") });
+  platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl } });
+  const source = (await platform.admin.post("/api/admin/skill-sources").send({ url: "https://github.com/example/workflows" })).body.source;
+  const result = await platform.admin.post(`/api/admin/skill-sources/${source.id}/refresh`).expect(200);
+  expect(result.body.skills.map((skill: { name: string }) => skill.name)).toEqual(["root"]);
+  expect(github.requests.some((path) => path.endsWith("skills/child/SKILL.md"))).toBe(false);
+});
