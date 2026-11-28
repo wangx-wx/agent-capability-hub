@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security Vulnerability
+    url: https://github.com/wangx-wx/agent-capability-hub/security/advisories/new
+    about: 请勿在公开 Issue 中披露安全漏洞，请使用私密安全报告通道。

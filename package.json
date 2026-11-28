@@ -1,6 +1,27 @@
 {
   "name": "agent-capability-hub",
+  "version": "0.1.0",
   "private": true,
+  "description": "Self-hosted AI Agent Capability Hub for MCP servers, REST-to-MCP tools, Agent Skills Plaza, RBAC, and audit analytics.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wangx-wx/agent-capability-hub.git"
+  },
+  "homepage": "https://github.com/wangx-wx/agent-capability-hub#readme",
+  "bugs": {
+    "url": "https://github.com/wangx-wx/agent-capability-hub/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-agent",
+    "agent-skills",
+    "self-hosted",
+    "rest-to-mcp",
+    "rbac",
+    "sqlite"
+  ],
   "packageManager": "pnpm@11.9.0",
   "scripts": {
     "dev": "pnpm --parallel --filter @ach/api --filter @ach/web dev",
