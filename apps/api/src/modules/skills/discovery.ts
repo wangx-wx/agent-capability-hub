@@ -2,11 +2,20 @@ import { posix } from "node:path";
 import { readGitHubSource, type SkillOptions, type SourceScope } from "./github.js";
 import { parseSkillMetadata } from "./metadata.js";
 import { AGENT_SKILL_DIRECTORIES } from "./agents.js";
+import { SkillDiscoveryError } from "./errors.js";
 
 export interface DiscoveredSkill { repoRelativeDir: string; name: string; description: string }
 
-export async function discoverGitHubSkills(url: string, options: SkillOptions = {}, scope?: SourceScope) {
-  const github = await readGitHubSource(url, options, scope);
+export async function discoverGitHubSkills(url: string, options: SkillOptions = {}, scope?: SourceScope, externalSignal?: AbortSignal) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new SkillDiscoveryError("Skills 解析任务超过全局截止时间", "timeout")), options.limits?.timeoutMs ?? 20_000);
+  const signal = externalSignal ? AbortSignal.any([externalSignal, controller.signal]) : controller.signal;
+  try { return await discoverSource(url, options, scope, signal); }
+  finally { clearTimeout(timer); }
+}
+
+async function discoverSource(url: string, options: SkillOptions, scope: SourceScope | undefined, signal: AbortSignal) {
+  const github = await readGitHubSource(url, options, scope, signal);
   const skills: DiscoveredSkill[] = [];
   const warnings: string[] = [];
   const files = new Set(github.tree.filter((entry) => entry.type === "blob").map((entry) => entry.path));

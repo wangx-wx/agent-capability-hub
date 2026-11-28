@@ -20,3 +20,13 @@ it.each([
   if (limits.restRequests !== undefined) expect(github.requests.filter((path) => path.startsWith("/api/")).length).toBeLessThanOrEqual(limits.restRequests);
   if (limits.rawRequests !== undefined) expect(github.requests.filter((path) => path.startsWith("/raw/")).length).toBeLessThanOrEqual(limits.rawRequests);
 });
+
+it("uses one deadline for the entire refresh and aborts an outstanding network read", async () => {
+  github = await startGitHubSource({ "skills/review/SKILL.md": skillMarkdown("review") }); github.delayMs = 35;
+  platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl, limits: { timeoutMs: 55 } } });
+  const source = (await platform.admin.post("/api/admin/skill-sources").send({ url: "https://github.com/example/workflows" })).body.source;
+  const result = await platform.admin.post(`/api/admin/skill-sources/${source.id}/refresh`).expect(200);
+  expect(result.body.source).toMatchObject({ status: "incomplete", errorCode: "timeout", commitSha: null });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(github.aborted).toBeGreaterThan(0);
+});
