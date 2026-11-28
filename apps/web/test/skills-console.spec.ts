@@ -23,6 +23,11 @@ test("administrator registers a source and publishes a selected skill for anonym
   await expect(skill).toBeVisible();
   await skill.getByRole("button", { name: "发布", exact: true }).click();
   await expect(skill.getByText("已发布", { exact: true })).toBeVisible();
+  const special = page.getByRole("article", { name: "special-workflow", exact: true });
+  await special.getByLabel("special-workflow可见性").selectOption("restricted");
+  await special.getByRole("button", { name: "发布", exact: true }).click();
+  await page.getByRole("button", { name: "Skills 广场", exact: true }).click();
+  await expect(page.getByRole("article", { name: "special-workflow", exact: true })).toBeVisible();
   const visitor = await browser.newContext();
   try {
     const plaza = await visitor.newPage();
@@ -33,10 +38,17 @@ test("administrator registers a source and publishes a selected skill for anonym
     const card = plaza.getByRole("article", { name: "browser-review", exact: true });
     await card.getByRole("button", { name: "复制安装命令", exact: true }).click();
     await expect.poll(() => plaza.evaluate(() => navigator.clipboard.readText())).toContain("example/workflows/skills/browser-review");
+    await plaza.getByLabel("安装目标 Agent").selectOption("codex");
+    await card.getByRole("button", { name: "复制安装命令", exact: true }).click();
+    await expect.poll(() => plaza.evaluate(() => navigator.clipboard.readText())).toContain("-a 'codex'");
     await expect(card.getByText("安装跟随来源分支", { exact: true })).toBeVisible();
     await plaza.getByLabel("搜索 Skills").fill("not-a-skill");
     await expect(plaza.getByRole("article")).toHaveCount(0);
     await plaza.getByRole("button", { name: "清空搜索" }).click();
     await expect(card).toBeVisible();
+    await plaza.setViewportSize({ width: 390, height: 844 });
+    await expect(card).toBeVisible();
+    expect(await plaza.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await plaza.screenshot({ path: "../../dev-artifacts/skills-hub-20261128/plaza-mobile.png", fullPage: true });
   } finally { await visitor.close(); }
 });

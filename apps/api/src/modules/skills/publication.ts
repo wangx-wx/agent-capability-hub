@@ -5,6 +5,7 @@ import type { AuthenticatedUser, ResolveSessionUser } from "../auth/session.js";
 import { sourceDetails } from "./catalog.js";
 import { visibleResourceIds } from "../tools/catalog.js";
 import { skillInstallCommand } from "./command.js";
+import { SKILL_AGENTS } from "./agents.js";
 
 export function publishedSkillQuery(database: Kysely<DatabaseSchema>) {
   return database.selectFrom("skill_entries")
@@ -24,7 +25,7 @@ export async function visibleSkills(database: Kysely<DatabaseSchema>, actor: Aut
 export function registerSkillPublication(app: Express, database: Kysely<DatabaseSchema>, resolveUser: ResolveSessionUser) {
   app.get("/api/skills", async (request, response) => {
     const skills = await visibleSkills(database, await resolveUser(request));
-    response.json({ skills });
+    response.json({ skills, agents: SKILL_AGENTS });
   });
   app.get("/api/skills/:id/command", async (request, response) => {
     const skills = await visibleSkills(database, await resolveUser(request));
