@@ -1,8 +1,9 @@
 import type { Express } from "express";
 import type { Kysely } from "kysely";
 import type { DatabaseSchema } from "../../database/schema.js";
-import type { ResolveSessionUser } from "../auth/session.js";
+import type { AuthenticatedUser, ResolveSessionUser } from "../auth/session.js";
 import { sourceDetails } from "./catalog.js";
+import { visibleResourceIds } from "../tools/catalog.js";
 
 export function publishedSkillQuery(database: Kysely<DatabaseSchema>) {
   return database.selectFrom("skill_entries")
@@ -13,9 +14,15 @@ export function publishedSkillQuery(database: Kysely<DatabaseSchema>) {
     .where("published", "=", 1).where("missing", "=", 0).orderBy("resources.name");
 }
 
+export async function visibleSkills(database: Kysely<DatabaseSchema>, actor: AuthenticatedUser | null) {
+  const skills = await publishedSkillQuery(database).execute();
+  const grants = actor ? await visibleResourceIds(database, { userId: actor.id, isAdmin: actor.isAdmin }) : new Set<string>();
+  return skills.filter((skill) => skill.visibility === "public" || grants === null || grants.has(skill.id));
+}
+
 export function registerSkillPublication(app: Express, database: Kysely<DatabaseSchema>, resolveUser: ResolveSessionUser) {
-  app.get("/api/skills", async (_request, response) => {
-    const skills = await publishedSkillQuery(database).where("resources.visibility", "=", "public").execute();
+  app.get("/api/skills", async (request, response) => {
+    const skills = await visibleSkills(database, await resolveUser(request));
     response.json({ skills });
   });
   app.patch("/api/admin/skills/:id", async (request, response) => {

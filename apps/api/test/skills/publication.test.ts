@@ -25,3 +25,22 @@ it("publishes only administrator-selected skills to the anonymous catalog", asyn
   await platform!.admin.patch(`/api/admin/skills/${skill.id}`).send({ published: false }).expect(200);
   expect((await request(platform!.app).get("/api/skills")).body.skills).toEqual([]);
 });
+
+it("filters special published skills by session roles and applies grant removal immediately", async () => {
+  const detail = await discover({ "skills/private/SKILL.md": skillMarkdown("special") });
+  const skill = detail.skills[0];
+  await platform!.admin.patch(`/api/admin/skills/${skill.id}`).send({ published: true, visibility: "restricted" }).expect(200);
+  const role = (await platform!.admin.post("/api/admin/roles").send({ name: "Skill readers" })).body.role;
+  const other = (await platform!.admin.post("/api/admin/roles").send({ name: "Other readers" })).body.role;
+  await platform!.admin.put(`/api/admin/roles/${role.id}/resources`).send({ resourceIds: [skill.id] }).expect(200);
+  const created = (await platform!.admin.post("/api/admin/users").send({ username: "skill-reader", roleIds: [other.id, role.id] })).body;
+  const browser = request.agent(platform!.app);
+  await browser.post("/api/auth/login").send({ username: "skill-reader", password: created.initialPassword }).expect(200);
+  expect((await request(platform!.app).get("/api/skills")).body.skills).toEqual([]);
+  expect((await browser.get("/api/skills")).body.skills.map((entry: { id: string }) => entry.id)).toEqual([skill.id]);
+  expect((await platform!.admin.get("/api/skills")).body.skills.map((entry: { id: string }) => entry.id)).toEqual([skill.id]);
+  await browser.post("/api/admin/skill-sources").send({ url: "https://github.com/example/workflows" }).expect(403);
+  await browser.patch(`/api/admin/skills/${skill.id}`).send({ published: false }).expect(403);
+  await platform!.admin.put(`/api/admin/roles/${role.id}/resources`).send({ resourceIds: [] }).expect(200);
+  expect((await browser.get("/api/skills")).body.skills).toEqual([]);
+});
