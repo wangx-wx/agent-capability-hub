@@ -10,6 +10,7 @@ import type { SkillOptions } from "./github.js";
 import { SkillDiscoveryError } from "./errors.js";
 
 export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchema>, resolveUser: ResolveSessionUser, options: SkillOptions = {}) {
+  const active = new Map<string, { controller: AbortController; done: Promise<void> }>();
   const router = Router();
   router.use(async (request, response, next) => {
     const actor = await resolveUser(request);
@@ -37,16 +38,25 @@ export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchem
   router.post("/:id/refresh", async (request, response) => {
     const detail = await sourceDetails(database, request.params.id);
     if (!detail) { response.status(404).json({ error: "未找到 Skills 来源" }); return; }
+    if (active.has(detail.source.id)) { response.status(409).json({ error: "该来源正在刷新，请等待完成" }); return; }
+    const controller = new AbortController();
+    let finish!: () => void;
+    const done = new Promise<void>((resolve) => { finish = resolve; });
+    active.set(detail.source.id, { controller, done });
     await database.updateTable("skill_sources").set({ lastAttemptAt: new Date().toISOString() }).where("id", "=", detail.source.id).execute();
     try {
-      const result = await discoverGitHubSkills(detail.source.url, options, { ref: detail.source.ref, subpath: detail.source.subpath });
+      const result = await discoverGitHubSkills(detail.source.url, options, { ref: detail.source.ref, subpath: detail.source.subpath }, controller.signal);
       await saveSkillSnapshot(database, detail.source.id, result.commitSha, result.skills, result.warnings, { ref: result.ref, subpath: result.subpath });
     } catch (error) {
       await database.updateTable("skill_sources").set({ status: error instanceof SkillDiscoveryError ? error.state : "incomplete",
         error: error instanceof Error ? error.message : "来源读取失败", errorCode: error instanceof SkillDiscoveryError ? error.code : "network_error" })
         .where("id", "=", detail.source.id).execute();
-    }
+    } finally { active.delete(detail.source.id); finish(); }
     response.json(await sourceDetails(database, detail.source.id));
   });
   app.use("/api/admin/skill-sources", router);
+  return async () => {
+    for (const job of active.values()) job.controller.abort(new SkillDiscoveryError("应用关闭，解析已取消", "cancelled"));
+    await Promise.all([...active.values()].map((job) => job.done));
+  };
 }

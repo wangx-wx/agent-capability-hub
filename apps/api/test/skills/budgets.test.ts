@@ -21,6 +21,16 @@ it.each([
   if (limits.rawRequests !== undefined) expect(github.requests.filter((path) => path.startsWith("/raw/")).length).toBeLessThanOrEqual(limits.rawRequests);
 });
 
+it("rejects overlapping refreshes of the same source", async () => {
+  github = await startGitHubSource({ "skills/review/SKILL.md": skillMarkdown("review") }); github.delayMs = 30;
+  platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl } });
+  const source = (await platform.admin.post("/api/admin/skill-sources").send({ url: "https://github.com/example/workflows" })).body.source;
+  const first = platform.admin.post(`/api/admin/skill-sources/${source.id}/refresh`).then((response) => response);
+  while (!github.requests.length) await new Promise((resolve) => setTimeout(resolve, 1));
+  await platform.admin.post(`/api/admin/skill-sources/${source.id}/refresh`).expect(409);
+  expect((await first).status).toBe(200);
+});
+
 it("uses one deadline for the entire refresh and aborts an outstanding network read", async () => {
   github = await startGitHubSource({ "skills/review/SKILL.md": skillMarkdown("review") }); github.delayMs = 35;
   platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl, limits: { timeoutMs: 55 } } });

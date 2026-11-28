@@ -37,14 +37,14 @@ export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions 
   });
 
   registerResourceRoutes(app, database, resolveUser);
-  registerSkillRoutes(app, database, resolveUser, options.skills);
+  const closeSkills = registerSkillRoutes(app, database, resolveUser, options.skills);
   registerApiKeyRoutes(app, database, resolveUser);
   registerAuditRoutes(app, database, resolveUser);
   registerImportRoutes(app, database, resolveUser, limits);
   const sources = new McpSources(limits);
   registerServiceRoutes(app, database, resolveUser, sources);
   const closeMcp = registerMcpRoutes(app, database, sources, options);
-  app.locals.closeMcp = async () => { await closeMcp(); await sources.close(); };
+  app.locals.closeMcp = async () => { await closeSkills(); await closeMcp(); await sources.close(); };
   app.locals.startMcp = async () => {
     for (const service of await database.selectFrom("services").where("enabled", "=", 1).selectAll().execute()) sources.watch(service);
   };
