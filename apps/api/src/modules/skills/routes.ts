@@ -30,7 +30,7 @@ export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchem
   });
   router.get("/", async (_request, response) => {
     const sources = await database.selectFrom("skill_sources").selectAll().orderBy("url").execute();
-    response.json({ sources });
+    response.json({ sources: sources.map((source) => ({ ...source, warnings: JSON.parse(source.warnings) })) });
   });
   router.get("/:id", async (request, response) => {
     const detail = await sourceDetails(database, request.params.id);

@@ -1,4 +1,4 @@
-export type ViewId = "overview" | "users" | "roles" | "keys" | "services" | "audit" | "skills";
+export type ViewId = "overview" | "users" | "roles" | "keys" | "services" | "audit" | "skills" | "skill-sources";
 
 export interface SessionUser {
   id: string;

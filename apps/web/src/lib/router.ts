@@ -6,8 +6,8 @@ export interface RouteState {
   keyOwnerId?: string;
 }
 
-const ADMIN_VIEWS = new Set<ViewId>(["users", "roles"]);
-const ALL_VIEWS = new Set<ViewId>(["overview", "services", "audit", "users", "roles", "keys", "skills"]);
+const ADMIN_VIEWS = new Set<ViewId>(["users", "roles", "skill-sources"]);
+const ALL_VIEWS = new Set<ViewId>(["overview", "services", "audit", "users", "roles", "keys", "skills", "skill-sources"]);
 
 export const VIEW_TITLES: Record<ViewId, string> = {
   overview: "概览",
@@ -17,6 +17,7 @@ export const VIEW_TITLES: Record<ViewId, string> = {
   roles: "角色与授权",
   keys: "API Keys",
   skills: "Skills 广场",
+  "skill-sources": "Skills 来源",
 };
 
 /** Parses window.location.hash into a normalized workspace route. */
