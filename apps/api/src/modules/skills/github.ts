@@ -1,9 +1,11 @@
 import { parseGitHubSource } from "./source.js";
 import { gitHubHttpError, SkillDiscoveryError } from "./errors.js";
+import { budgetedSkillFetch, type SkillReadLimits } from "./network.js";
 
 export interface SkillOptions {
   apiUrl?: string;
   rawUrl?: string;
+  limits?: Partial<SkillReadLimits>;
 }
 
 export interface TreeEntry { path: string; type: string; sha: string; mode?: string }
@@ -11,13 +13,14 @@ interface Commit { sha: string; commit: { tree: { sha: string } } }
 interface Tree { tree: TreeEntry[]; truncated?: boolean }
 export interface SourceScope { ref: string | null; subpath: string | null }
 
-export async function readGitHubSource(url: string, options: SkillOptions = {}, scope?: SourceScope) {
+export async function readGitHubSource(url: string, options: SkillOptions = {}, scope?: SourceScope, signal?: AbortSignal) {
   const source = parseGitHubSource(url);
   const repository = `${source.owner}/${source.repo}`;
   const api = options.apiUrl ?? "https://api.github.com";
   const raw = options.rawUrl ?? "https://raw.githubusercontent.com";
+  const request = budgetedSkillFetch(options.limits, signal);
   const json = async <T>(path: string, optional = false): Promise<T | null> => {
-    const response = await fetch(`${api}/repos/${repository}${path ? `/${path}` : ""}`, { headers: { Accept: "application/vnd.github+json" } });
+    const response = await request(`${api}/repos/${repository}${path ? `/${path}` : ""}`, "rest");
     if (response.status === 404 && optional) return null;
     if (!response.ok) throw gitHubHttpError(response.status);
     return response.json() as Promise<T>;
@@ -68,7 +71,7 @@ export async function readGitHubSource(url: string, options: SkillOptions = {}, 
   };
   const tree = await completeTree(match.sha);
   const read = async (path: string, optional = false) => {
-    const response = await fetch(`${raw}/${repository}/${match.commit.sha}/${path.split("/").map(encodeURIComponent).join("/")}`);
+    const response = await request(`${raw}/${repository}/${match.commit.sha}/${path.split("/").map(encodeURIComponent).join("/")}`, "raw");
     if (response.status === 404 && optional) return null;
     if (!response.ok) throw gitHubHttpError(response.status, true);
     return response.text();
