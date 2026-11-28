@@ -5,7 +5,7 @@
 - **current_round**: `005`
 - **last_speaker**: `CODEX`
 - **next_speaker**: `NONE`
-- **implementation**: `COMPLETED_ON_FEATURE_BRANCH`（`dev_skills_hub_261128`，待用户确认合并）
+- **implementation**: `COMPLETED_INTEGRATION_APPROVED`（用户已授权将 `dev_skills_hub_261128` 合入 main 并推送）
 - **target_spec**: `specs/20261127-skills-github-discovery.md`
 - **cli_baseline**: `vercel-labs/skills@v1.9.0`
 
@@ -46,4 +46,4 @@
 
 已在 `dev_skills_hub_261128` 完成首期闭环，来源跟随可变 ref、命令使用 latest 的 A/A 选择生效。平台实现的预算、取消、missing 等验收与 CLI 兼容实验分别记录，没有把已有 16/16 报告扩大为全部客户端安装已验证。
 
-实施记录：`specs/20261128-skills-hub-implementation.md`。最终验证：后端 93 测试、相关浏览器 3 测试、类型检查和构建通过。等待用户确认合入 main，不推送远端。
+实施记录：`specs/20261128-skills-hub-implementation.md`。最终验证：后端 93 测试、相关浏览器 3 测试、类型检查和构建通过。用户随后指示“合并并推送”，main 集成与 origin/main 推送授权生效。
