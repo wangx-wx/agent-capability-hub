@@ -19,6 +19,7 @@ export async function startPlatform(options?: Parameters<typeof createApp>[1], d
     url: new URL(`http://127.0.0.1:${address.port}/mcp`),
     async close() {
       await app.locals.closeMcp();
+      server.closeAllConnections();
       await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
       await database.destroy();
     },

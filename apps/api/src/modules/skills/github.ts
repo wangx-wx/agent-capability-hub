@@ -21,8 +21,11 @@ export async function readGitHubSource(url: string, options: SkillOptions = {}, 
   const request = budgetedSkillFetch(options.limits, signal);
   const json = async <T>(path: string, optional = false): Promise<T | null> => {
     const response = await request(`${api}/repos/${repository}${path ? `/${path}` : ""}`, "rest");
-    if (response.status === 404 && optional) return null;
-    if (!response.ok) throw gitHubHttpError(response.status);
+    if (!response.ok) {
+      await response.body?.cancel();
+      if (response.status === 404 && optional) return null;
+      throw gitHubHttpError(response.status);
+    }
     return response.json() as Promise<T>;
   };
   const info = (await json<{ default_branch: string; private: boolean }>(""))!;
@@ -72,8 +75,11 @@ export async function readGitHubSource(url: string, options: SkillOptions = {}, 
   const tree = await completeTree(match.sha);
   const read = async (path: string, optional = false) => {
     const response = await request(`${raw}/${repository}/${match.commit.sha}/${path.split("/").map(encodeURIComponent).join("/")}`, "raw");
-    if (response.status === 404 && optional) return null;
-    if (!response.ok) throw gitHubHttpError(response.status, true);
+    if (!response.ok) {
+      await response.body?.cancel();
+      if (response.status === 404 && optional) return null;
+      throw gitHubHttpError(response.status, true);
+    }
     return response.text();
   };
   const ref = /^[a-f0-9]{7,39}$/i.test(match.ref) && match.commit.sha.toLowerCase().startsWith(match.ref.toLowerCase()) ? match.commit.sha : match.ref;
