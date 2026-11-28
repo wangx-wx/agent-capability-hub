@@ -2,7 +2,7 @@
 
 ## 状态
 
-已确认方案规格（2026-11-28 修订），记录 Skills 广场如何从 GitHub 地址发现 Skills、策展刷新与生成安装命令。尚未开始业务代码实现。本文的 CLI 发现行为基线为 npm `skills@1.9.0`（对应源码标签 `vercel-labs/skills@v1.9.0`）。
+首期业务已实现（2026-11-28），记录 Skills 广场如何从 GitHub 地址发现 Skills、策展刷新与生成安装命令。实施与公共测试边界见 [实施记录](20261128-skills-hub-implementation.md)，交付仍在需求分支待用户确认合并。本文的 CLI 发现行为基线为 npm `skills@1.9.0`（对应源码标签 `vercel-labs/skills@v1.9.0`）。
 
 - 本文细化并取代 [产品方向稿](agent-capability-platform/spec.md) 中“Skills 安装器解析能力尚未调研”及“仓库版本策略/刷新策略待定”的相关未决条款；不改变广场不托管 Skill 文件、由用户本地 CLI 安装的产品边界。
 - 2026-11-28 修订：纳入 `discussions/20261128-skills-hub-discovery/` 讨论收敛结果——明确 `discoverSkills()` 发现基准与允许差异，补齐 `skills-lock.json` / 双根目录 / 遮蔽 / 五层兜底 / 深度 / 插件清单 / 大小写规则，明确安装目标绑定所选目录与主机/参数转义契约，定义策展刷新与 `missing` 生命周期、GitHub API 请求预算及两项产品决策（来源跟随可变 ref、命令使用 `npx skills@latest add`）。
@@ -101,6 +101,7 @@ discoverSkills(basePath, subpath, {
 1. **已确认产品决策**：
    - **来源版本语义**：跟随来源 `ref` 的可变语义（默认分支来源跟随默认分支，单段/多段分支跟随该分支；管理员显式输入 40 位 commit SHA 时保持固定）。解析快照仅代表目录视图与追溯记录，本地执行安装时内容可能较展示快照更新。
    - **安装器版本**：继续生成 `npx skills@latest add`，明确发现基准固定为 `skills@1.9.0`，不承诺未来所有 CLI 版本与快照永久一致。
+   - 短 commit SHA 在成功解析后使用完整 40 位 SHA 生成安装命令，保持该来源的提交固定语义。
 2. **绑定所选 Skill 目录**：每个条目的安装来源必须绑定到该条目已解析的仓库相对目录（仓库根 Skill 绑定仓库根），`--skill='...'` 作为附加选择参数而非唯一定位依据，从根源消除 `add --skill` 自动放开 `internal` 或 `filterSkills()` 大小写不敏感匹配导致的误装/多装。
 3. **来源表达与主机绑定**（均指向 `github.com`，防止用户环境 `GH_HOST` 劫持）：
    - 仓库根 Skill + 默认分支：`https://github.com/{owner}/{repo}`
@@ -124,9 +125,9 @@ discoverSkills(basePath, subpath, {
 
 ## 验收标准
 
-### 实施前真实 CLI 对照门槛（基于 `skills@1.9.0`）
+### CLI 兼容实验与平台公共边界验收
 
-正式编码前须用真实 `skills@1.9.0` CLI 跑通以下 7 组最小对照验证夹具：
+按第 005 轮复核及实施授权修订：以下 1–6 项用于核对 `skills@1.9.0` 的兼容契约；平台行为通过管理/公开 HTTP API、受控 GitHub/raw 网络和浏览器入口进行 TDD 验收。既有 CLI 16/16 报告只代表已执行项，不代表全部远端安装实验完成。平台首期验收已通过，详见 [验证报告](../dev-artifacts/skills-hub-20261128/REPORT.md)。
 
 1. **环境与文件名**：`INSTALL_INTERNAL_SKILLS` 开/关；字面量 `SKILL.md` vs 小写文件名（大小写敏感语义）。
 2. **搜索规则**：root 提前返回、root depth-1、标准容器 depth-3、无效/internal/锁过滤父目录遮蔽、五层兜底不遮蔽、已解析路径去重。
@@ -134,13 +135,15 @@ discoverSkills(basePath, subpath, {
 4. **安装定位**：`internal` 与公开同名、仅大小写不同同名——对比仓库级命令与所选目录绑定命令的实际选中路径。
 5. **来源解析与主机绑定**：默认分支、单段 ref、`feature/foo` fragment ref、40 位 SHA、歧义 URL、`GH_HOST` 指向非 `github.com` 时的实际目标。
 6. **命令参数与转义**：POSIX sh/bash/zsh 下单引号、空格、`$()`、反引号、管道、前导 `-`/`--` 的实际 argv 与 `--skill='...'` / `-a` 行为。
-7. **生命周期与读取预算**：完整刷新 `missing`、失败/不完整保留旧快照原时间、树截断、候选文件读取失败、预算超限与 20s 全局取消、不启动平台端 Git/归档进程。
+7. **平台实现的 TDD 验收**：完整刷新 `missing`、失败/不完整保留旧快照原时间、树截断补齐、候选文件读取失败、预算超限与全局取消、连接断开取消、重叠刷新保护、不启动平台端 Git/归档进程；这些行为不要求由第三方 CLI 代为验证。
 
 ### 产品闭环验收
 
 1. 公开仓库解析全程不启动 Git、clone、checkout 或归档下载进程。
 2. 浏览广场仅读本地快照；刷新失败、限流或超预算显示明确错误/不完整状态，绝不显示为“没有 Skills”，也不覆盖旧快照时间戳。
 3. 管理员可完成“登记来源 → 解析预览 → 选择发布/配置可见性 → 浏览复制命令 → 刷新处理新增与 missing”的完整闭环。
+4. SQLite 重开后保留来源、成功快照与发布状态，浏览公开目录不触发 GitHub/raw 请求。
+5. 既有 API Key 能力目录同样隐藏未发布和 missing 的真实 Skill 条目，保留既有 demo 行为。
 
 ## 后续待定（非首期范围）
 

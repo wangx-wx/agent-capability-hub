@@ -2,6 +2,8 @@
 
 自托管的 MCP 与 REST 能力平台，提供服务登记、工具发现与导入、角色授权、API Key 调用、审计及控制台。
 
+Skills 广场入口为 `#/skills`，无需登录即可浏览公开条目。管理员在“Skills 来源”登记公开 GitHub 仓库或目录、解析元数据并选择发布；特殊条目按账号角色可见。用户复制安装命令后在本机执行，平台不 clone 仓库或代理安装。[Skills 实施与接口说明](specs/20261128-skills-hub-implementation.md)记录发现、刷新和权限边界。
+
 要求 Node.js 24 LTS、pnpm 11。依赖均在项目中管理。
 
 ```sh

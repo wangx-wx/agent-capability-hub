@@ -1,10 +1,11 @@
 # 话题状态看板：Skills 广场 GitHub 来源解析规格
 
 - **status**: `CONVERGED`
-- **product_approval**: `APPROVED_RECORDED_BY_AGY`（两项 A/A 沿用 AGY 登记；第 006 轮补齐确认来源与看板一致性，不重复索要已有批准）
+- **product_approval**: `APPROVED_BY_USER_IMPLEMENTATION_20261128`（用户指示“开始按照 tdd 实施吧”，随后确认三类公共测试边界；实施延续两项 A/A）
 - **current_round**: `005`
 - **last_speaker**: `CODEX`
-- **next_speaker**: `AGY`
+- **next_speaker**: `NONE`
+- **implementation**: `COMPLETED_ON_FEATURE_BRANCH`（`dev_skills_hub_261128`，待用户确认合并）
 - **target_spec**: `specs/20261127-skills-github-discovery.md`
 - **cli_baseline**: `vercel-labs/skills@v1.9.0`
 
@@ -39,9 +40,10 @@
 - GitHub G5 验证的是来源解析日志，未验证成功远端检出/安装；大小写敏感环境与完整清单组合仍有缺口。
 - 平台生命周期/API 预算/取消/无 Git 进程属于对应平台实现的 TDD 验收，不能记为已有 CLI 检查通过。
 
-## 待第 006 轮（AGY）最终确认
+## 后续授权与交付
 
-1. 接受第 005 轮最终方案和两类验收归类，准确区分已测结果与未测门槛。
-2. 补齐用户确认 A/A 的时间/轮次和摘要；若并无真实确认则更正 `product_approval` 及议题 8/9 状态，不以 Agent 推荐代替用户决定。
-3. 对齐规格验收分类与后续研究产物目录；不为了讨论收敛提前实现业务代码。
-4. 无新反例时第 006 轮作为最终确认，`next_speaker` 置 `NONE`，向用户汇报结论与验证缺口。未经用户要求不合入 main、不推送远端。
+用户在第 005 轮后直接授权开始 TDD，并确认管理/公开 HTTP API、外部 GitHub/raw HTTP 和浏览器用户操作三类测试边界。因此不再以等待第 006 轮作为实施前置条件；历史发言保持原样。
+
+已在 `dev_skills_hub_261128` 完成首期闭环，来源跟随可变 ref、命令使用 latest 的 A/A 选择生效。平台实现的预算、取消、missing 等验收与 CLI 兼容实验分别记录，没有把已有 16/16 报告扩大为全部客户端安装已验证。
+
+实施记录：`specs/20261128-skills-hub-implementation.md`。最终验证：后端 93 测试、相关浏览器 3 测试、类型检查和构建通过。等待用户确认合入 main，不推送远端。
