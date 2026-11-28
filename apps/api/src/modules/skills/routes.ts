@@ -43,16 +43,21 @@ export function registerSkillRoutes(app: Express, database: Kysely<DatabaseSchem
     let finish!: () => void;
     const done = new Promise<void>((resolve) => { finish = resolve; });
     active.set(detail.source.id, { controller, done });
-    await database.updateTable("skill_sources").set({ lastAttemptAt: new Date().toISOString() }).where("id", "=", detail.source.id).execute();
+    const onClose = () => { if (!response.writableEnded) controller.abort(new SkillDiscoveryError("刷新连接已断开，解析已取消", "cancelled")); };
+    response.once("close", onClose);
     try {
-      const result = await discoverGitHubSkills(detail.source.url, options, { ref: detail.source.ref, subpath: detail.source.subpath }, controller.signal);
-      await saveSkillSnapshot(database, detail.source.id, result.commitSha, result.skills, result.warnings, { ref: result.ref, subpath: result.subpath });
-    } catch (error) {
-      await database.updateTable("skill_sources").set({ status: error instanceof SkillDiscoveryError ? error.state : "incomplete",
-        error: error instanceof Error ? error.message : "来源读取失败", errorCode: error instanceof SkillDiscoveryError ? error.code : "network_error" })
-        .where("id", "=", detail.source.id).execute();
-    } finally { active.delete(detail.source.id); finish(); }
-    response.json(await sourceDetails(database, detail.source.id));
+      await database.updateTable("skill_sources").set({ lastAttemptAt: new Date().toISOString() }).where("id", "=", detail.source.id).execute();
+      try {
+        const result = await discoverGitHubSkills(detail.source.url, options, { ref: detail.source.ref, subpath: detail.source.subpath }, controller.signal);
+        controller.signal.throwIfAborted();
+        await saveSkillSnapshot(database, detail.source.id, result.commitSha, result.skills, result.warnings, { ref: result.ref, subpath: result.subpath });
+      } catch (error) {
+        await database.updateTable("skill_sources").set({ status: error instanceof SkillDiscoveryError ? error.state : "incomplete",
+          error: error instanceof Error ? error.message : "来源读取失败", errorCode: error instanceof SkillDiscoveryError ? error.code : "network_error" })
+          .where("id", "=", detail.source.id).execute();
+      }
+      if (!response.destroyed) response.json(await sourceDetails(database, detail.source.id));
+    } finally { response.removeListener("close", onClose); active.delete(detail.source.id); finish(); }
   });
   app.use("/api/admin/skill-sources", router);
   return async () => {

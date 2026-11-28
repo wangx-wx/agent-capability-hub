@@ -21,6 +21,28 @@ it.each([
   if (limits.rawRequests !== undefined) expect(github.requests.filter((path) => path.startsWith("/raw/")).length).toBeLessThanOrEqual(limits.rawRequests);
 });
 
+it("cancels upstream reads when the administrator disconnects from a refresh", async () => {
+  github = await startGitHubSource({ "skills/review/SKILL.md": skillMarkdown("review") }); github.delayMs = 100;
+  platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl } });
+  const source = (await platform.admin.post("/api/admin/skill-sources").send({ url: "https://github.com/example/workflows" })).body.source;
+  const login = await fetch(new URL("/api/auth/login", platform.url), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "root", password: "administrator password" }) });
+  await login.arrayBuffer();
+  const controller = new AbortController();
+  const refresh = fetch(new URL(`/api/admin/skill-sources/${source.id}/refresh`, platform.url), {
+    method: "POST", headers: { Cookie: login.headers.get("set-cookie")!.split(";")[0] }, signal: controller.signal,
+  }).catch(() => undefined);
+  while (!github.requests.length) await new Promise((resolve) => setTimeout(resolve, 1));
+  controller.abort(); await refresh;
+  let result;
+  for (let count = 0; count < 30; count++) {
+    result = (await platform.admin.get(`/api/admin/skill-sources/${source.id}`)).body;
+    if (result.source.errorCode === "cancelled") break;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  expect(result.source).toMatchObject({ status: "incomplete", errorCode: "cancelled", commitSha: null });
+  expect(github.aborted).toBeGreaterThan(0);
+});
+
 it("rejects overlapping refreshes of the same source", async () => {
   github = await startGitHubSource({ "skills/review/SKILL.md": skillMarkdown("review") }); github.delayMs = 30;
   platform = await startPlatform({ skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl } });
