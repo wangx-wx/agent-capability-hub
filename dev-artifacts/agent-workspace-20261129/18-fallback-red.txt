@@ -1,0 +1,35 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/transcripts.test.ts (6 tests | 1 failed) 1292ms
+   ✓ a visitor reads the host's native input, reasoning, intermediate messages and tool results across resumed turns 240ms
+   ✓ a visitor reads Claude's native thinking, intermediate reply and paired tool result 212ms
+   ✓ a visitor reads Pi's native conversation and tool records 210ms
+   ✓ a visitor reads Antigravity's native thinking and execution steps 210ms
+   ✓ Pi transcript replay follows the selected branch rather than displaying abandoned replies 210ms
+   × a missing native file falls back to the task's persisted input, analysis and tool results 210ms
+     → Cannot read properties of undefined (reading 'text')
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/transcripts.test.ts > a missing native file falls back to the task's persisted input, analysis and tool results
+TypeError: Cannot read properties of undefined (reading 'text')
+ ❯ test/agents/transcripts.test.ts:92:68
+     90|   const replay = (await visitor.get(url).expect(200)).body;
+     91|   expect(replay.sessions[0].source).toBe("platform");
+     92|   expect(replay.entries.find((entry: any) => entry.type === "input").t…
+       |                                                                    ^
+     93|   expect(replay.entries.find((entry: any) => entry.type === "thinking"…
+     94|   expect(replay.entries.find((entry: any) => entry.type === "tool_resu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  23:59:53
+   Duration  1.78s (transform 141ms, setup 0ms, collect 350ms, tests 1.29s, environment 0ms, prepare 25ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/transcripts.test.ts

@@ -81,3 +81,15 @@ it("Pi transcript replay follows the selected branch rather than displaying aban
   const replay = (await visitor.get(url).expect(200)).body;
   expect(replay.entries.map((entry: any) => entry.text)).toEqual(["共同输入", "选中的回答"]);
 });
+
+it("a missing native file falls back to the task's persisted input, analysis and tool results", async () => {
+  const { visitor, id } = await team();
+  const url = `/api/agent-discussions/${id}/agents/claude/transcript`;
+  const first = (await visitor.get(url).expect(200)).body;
+  rmSync(first.sessions[0].path);
+  const replay = (await visitor.get(url).expect(200)).body;
+  expect(replay.sessions[0].source).toBe("platform");
+  expect(replay.entries.find((entry: any) => entry.type === "input").text).toContain("检查异步回调和幂等约束");
+  expect(replay.entries.find((entry: any) => entry.type === "thinking").text).toBe("核对接口和文件");
+  expect(replay.entries.find((entry: any) => entry.type === "tool_result").text).toBe("仓库说明");
+});
