@@ -3,6 +3,7 @@ import { existsSync, writeFileSync, readFileSync } from 'node:fs';
 let buffer = '', marker = '', supplemental = false, proposed = false, revisionSeen = false;
 let sessionId = randomUUID();
 let selectedMode = 'plan';
+let threadReady = false;
 const resumeIndex = process.argv.indexOf('--resume') >= 0 ? process.argv.indexOf('--resume') : process.argv.indexOf('--session-id');
 if (process.argv.includes('persist') && resumeIndex >= 0 && existsSync('.fixture-session.json')) {
   const saved = JSON.parse(readFileSync('.fixture-session.json', 'utf8'));
@@ -83,7 +84,10 @@ process.stdin.on('data', (chunk) => {
       if (process.argv.includes('experimental-only') && message.params.capabilities?.experimentalApi !== true) emit({ id: message.id, error: { message: 'Experimental capability negotiation required' } });
       else emit({ id: message.id, result: { protocolVersion: 1, agentCapabilities: { loadSession: process.argv.includes('persist') } } });
     }
-    if (message.method === 'thread/start') emit({ id: message.id, result: { thread: { id: sessionId } } });
+    if (message.method === 'thread/start') {
+      emit({ id: message.id, result: { thread: { id: sessionId } } });
+      setTimeout(() => { threadReady = true; emit({ method: 'thread/started', params: { thread: { id: sessionId } } }); }, process.argv.includes('startup-late') ? 80 : 0);
+    }
     if (message.method === 'turn/steer') {
       if (message.params.expectedTurnId !== 'fixture-turn') { emit({ id: message.id, error: { message: 'Wrong active turn' } }); continue; }
       emit({ id: message.id, result: {} });
@@ -126,6 +130,7 @@ process.stdin.on('data', (chunk) => {
       emit({ id: message.id, result: { stopReason: 'end_turn' } });
     }
     if (message.method === 'turn/start') {
+      if (process.argv.includes('startup-late') && !threadReady) { emit({ id: message.id, error: { message: 'Thread still starting' } }); continue; }
       emit({ id: message.id, result: { turn: { id: 'fixture-turn' } } });
       const text = message.params.input[0].text;
       if (text === 'Trace') {

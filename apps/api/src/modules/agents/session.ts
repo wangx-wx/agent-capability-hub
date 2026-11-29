@@ -1,6 +1,7 @@
 import { JsonProcess, type AgentCommand, type RecordMessage } from "./process.js";
 import { randomUUID } from "node:crypto";
 import { nativeEvents, type AgentEvent } from "./native-events.js";
+import { CodexStartup } from "./codex-startup.js";
 
 export const AGENT_KINDS = ["codex", "claude", "antigravity", "pi"] as const;
 export type AgentKind = typeof AGENT_KINDS[number];
@@ -49,6 +50,8 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
   if (options.signal?.aborted) abort();
   try {
     if (kind === "codex") {
+    const startup = new CodexStartup(process);
+    try {
     await process.request("initialize", { clientInfo: { name: "agent_capability_hub", version: "0.1.0" }, capabilities: { experimentalApi: true } });
     process.send({ method: "initialized", params: {} });
     const params = { cwd, approvalPolicy: "never", sandbox: options.mode === "workspace_write" ? "workspace-write" : "read-only" };
@@ -58,6 +61,8 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
       catch { result = await process.request("thread/start", params); }
     } else result = await process.request("thread/start", params);
     id = result.thread.id;
+    await startup.wait(id, resumed, timeoutMs);
+    } finally { startup.dispose(); }
     }
     if (kind === "antigravity") {
       const capabilities = await process.request("initialize", { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: "agent_capability_hub", version: "0.1.0" } });

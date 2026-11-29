@@ -145,3 +145,8 @@ it("Codex negotiates the native server capabilities before starting a conversati
   expect(await session.run("Remember NEGOTIATED-618")).toBe("ACK");
   expect(await session.run("Recall")).toBe("NEGOTIATED-618");
 });
+
+it("Codex waits for native thread startup rather than treating its creation response as ready", async () => {
+  session = await startAgent("codex", process.cwd(), { commands: { codex: { ...commands.codex, args: [...commands.codex.args, "startup-late"] } } });
+  expect(await session.run("Remember READY-THREAD-914")).toBe("ACK");
+});
