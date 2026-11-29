@@ -1,0 +1,108 @@
+import { JsonProcess, type AgentCommand, type RecordMessage } from "./process.js";
+import { randomUUID } from "node:crypto";
+
+export const AGENT_KINDS = ["codex", "claude", "antigravity", "pi"] as const;
+export type AgentKind = typeof AGENT_KINDS[number];
+export interface AgentOptions {
+  commands?: Partial<Record<AgentKind, AgentCommand>>;
+  timeoutMs?: number;
+  outputBytes?: number;
+}
+export interface AgentSession {
+  readonly id: string;
+  run(prompt: string, onText?: (text: string) => void): Promise<string>;
+  close(): Promise<void>;
+}
+
+export async function startAgent(kind: AgentKind, cwd: string, options: AgentOptions = {}): Promise<AgentSession> {
+  const timeoutMs = options.timeoutMs ?? 90_000;
+  let id = randomUUID() as string;
+  const command = kind === "codex" ? { executable: "codex", args: ["app-server"] }
+    : kind === "antigravity" ? { executable: "agy", args: ["acp", "--stdio"] }
+    : kind === "pi" ? { executable: "pi", args: ["--mode", "rpc", "--session-id", id, "--tools", "read,grep,find,ls", "--no-extensions", "--no-mcp"] }
+    : { executable: "claude", args: ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--session-id", id,
+      "--tools", "Read,Grep,Glob", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--permission-mode", "plan"] };
+  const process = new JsonProcess(options.commands?.[kind] ?? command, cwd, timeoutMs, options.outputBytes ?? 262144, kind === "antigravity");
+  try {
+    if (kind === "codex") {
+    await process.request("initialize", { clientInfo: { name: "agent_capability_hub", version: "0.1.0" } });
+    process.send({ method: "initialized", params: {} });
+    const result = await process.request("thread/start", { cwd, approvalPolicy: "never", sandbox: "read-only" });
+    id = result.thread.id;
+    }
+    if (kind === "antigravity") {
+      await process.request("initialize", { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: "agent_capability_hub", version: "0.1.0" } });
+      const result = await process.request("session/new", { cwd, mcpServers: [] });
+      id = result.sessionId;
+      if (!result.modes?.availableModes?.some((mode: RecordMessage) => mode.id === "plan")) throw new Error("Antigravity 未提供 plan 模式，无法启动只读讨论");
+      await process.request("session/set_mode", { sessionId: id, modeId: "plan" });
+    }
+    if (kind === "pi") id = (await process.request("get_state", {}, false)).sessionId;
+    let busy = false;
+    return {
+      id,
+      async run(prompt, onText) {
+        if (busy) throw new Error("该 Agent 会话正在执行回合");
+        if (process.failure) throw process.failure;
+        busy = true; process.resetBudget();
+        try {
+          return await new Promise<string>((resolve, reject) => {
+            let text = "";
+            let runError: Error | undefined;
+            let turnId: string | undefined;
+            const completions: RecordMessage[] = [];
+            const completeCodex = () => {
+              const turn = completions.find((value) => value.id === turnId);
+              if (turnId && turn) finish(turn.status === "completed" ? undefined : new Error(turn.error?.message ?? "Agent 回合未完成"));
+            };
+            const finish = (error?: Error) => {
+              clearTimeout(timer); process.off("record", record); process.off("failure", failed);
+              if (error) reject(error); else resolve(text);
+            };
+            const failed = (error: Error) => finish(error);
+            const record = (event: RecordMessage) => {
+              if (event.method === "item/agentMessage/delta") { text += event.params.delta; onText?.(event.params.delta); }
+              if (event.method === "turn/completed") { completions.push(event.params.turn); completeCodex(); }
+              if (event.id && event.method?.includes("requestApproval")) process.send({ id: event.id, result: { decision: "decline" } });
+              if (kind === "antigravity") {
+                const update = event.params?.update;
+                if (event.method === "session/update" && update.sessionUpdate === "agent_message_chunk" && update.content.type === "text") {
+                  text += update.content.text; onText?.(update.content.text);
+                }
+                if (event.method === "session/request_permission") {
+                  process.send({ jsonrpc: "2.0", id: event.id, result: { outcome: { outcome: "cancelled" } } });
+                  finish(new Error("Agent 请求额外权限，讨论模式已拒绝，请调整任务后重试"));
+                }
+                if (event.id && event.method && event.method !== "session/request_permission") process.send({ jsonrpc: "2.0", id: event.id, error: { code: -32601, message: "Host capability unavailable" } });
+              }
+              if (kind === "claude") {
+                if (event.type === "assistant") for (const part of event.message.content) {
+                  if (part.type === "text") { text += part.text; onText?.(part.text); }
+                }
+                if (event.type === "result") finish(event.is_error ? new Error(event.result ?? event.subtype ?? "Claude 回合失败") : undefined);
+                if (event.type === "system" && event.error === "rate_limit") { finish(new Error("Claude 当前限流，请稍后重试")); void process.close(); }
+              }
+              if (kind === "pi") {
+                const update = event.assistantMessageEvent;
+                if (event.type === "message_update" && update?.type === "text_delta") { text += update.delta; onText?.(update.delta); }
+                if (event.type === "message_end" && event.message?.errorMessage) runError = new Error(event.message.errorMessage);
+                if (event.type === "agent_settled") finish(runError);
+              }
+            };
+            const timer = setTimeout(() => { finish(new Error("Agent 回合超时")); void process.close(); }, timeoutMs);
+            process.on("record", record); process.on("failure", failed);
+            if (kind === "codex") void process.request("turn/start", { threadId: id, input: [{ type: "text", text: prompt }] })
+              .then((result) => { turnId = result.turn.id; completeCodex(); }, failed);
+            else if (kind === "antigravity") void process.request("session/prompt", { sessionId: id, prompt: [{ type: "text", text: prompt }] })
+              .then((result) => finish(result.stopReason === "end_turn" ? undefined : new Error(`Antigravity 回合结束：${result.stopReason}`)), failed);
+            else if (kind === "pi") void process.request("prompt", { message: prompt }, false).then((result) => {
+              if (result.disposition === "handled") finish(new Error("Pi 未启动本轮任务"));
+            }, failed);
+            else process.send({ type: "user", message: { role: "user", content: prompt } });
+          });
+        } finally { busy = false; }
+      },
+      close: () => process.close(),
+    };
+  } catch (error) { await process.close(); throw error; }
+}

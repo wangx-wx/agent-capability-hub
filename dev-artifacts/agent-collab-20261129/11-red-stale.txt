@@ -1,0 +1,42 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (7 tests | 1 failed) 153ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 24ms
+   ✓ Claude accepts the next message in the same streaming conversation 22ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 21ms
+   ✓ Pi waits for a settled run and keeps its RPC conversation 21ms
+   ✓ an exited native process cannot publish partial output as a completed reply 21ms
+   ✓ closing an owned session cancels an active turn promptly 21ms
+   × a delayed completion from another Codex turn does not finish the current reply 23ms
+     → expected '' to be 'CURRENT' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > a delayed completion from another Codex turn does not finish the current reply
+AssertionError: expected '' to be 'CURRENT' // Object.is equality
+
+- Expected
++ Received
+
+- CURRENT
+
+ ❯ test/agents/native-session.test.ts:51:38
+     49| it("a delayed completion from another Codex turn does not finish the c…
+     50|   session = await startAgent("codex", process.cwd(), { commands });
+     51|   expect(await session.run("Stale")).toBe("CURRENT");
+       |                                      ^
+     52| });
+     53| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  13:17:22
+   Duration  316ms (transform 24ms, setup 0ms, collect 27ms, tests 153ms, environment 0ms, prepare 26ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/native-session.test.ts

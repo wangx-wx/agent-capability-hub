@@ -1,0 +1,33 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (3 tests | 1 failed) 54ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 27ms
+   ✓ Claude accepts the next message in the same streaming conversation 25ms
+   × Antigravity exchanges two turns through ACP in a dedicated session 2ms
+     → Agent antigravity 尚未接入
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > Antigravity exchanges two turns through ACP in a dedicated session
+Error: Agent antigravity 尚未接入
+ ❯ startAgent src/modules/agents/session.ts:18:52
+     16| 
+     17| export async function startAgent(kind: AgentKind, cwd: string, options…
+     18|   if (kind !== "codex" && kind !== "claude") throw new Error(`Agent ${…
+       |                                                    ^
+     19|   const timeoutMs = options.timeoutMs ?? 90_000;
+     20|   let id = randomUUID() as string;
+ ❯ test/agents/native-session.test.ts:25:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  13:14:42
+   Duration  262ms (transform 48ms, setup 0ms, collect 54ms, tests 54ms, environment 0ms, prepare 33ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/native-session.test.ts

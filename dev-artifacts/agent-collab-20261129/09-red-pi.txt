@@ -1,0 +1,34 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (4 tests | 1 failed) 81ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 30ms
+   ✓ Claude accepts the next message in the same streaming conversation 24ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 25ms
+   × Pi waits for a settled run and keeps its RPC conversation 2ms
+     → Agent pi 尚未接入
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > Pi waits for a settled run and keeps its RPC conversation
+Error: Agent pi 尚未接入
+ ❯ startAgent src/modules/agents/session.ts:18:28
+     16| 
+     17| export async function startAgent(kind: AgentKind, cwd: string, options…
+     18|   if (kind === "pi") throw new Error(`Agent ${kind} 尚未接入`);
+       |                            ^
+     19|   const timeoutMs = options.timeoutMs ?? 90_000;
+     20|   let id = randomUUID() as string;
+ ❯ test/agents/native-session.test.ts:31:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  13:16:00
+   Duration  335ms (transform 62ms, setup 0ms, collect 62ms, tests 81ms, environment 0ms, prepare 38ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/native-session.test.ts

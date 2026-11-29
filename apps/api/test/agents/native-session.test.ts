@@ -1,0 +1,52 @@
+import { afterEach, expect, it } from "vitest";
+import { resolve } from "node:path";
+import { startAgent, type AgentSession } from "../../src/modules/agents/session.js";
+
+let session: AgentSession | undefined;
+afterEach(async () => { await session?.close(); session = undefined; });
+const commands = { codex: { executable: process.execPath, args: [resolve("test/fixtures/agent-process.mjs")] } };
+
+it("Codex keeps a dedicated conversation and streams Unicode through the native process boundary", async () => {
+  session = await startAgent("codex", process.cwd(), { commands });
+  expect(await session.run("Remember 中文\u2028ORCHID-729")).toBe("ACK");
+  const deltas: string[] = [];
+  expect(await session.run("Recall", (text) => deltas.push(text))).toBe("中文\u2028ORCHID-729");
+  expect(deltas.join("")).toBe("中文\u2028ORCHID-729");
+  expect(session.id).toEqual(expect.any(String));
+});
+
+it("Claude accepts the next message in the same streaming conversation", async () => {
+  session = await startAgent("claude", process.cwd(), { commands: { claude: commands.codex } });
+  expect(await session.run("Remember CLAUDE-841")).toBe("ACK");
+  expect(await session.run("Recall")).toBe("CLAUDE-841");
+});
+
+it("Antigravity exchanges two turns through ACP in a dedicated session", async () => {
+  session = await startAgent("antigravity", process.cwd(), { commands: { antigravity: commands.codex } });
+  expect(await session.run("Remember AGY-623")).toBe("ACK");
+  expect(await session.run("Recall")).toBe("AGY-623");
+});
+
+it("Pi waits for a settled run and keeps its RPC conversation", async () => {
+  session = await startAgent("pi", process.cwd(), { commands: { pi: commands.codex } });
+  expect(await session.run("Remember PI-516")).toBe("ACK");
+  expect(await session.run("Recall")).toBe("PI-516");
+});
+
+it("an exited native process cannot publish partial output as a completed reply", async () => {
+  session = await startAgent("codex", process.cwd(), { commands });
+  await expect(session.run("Partial")).rejects.toThrow("进程结束");
+});
+
+it("closing an owned session cancels an active turn promptly", async () => {
+  session = await startAgent("codex", process.cwd(), { commands, timeoutMs: 2000 });
+  const turn = session.run("Wait");
+  const cancelled = expect(turn).rejects.toThrow("进程结束");
+  await session.close();
+  await cancelled;
+});
+
+it("a delayed completion from another Codex turn does not finish the current reply", async () => {
+  session = await startAgent("codex", process.cwd(), { commands });
+  expect(await session.run("Stale")).toBe("CURRENT");
+});

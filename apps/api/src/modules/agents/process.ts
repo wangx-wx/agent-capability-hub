@@ -1,0 +1,83 @@
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { EventEmitter } from "node:events";
+import { StringDecoder } from "node:string_decoder";
+
+export interface AgentCommand { executable: string; args?: string[] }
+export type RecordMessage = Record<string, any>;
+
+export class JsonProcess extends EventEmitter {
+  readonly child: ChildProcessWithoutNullStreams;
+  private sequence = 0;
+  private buffer = "";
+  private decoder = new StringDecoder("utf8");
+  private bytes = 0;
+  private pending = new Map<string, { resolve: (value: any) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }>();
+  private error?: Error;
+  private stderr = "";
+  private closed?: Promise<void>;
+
+  constructor(command: AgentCommand, cwd: string, private timeoutMs: number, private maxBytes: number, private acp = false) {
+    super();
+    this.child = spawn(command.executable, command.args ?? [], { cwd, stdio: ["pipe", "pipe", "pipe"], detached: process.platform !== "win32" });
+    this.child.on("error", (error) => this.fail(error));
+    this.child.on("close", (code) => this.fail(new Error(`Agent 进程结束 (${code ?? "signal"})${this.stderr ? `：${this.stderr}` : ""}`)));
+    this.child.stderr.on("data", (chunk: Buffer) => { this.stderr = (this.stderr + chunk.toString()).slice(-4000); });
+    this.child.stdout.on("data", (chunk: Buffer) => {
+      this.bytes += chunk.length;
+      if (this.bytes > this.maxBytes) { this.fail(new Error("Agent 输出超过预算")); void this.close(); return; }
+      this.buffer += this.decoder.write(chunk);
+      let newline;
+      while ((newline = this.buffer.indexOf("\n")) !== -1) {
+        const line = this.buffer.slice(0, newline).trim(); this.buffer = this.buffer.slice(newline + 1);
+        if (!line) continue;
+        let record;
+        try { record = JSON.parse(line); }
+        catch { this.fail(new Error("Agent 返回了无效 JSON 协议记录")); void this.close(); return; }
+        if (record.id !== undefined && !record.method && this.pending.has(String(record.id))) {
+          const request = this.pending.get(String(record.id))!;
+          clearTimeout(request.timer); this.pending.delete(String(record.id));
+          if (record.error || record.success === false) request.reject(new Error(record.error?.message ?? String(record.error ?? "Agent 请求失败")));
+          else request.resolve(record.result ?? record.data ?? record);
+        }
+        this.emit("record", record);
+      }
+    });
+  }
+
+  resetBudget() { this.bytes = 0; }
+  get failure() { return this.error; }
+  send(message: RecordMessage) {
+    if (this.error) throw this.error;
+    this.child.stdin.write(JSON.stringify(message) + "\n", (error) => { if (error) this.fail(error); });
+  }
+  request(method: string, params: RecordMessage = {}, rpc = true): Promise<any> {
+    if (this.error) return Promise.reject(this.error);
+    const id = String(++this.sequence);
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error("Agent 请求超时")); }, this.timeoutMs);
+      this.pending.set(id, { resolve, reject, timer });
+      try { this.send(rpc ? { ...(this.acp ? { jsonrpc: "2.0" } : {}), id, method, params } : { id, type: method, ...params }); }
+      catch (error) { clearTimeout(timer); this.pending.delete(id); reject(error); }
+    });
+  }
+  private fail(error: Error) {
+    if (this.error) return;
+    this.error = error;
+    for (const request of this.pending.values()) { clearTimeout(request.timer); request.reject(error); }
+    this.pending.clear(); this.emit("failure", error);
+  }
+  close(): Promise<void> {
+    if (this.closed) return this.closed;
+    this.closed = new Promise((resolve) => {
+      if (this.child.exitCode !== null || this.child.signalCode !== null || !this.child.pid) { resolve(); return; }
+      const signal = (name: NodeJS.Signals) => {
+        try { if (process.platform === "win32") this.child.kill(name); else process.kill(-this.child.pid!, name); } catch { /* Already exited. */ }
+      };
+      const terminate = setTimeout(() => signal("SIGTERM"), 250);
+      const kill = setTimeout(() => signal("SIGKILL"), 1000);
+      this.child.once("close", () => { clearTimeout(terminate); clearTimeout(kill); resolve(); });
+      this.child.stdin.end();
+    });
+    return this.closed;
+  }
+}
