@@ -8,8 +8,9 @@ import { AgentJournal } from "./journal.js";
 import { captureChanges } from "./changes.js";
 import { WorkspaceWrites } from "./workspace-writes.js";
 import type { AgentCommand } from "./process.js";
+import type { SessionRoots } from "./transcript-files.js";
 
-export interface DiscussionOptions extends AgentOptions { discussionTimeoutMs?: number; contextBytes?: number; folderPicker?: AgentCommand }
+export interface DiscussionOptions extends AgentOptions { discussionTimeoutMs?: number; contextBytes?: number; folderPicker?: AgentCommand; sessionRoots?: SessionRoots }
 type Job = { controller: AbortController; done: Promise<void>; sessions: Map<string, AgentSession>; wake: () => void };
 const now = () => new Date().toISOString();
 

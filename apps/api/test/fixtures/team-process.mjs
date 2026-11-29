@@ -1,11 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { recordTranscript } from './native-transcript.mjs';
 const id = randomUUID();
 const emit = value => process.stdout.write(JSON.stringify(value) + '\n');
 let turn = 0;
 let steered = '';
+let transcriptSequence = 0;
 function response(text) {
+  const output = respond(text);
+  const at = process.argv.indexOf('transcripts');
+  if (at !== -1) recordTranscript(process.argv[at + 1], id, JSON.parse(text), output, ++transcriptSequence);
+  return output;
+}
+function respond(text) {
   const input = JSON.parse(text);
   if (input.role === 'host') {
     if (process.argv.includes('target') && input.inputs.some(value => value.text.includes('ONLY-CLAUDE'))) throw new Error('Targeted input leaked to host');

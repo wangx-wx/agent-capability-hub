@@ -1,0 +1,36 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/transcripts.test.ts (1 test | 1 failed) 245ms
+   × a visitor reads the host's native input, reasoning, intermediate messages and tool results across resumed turns 245ms
+     → expected 200 "OK", got 404 "Not Found"
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/transcripts.test.ts > a visitor reads the host's native input, reasoning, intermediate messages and tool results across resumed turns
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ test/agents/transcripts.test.ts:34:94
+     32| it("a visitor reads the host's native input, reasoning, intermediate m…
+     33|   const { visitor, id } = await team();
+     34|   const response = await visitor.get(`/api/agent-discussions/${id}/age…
+       |                                                                                              ^
+     35|   const entries = response.body.entries;
+     36|   expect(response.body.sessions[0].source).toBe("native");
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  23:49:56
+   Duration  938ms (transform 177ms, setup 0ms, collect 484ms, tests 245ms, environment 0ms, prepare 38ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/transcripts.test.ts

@@ -1,0 +1,42 @@
+import { afterEach, expect, it } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
+import { tmpdir } from "node:os";
+import request from "supertest";
+import { startPlatform } from "../fixtures/platform.js";
+
+let platform: Awaited<ReturnType<typeof startPlatform>> | undefined;
+let directory: string;
+afterEach(async () => { await platform?.close(); platform = undefined; if (directory) rmSync(directory, { recursive: true, force: true }); });
+
+async function team(worker = "claude") {
+  directory = mkdtempSync(resolve(tmpdir(), "ach-native-records-"));
+  const command = { executable: process.execPath, args: [resolve("test/fixtures/team-process.mjs"), "transcripts", directory] };
+  const sessionRoots = Object.fromEntries(["codex", "claude", "pi", "antigravity"].map(kind => [kind, resolve(directory, kind)]));
+  platform = await startPlatform({ agents: { commands: { codex: command, [worker]: command }, sessionRoots } });
+  const visitor = request(platform.app);
+  const project = await visitor.post("/api/agent-workspaces").send({ name: "Project", path: process.cwd() }).expect(201);
+  const task = await visitor.post("/api/agent-discussions").send({ workspaceId: project.body.workspace.id, title: "退款设计", goal: "设计退款状态机",
+    participants: [{ kind: "codex", role: "主持" }, { kind: worker, role: "评审" }] }).expect(201);
+  const id = task.body.discussion.id;
+  await visitor.post(`/api/agent-discussions/${id}/start`).expect(202);
+  for (let i = 0; i < 200; i++) {
+    const result = (await visitor.get(`/api/agent-discussions/${id}`).expect(200)).body;
+    if (result.discussion.status === "completed") return { visitor, id, detail: result };
+    if (result.discussion.status === "failed") throw new Error(result.discussion.error);
+    await new Promise(done => setTimeout(done, 10));
+  }
+  throw new Error("Task did not settle");
+}
+
+it("a visitor reads the host's native input, reasoning, intermediate messages and tool results across resumed turns", async () => {
+  const { visitor, id } = await team();
+  const response = await visitor.get(`/api/agent-discussions/${id}/agents/codex/transcript`).expect(200);
+  const entries = response.body.entries;
+  expect(response.body.sessions[0].source).toBe("native");
+  expect(entries.filter((entry: any) => entry.type === "input")).toHaveLength(2);
+  expect(entries.some((entry: any) => entry.type === "thinking" && entry.text === "先确认退款状态机的边界")).toBe(true);
+  expect(entries.some((entry: any) => entry.text === "我先检查项目文档。")).toBe(true);
+  expect(entries.find((entry: any) => entry.type === "tool_call")).toMatchObject({ tool: "exec_command", input: { cmd: "cat README.md" } });
+  expect(entries.find((entry: any) => entry.type === "tool_result").text).toBe("退款状态机文档");
+});
