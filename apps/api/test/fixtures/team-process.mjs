@@ -7,6 +7,7 @@ let turn = 0;
 function response(text) {
   const input = JSON.parse(text);
   if (input.role === 'host') {
+    if (process.argv.includes('target') && input.inputs.some(value => value.text.includes('ONLY-CLAUDE'))) throw new Error('Targeted input leaked to host');
     if (process.argv.includes('implement') && input.reports.length && !input.reports.some(report => report.summary.includes('已写入'))) return JSON.stringify({ action: 'dispatch', plan: '退款状态机已评审，实施说明文件。', assignments: [{ agent: 'claude', task: '将退款状态机写入 delivery.md', mode: 'workspace_write' }] });
     if (process.argv.includes('ask') && !input.inputs.length) return JSON.stringify({ action: 'ask_user', question: '请确认退款是否需要人工审批？' });
     if (process.argv.includes('correct') && !input.reports.length && !input.correction) return '我建议让 Claude 评审，但是尚未输出调度动作。';
@@ -17,8 +18,9 @@ function response(text) {
     }
     if (!input.reports.length) return JSON.stringify({ action: 'dispatch', plan: '先检查退款状态机，再根据评审修订。', assignments: [{ agent: 'claude', task: '检查异步回调和幂等约束', mode: 'readonly' }] });
     if (!input.reports.some(report => report.summary.includes('异步回调'))) throw new Error('Host did not receive worker report');
-    return JSON.stringify({ action: 'finish', result: '已根据 Claude 的异步回调审查完成状态机方案。', questions: [], uncertainties: [] });
+    return JSON.stringify({ action: 'finish', result: '已根据 Claude 的异步回调审查完成状态机方案。' + (input.reports.some(report => report.summary.includes('ONLY-CLAUDE')) ? ' 定向补充已处理。' : ''), questions: [], uncertainties: [] });
   }
+  if (process.argv.includes('target') && input.inputs.length) return JSON.stringify({ action: 'report', status: 'completed', summary: '异步回调评审已纳入 ONLY-CLAUDE', questions: [], uncertainties: [] });
   if (process.argv.includes('implement') && input.mode === 'workspace_write') {
     if (!process.argv.some(value => value.includes('Write'))) throw new Error('Write mode was not granted');
     writeFileSync('delivery.md', '# 退款状态机\n异步回调需幂等\n');
@@ -41,8 +43,10 @@ for await (const line of createInterface({ input: process.stdin })) {
   if (message.type === 'user') {
     emit({ type: 'assistant', message: { content: [{ type: 'thinking', thinking: '核对接口和文件' }, { type: 'tool_use', id: 'read-1', name: 'Read', input: { file_path: 'README.md' } }] } });
     emit({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'read-1', content: '仓库说明' }] } });
-    emit({ type: 'assistant', message: { content: [{ type: 'text', text: response(message.message.content) }] } });
-    emit({ type: 'result', is_error: false });
+    setTimeout(() => {
+      emit({ type: 'assistant', message: { content: [{ type: 'text', text: response(message.message.content) }] } });
+      emit({ type: 'result', is_error: false });
+    }, process.argv.includes('target') ? 200 : 0);
   }
   if (message.type === 'get_state') emit({ id: message.id, success: true, data: { sessionId: id } });
   if (message.type === 'prompt') {

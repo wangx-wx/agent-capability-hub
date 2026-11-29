@@ -57,7 +57,9 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
   router.post("/agent-discussions/:id/messages", async (request, response) => {
     const text = request.body?.text;
     if (typeof text !== "string" || !text.trim() || Buffer.byteLength(text) > 16384) { response.status(400).json({ error: "请填写不超过 16 KiB 的补充要求" }); return; }
-    try { await discussions.addInput(request.params.id, text.trim()); response.status(201).json(await discussions.details(request.params.id)); }
+    const recipient = request.body.recipient;
+    if (recipient !== undefined && (typeof recipient !== "string" || !(AGENT_KINDS as readonly string[]).includes(recipient))) { response.status(400).json({ error: "补充接收者无效" }); return; }
+    try { await discussions.addInput(request.params.id, text.trim(), recipient); response.status(201).json(await discussions.details(request.params.id)); }
     catch (error) { response.status(409).json({ error: error instanceof Error ? error.message : "操作失败" }); }
   });
   return discussions;

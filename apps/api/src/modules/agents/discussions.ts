@@ -66,15 +66,18 @@ export class Discussions extends EventEmitter {
     await this.setStatus(id, "cancelled");
     const job = this.jobs.get(id); job?.controller.abort(); job?.wake(); await job?.done;
   }
-  async addInput(id: string, text: string) {
-    await this.database.transaction().execute(async transaction => {
+  async addInput(id: string, text: string, recipient?: string) {
+    const message = await this.database.transaction().execute(async transaction => {
       const discussion = await transaction.selectFrom("agent_discussions").selectAll().where("id", "=", id).executeTakeFirst();
       if (!discussion || ["completed", "cancelled"].includes(discussion.status)) throw new Error("话题已结束");
-      await transaction.insertInto("agent_messages").values({ id: randomUUID(), discussionId: id, stage: discussion.stage, sender: "user", text, replyTo: "[]", createdAt: now() }).execute();
-      if (discussion.status === "waiting_user") await transaction.updateTable("agent_discussions").set({ status: "running" }).where("id", "=", id).execute();
+      const target = recipient ?? discussion.hostKind;
+      if (!await transaction.selectFrom("agent_members").select("id").where("discussionId", "=", id).where("kind", "=", target).executeTakeFirst()) throw new Error("接收者不属于本任务");
+      const message = await transaction.insertInto("agent_messages").values({ id: randomUUID(), discussionId: id, stage: discussion.stage, sender: "user", recipient: target,
+        inputStatus: "queued", text, replyTo: "[]", createdAt: now() }).returningAll().executeTakeFirstOrThrow();
+      if (discussion.status === "waiting_user" && target === discussion.hostKind) await transaction.updateTable("agent_discussions").set({ status: "running" }).where("id", "=", id).execute();
+      return message;
     });
     this.jobs.get(id)?.wake(); this.emit("change", id);
-    const message = await this.database.selectFrom("agent_messages").selectAll().where("discussionId", "=", id).orderBy("sequence", "desc").executeTakeFirstOrThrow();
     await this.journal.write(id, "message", { message: { ...message, replyTo: JSON.parse(message.replyTo) } });
   }
   private async setStatus(id: string, status: string, error?: string | null) {
@@ -110,9 +113,11 @@ export class Discussions extends EventEmitter {
     const instruction = role === "host"
       ? '输出唯一 JSON：dispatch 包含 plan 和 assignments[{agent,task,mode:"readonly"}]；ask_user 包含 question；finish 包含 result、questions:[]、uncertainties:[]。先邀请成员评审；收齐报告且解决疑问后再汇报。'
       : '输出唯一 JSON：{action:"report",status:"completed"或"blocked",summary:"结果与依据",questions:[],uncertainties:[]}。认真回应具体任务和相关意见。';
+    const addressed = detail.messages.filter(value => value.sender === "user" && (value.recipient ?? discussion.hostKind) === kind);
+    const inputs = [...addressed.filter(value => value.inputStatus === "responded").slice(-8), ...addressed.filter(value => value.inputStatus !== "responded")];
     const prompt = JSON.stringify({ protocol: "agent-team/v1", role, kind, mode, authorization: discussion.mode, instruction, goal: discussion.goal, background: discussion.background,
       task: assignment?.task ?? "分析任务，组织成员讨论并汇报", plan, members: detail.members.map(value => ({ kind: value.kind, role: value.role })),
-      reports: [...latestReports.values()], inputs: detail.messages.filter(value => value.sender === "user"), correction });
+      reports: [...latestReports.values()], inputs, correction });
     if (Buffer.byteLength(prompt) > (this.options.contextBytes ?? 65536)) throw new Error("上下文超过预算，请缩小任务范围");
     const runId = randomUUID();
     await this.database.insertInto("agent_runs").values({ id: runId, discussionId: discussion.id, assignmentId: assignment?.id ?? null, kind, role,
@@ -124,7 +129,20 @@ export class Discussions extends EventEmitter {
     await this.journal.write(discussion.id, "run_started", { run: runInfo, memberId: member.id }, runId);
     try {
       const before = mode === "workspace_write" ? await captureChanges(workspace.path) : undefined;
-      const output = await session.run(prompt, undefined, event => this.journal.push(discussion.id, event.type, event, runId));
+      const freshInputs = inputs.filter(value => value.inputStatus !== "responded");
+      let delivered = false;
+      let delivery = Promise.resolve();
+      const output = await session.run(prompt, undefined, event => {
+        this.journal.push(discussion.id, event.type, event, runId);
+        if (!delivered && freshInputs.length) {
+          delivered = true;
+          delivery = (async () => {
+            await this.database.updateTable("agent_messages").set({ inputStatus: "delivered" }).where("id", "in", freshInputs.map(value => value.id)).where("inputStatus", "!=", "responded").execute();
+            await this.journal.write(discussion.id, "input_status", { ids: freshInputs.map(value => value.id), status: "delivered" }, runId);
+          })();
+        }
+      });
+      await delivery;
       await this.journal.flush();
       if (before) {
         const changes = { before, after: await captureChanges(workspace.path) };
@@ -133,6 +151,10 @@ export class Discussions extends EventEmitter {
       }
       job.controller.signal.throwIfAborted();
       const action = parseAction(output, role, detail.members.map(value => value.kind), discussion.hostKind, discussion.mode, [...latestReports.values()]);
+      if (inputs.length) {
+        await this.database.updateTable("agent_messages").set({ inputStatus: "responded" }).where("id", "in", inputs.map(value => value.id)).execute();
+        await this.journal.write(discussion.id, "input_status", { ids: inputs.map(value => value.id), status: "responded" });
+      }
       await this.database.updateTable("agent_runs").set({ status: "completed", output, action: JSON.stringify(action), completedAt: now() }).where("id", "=", runId).execute();
       const message = await this.database.insertInto("agent_messages").values({ id: randomUUID(), discussionId: discussion.id, stage: detail.discussion.stage, sender: kind,
         text: action.action === "dispatch" ? action.plan : action.action === "finish" ? action.result : action.action === "report" ? action.summary : action.question,
@@ -166,10 +188,28 @@ export class Discussions extends EventEmitter {
         for (const assignment of pending.filter(value => value.mode === "workspace_write")) await execute(assignment);
         const failure = results.find(result => result.status === "rejected");
         if (failure?.status === "rejected") throw failure.reason;
+        const additions = await this.database.selectFrom("agent_messages").selectAll().where("discussionId", "=", id).where("sender", "=", "user")
+          .where("inputStatus", "=", "queued").where("recipient", "!=", discussion.hostKind).execute();
+        if (additions.length) {
+          for (const agent of new Set(additions.map(value => value.recipient!))) {
+            const previous = await this.database.selectFrom("agent_assignments").selectAll().where("discussionId", "=", id).where("agent", "=", agent).orderBy("round", "desc").executeTakeFirst();
+            const assignment = { id: randomUUID(), discussionId: id, round: (await this.details(id))!.discussion.stage, agent,
+              task: `处理针对你的补充，并更新上一项工作的结论：${previous?.task ?? "分析任务"}`, plan: previous?.plan ?? "", mode: previous?.mode ?? "readonly", status: "queued", createdAt: now() };
+            await this.database.insertInto("agent_assignments").values(assignment).execute();
+          }
+          continue;
+        }
         const action = await this.invoke(discussion, job, discussion.hostKind, "host");
         if (action.action === "ask_user") { await this.setStatus(id, "waiting_user"); continue; }
         if (action.action === "finish") {
-          await this.database.updateTable("agent_discussions").set({ status: "completed", result: action.result, updatedAt: now() }).where("id", "=", id).execute();
+          const completed = await this.database.transaction().execute(async transaction => {
+            const unread = await transaction.selectFrom("agent_messages").select("id").where("discussionId", "=", id).where("sender", "=", "user")
+              .where(eb => eb.or([eb("inputStatus", "is", null), eb("inputStatus", "!=", "responded")])).executeTakeFirst();
+            if (unread) return false;
+            await transaction.updateTable("agent_discussions").set({ status: "completed", result: action.result, updatedAt: now() }).where("id", "=", id).execute();
+            return true;
+          });
+          if (!completed) continue;
           await this.journal.write(id, "task_status", { status: "completed", result: action.result });
           return;
         }

@@ -1,0 +1,62 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/team.test.ts (7 tests | 1 failed) 1412ms
+   ✓ a task waiting for a human decision continues after the user replies 181ms
+   ✓ an invalid host action is corrected in the same native session without dispatching twice 122ms
+   ✓ a host delegates to one selected worker and continues with its actual report 128ms
+   ✓ a completed run preserves public analysis and tool inputs and outputs for later inspection 131ms
+   ✓ a host waits for all invited reviewers and obtains confirmation after revising a disputed plan  324ms
+   ✓ an authorized task reviews first then uses a separate write session and records its delivery 192ms
+   × a targeted addition waits for its worker's next turn and is answered before the host finishes 333ms
+     → Agent 进程结束 (1)：file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/team-process.mjs:10
+    if (process.argv.includes('target') && input.inputs.some(value => value.text.includes('ONLY-CLAUDE'))) throw new Error('Targeted input leaked to host');
+                                                                                                                 ^
+
+Error: Targeted input leaked to host
+    at response (file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/team-process.mjs:10:114)
+    at file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/team-process.mjs:40:86
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v24.14.0
+: expected 'failed' to be 'completed' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/team.test.ts > a targeted addition waits for its worker's next turn and is answered before the host finishes
+AssertionError: Agent 进程结束 (1)：file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/team-process.mjs:10
+    if (process.argv.includes('target') && input.inputs.some(value => value.text.includes('ONLY-CLAUDE'))) throw new Error('Targeted input leaked to host');
+                                                                                                                 ^
+
+Error: Targeted input leaked to host
+    at response (file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/team-process.mjs:10:114)
+    at file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/team-process.mjs:40:86
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v24.14.0
+: expected 'failed' to be 'completed' // Object.is equality
+
+Expected: "completed"
+Received: "failed"
+
+ ❯ response test/fixtures/team-process.mjs:10:114
+ ❯ test/fixtures/team-process.mjs:40:86
+ ❯ test/agents/team.test.ts:138:61
+    136|   await platform!.admin.post(`/api/admin/agent-discussions/${id}/messa…
+    137|   const detail = await waitTeam(id);
+    138|   expect(detail.discussion.status, detail.discussion.error).toBe("comp…
+       |                                                             ^
+    139|   expect(detail.discussion.result).toContain("定向补充已处理");
+    140|   expect(detail.messages.find((value: any) => value.sender === "user")…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  20:10:23
+   Duration  2.17s (transform 210ms, setup 0ms, collect 597ms, tests 1.41s, environment 0ms, prepare 45ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/team.test.ts '--maxWorkers=4'

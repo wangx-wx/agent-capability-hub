@@ -123,3 +123,23 @@ it("an authorized task reviews first then uses a separate write session and reco
     expect(JSON.parse(delivery.body.run.changes).after.git).toBe(false);
   } finally { await platform?.close(); platform = undefined; rmSync(directory, { recursive: true, force: true }); }
 });
+
+it("a targeted addition waits for its worker's next turn and is answered before the host finishes", async () => {
+  const target = { ...command, args: [...command.args, "target"] };
+  const id = await createTeam({ codex: target, claude: target });
+  await platform!.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const detail = (await platform!.admin.get(`/api/admin/agent-discussions/${id}`).expect(200)).body;
+    if (detail.runs.some((run: any) => run.kind === "claude" && run.status === "running")) break;
+    await new Promise(done => setTimeout(done, 5));
+  }
+  await platform!.admin.post(`/api/admin/agent-discussions/${id}/messages`).send({ text: "ONLY-CLAUDE 请补充异步回调说明", recipient: "claude" }).expect(201);
+  const detail = await waitTeam(id);
+  expect(detail.discussion.status, detail.discussion.error).toBe("completed");
+  expect(detail.discussion.result).toContain("定向补充已处理");
+  expect(detail.messages.find((value: any) => value.sender === "user")).toMatchObject({ recipient: "claude", inputStatus: "responded" });
+  const workerRuns = detail.runs.filter((run: any) => run.kind === "claude");
+  expect(workerRuns).toHaveLength(2);
+  const response = await platform!.admin.get(`/api/admin/agent-discussions/${id}/runs/${workerRuns[1].id}`).expect(200);
+  expect(JSON.parse(response.body.run.prompt).inputs[0].text).toContain("ONLY-CLAUDE");
+});
