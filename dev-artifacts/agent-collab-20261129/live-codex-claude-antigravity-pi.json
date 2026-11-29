@@ -1,0 +1,66 @@
+{
+  "discussion": {
+    "id": "fb18c36c-1761-4e87-b514-1ad9b62ba721",
+    "workspaceId": "865b5e00-b8fb-49a3-ab79-af9be50b023f",
+    "title": "真实 Agent 自动讨论",
+    "goal": "讨论退款幂等设计。每轮最多80个中文字符，提到标记 LIVE-729；审阅时回应其他参与者的具体意见。不要调用任何工具。",
+    "background": "退款服务会收到重复请求和异步回调。",
+    "status": "failed",
+    "stage": 0,
+    "result": null,
+    "error": "antigravity: Authentication required",
+    "createdAt": "2026-11-29T05:57:49.356Z",
+    "updatedAt": "2026-11-29T05:57:51.115Z"
+  },
+  "members": [
+    {
+      "id": "debc292b-5f96-4eaa-811d-d937e39174b0",
+      "discussionId": "fb18c36c-1761-4e87-b514-1ad9b62ba721",
+      "kind": "codex",
+      "role": "提出技术方案并汇总",
+      "position": 0,
+      "sessionId": "01a225e1-9177-7f32-8d94-bb59b68f73c6",
+      "status": "stopped",
+      "error": null,
+      "lastSequence": 0,
+      "text": ""
+    },
+    {
+      "id": "ebdb180b-92c6-4b95-a907-7f6e7bdfef92",
+      "discussionId": "fb18c36c-1761-4e87-b514-1ad9b62ba721",
+      "kind": "claude",
+      "role": "独立审查与补充",
+      "position": 1,
+      "sessionId": "524c7947-2b22-4021-a9d6-68cf5296b29a",
+      "status": "stopped",
+      "error": null,
+      "lastSequence": 0,
+      "text": ""
+    },
+    {
+      "id": "c5625eee-a4c5-4d49-bf81-2c4b69a476b4",
+      "discussionId": "fb18c36c-1761-4e87-b514-1ad9b62ba721",
+      "kind": "antigravity",
+      "role": "独立审查与补充",
+      "position": 2,
+      "sessionId": null,
+      "status": "failed",
+      "error": "Authentication required",
+      "lastSequence": 0,
+      "text": ""
+    },
+    {
+      "id": "9a9ac421-a2b7-4b49-89fd-35262a4c54c3",
+      "discussionId": "fb18c36c-1761-4e87-b514-1ad9b62ba721",
+      "kind": "pi",
+      "role": "独立审查与补充",
+      "position": 3,
+      "sessionId": null,
+      "status": "stopped",
+      "error": null,
+      "lastSequence": 0,
+      "text": ""
+    }
+  ],
+  "messages": []
+}

@@ -1,0 +1,21 @@
+[WebServer] (node:93379) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:93380) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:93386) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:93401) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:93405) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:93412) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 test/agent-discussion-console.spec.ts:3:1 › administrator launches four agents and reads their automatic discussion and final plan (2.0s)
+  ✓  2 test/sidebar-collapse-console.spec.ts:3:1 › administrator can collapse and expand the desktop sidebar (1.5s)
+  ✓  3 test/skills-console.spec.ts:3:1 › anonymous visitors land on the Skills plaza at root and can open login (346ms)
+  ✓  4 test/skills-console.spec.ts:12:1 › administrator registers a source and publishes a selected skill for anonymous browsing (2.0s)
+
+  4 passed (8.8s)

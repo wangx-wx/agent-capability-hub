@@ -1,0 +1,5 @@
+{
+  "kind": "claude",
+  "status": "failed",
+  "error": "Claude 当前限流，请稍后重试"
+}

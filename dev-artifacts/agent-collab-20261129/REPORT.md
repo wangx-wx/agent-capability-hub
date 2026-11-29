@@ -17,4 +17,20 @@
 
 已覆盖连续会话、UTF-8 分片及 Unicode 行分隔符、异常退出不发布半段输出、关闭正在执行的会话、迟到的旧 Codex 回合完成事件。
 
-本文随实施进度补充最终验证结果。
+## 最终验证
+
+| 项目 | 结果 | 证据 |
+| --- | --- | --- |
+| 后端全量 | 55 文件，115/115 通过（maxWorkers=4） | api-tests-final.txt |
+| 浏览器相关回归 | 4/4 通过；新页面最终单独再次通过 | browser-tests-final.txt、browser-delivery.txt |
+| 类型检查 / 构建 | 通过；构建保留既有 bundle 大小建议 | typecheck-final.txt、build-final.txt |
+| 真实 Codex ↔ Pi | 后台实际 7 条发言，读到并回应彼此观点 | live-codex-pi.json、live-discussion.txt |
+| 真实四 Agent 尝试 | 未通过；Antigravity CLI 未认证 | live-codex-claude-antigravity-pi.json、live-four-attempt.txt |
+| Claude 生产连接器 | 未通过；仍限流 | native-claude-production.json |
+| 桌面 / 390px 移动端 | 已查看截图，无页面横向溢出 | discussion-desktop.png、discussion-mobile.png |
+
+浏览器闭环使用真实外部子进程协议夹具，覆盖四种连接器和平台操作，不宣称供应商的真实四 Agent 联合运行已经通过。真实 CLI 会话缓存由各自应用管理；验证脚本释放自有进程，正式测试释放临时数据库和服务器。
+
+回归中发现并修复 Agent 管理员中间件误拦截个人审计；原始失败记录在 api-tests-first-regression.txt。并行构建时旧 Skills 预算测试一次时序失败保留于 api-tests-concurrent-load.txt，最终隔离四 worker 全量通过。编号中的 red/green 文件保留迭代过程，部分中间 green 尝试仍失败，以最终日志为准。
+
+新增验证覆盖：认证与越权、取消启动中的会话、暂停补充、持久化、迟到回合及文本、非法协议事件、原生权限请求、服务退出、重试恢复自身提案，以及汇总期间新增要求。截图和失败上下文按仓库约定纳入 Git。

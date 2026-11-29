@@ -29,6 +29,7 @@
 
 ## Key Features
 
+- **Local Agent Discussions**: Admins select a local workspace and launch dedicated Codex, Claude Code, Antigravity CLI, and Pi sessions. The platform routes proposals, peer reviews, revisions, and a final summary, with live output, user input, pause/resume, cancellation, retries, and Markdown export. CLIs must be installed and authenticated. Live Codex/Pi discussion has passed; four-agent verification remains pending Antigravity CLI login and Claude rate-limit recovery.
 - **Public Skills Plaza Homepage**: Visitors land directly on `/` without logging in to browse published skills, filter by repository, pick a target Agent (`antigravity`, `codex`, `claude-code`, `gemini-cli`, `cline`, `opencode`, and 7 more), and copy ready-to-run `npx skills` install commands.
 - **GitHub Skill Source Discovery**: Admins register public GitHub repositories or subpaths, parse `SKILL.md` metadata, and selectively publish skills with `public` or role-gated `restricted` visibility while preserving choices across refreshes.
 - **Unified MCP & REST Integration**: Connect native MCP servers (Streamable HTTP / SSE) with diff-preview tool sync, or map REST APIs into MCP tools via manual definition, OpenAPI specs, or cURL commands—complete with an inline test runner.
@@ -86,6 +87,8 @@ pnpm dev
 ---
 
 ## Environment Variables
+
+The discussion workspace is available at `http://localhost:5173/#/agent-discussions` for administrators. Workspace paths and CLI installations belong to the backend machine and OS account. Antigravity uses `agy acp`; run `agy acp --login` for initial authentication. Sessions use native discussion permission restrictions and do not attach to existing terminals or IDE conversations. See the [implementation record](./specs/20261129-agent-collaboration-implementation.md) for interfaces, budgets, and verification limits.
 
 See [`.env.example`](./.env.example) for the full template:
 

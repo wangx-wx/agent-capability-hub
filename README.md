@@ -29,6 +29,7 @@
 
 ## 核心特性
 
+- **本地 Agent 协作**：管理员选择本机工作区，在平台启动 Codex、Claude Code、Antigravity CLI 和 Pi 的专用会话，自动完成提案、相互审阅、修订与汇总；支持实时输出、补充要求、暂停/继续、取消、失败重试和 Markdown 方案导出。各 CLI 需安装并登录，当前真实联调已通过 Codex 与 Pi，四 Agent 联合验收仍受 Antigravity 登录及 Claude 限流影响。
 - **免登录 Skills 广场首页**：访问站点根路径 `/` 即可免鉴权浏览公开 Skills；支持按仓库筛选、关键词搜索与目标 Agent 选择（`antigravity`、`codex`、`claude-code`、`gemini-cli`、`cline`、`opencode` 等 13 种常用 Agent），一键复制 `npx skills` 安装命令并在本机执行。
 - **GitHub Skills 来源发现与发布**：管理员登记公开 GitHub 仓库或子目录，在线解析 `SKILL.md` 元数据并按需选择发布；支持公开 / 特殊（按角色可见）两级可见性，刷新快照时自动保留已有发布选择与角色授权。
 - **统一 MCP 与 REST 服务接入**：支持原生 MCP（Streamable HTTP / SSE）工具同步差异预览确认，以及通过手工定义、OpenAPI 文档或 cURL 命令将 REST API 映射为标准 MCP 工具，并提供在线试调用。
@@ -87,6 +88,8 @@ pnpm dev
 ---
 
 ## 环境变量
+
+本地 Agent 协作入口为 `http://localhost:5173/#/agent-discussions`，使用管理员账号登录。工作区路径属于后端所在机器，CLI 应安装在后端运行账号的 `PATH` 中；Antigravity 接入使用 `agy acp`，首次登录可运行 `agy acp --login`。讨论模式默认限制项目写入，使用原生配置和权限控制，不接管已打开的终端或 IDE 会话。详细接口、预算及验证边界见[实施记录](./specs/20261129-agent-collaboration-implementation.md)。
 
 完整示例见 [`.env.example`](./.env.example)：
 

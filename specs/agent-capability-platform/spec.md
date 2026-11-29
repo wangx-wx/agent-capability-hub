@@ -153,6 +153,7 @@
 
 ## Further Notes
 
+- 2026-11-29 实施：本地 Agent 协作的功能代码及自动验收已完成，管理员入口为 `#/agent-discussions`。真实 Codex/Pi 自动讨论通过；Antigravity CLI 认证和 Claude 限流仍阻止四 Agent 真实联合验收，详情见[实施记录](../20261129-agent-collaboration-implementation.md)。
 - 2026-11-29 归档：本地四种 Coding Agent 的工作区、专用会话、原生连接器、自动讨论和共享上下文方案见[协作规格](../20261129-local-agent-collaboration.md)。本轮仅归档文档，未验证真实 Agent 讨论或开始业务实施。
 - 本文使用以下领域词汇：**服务**是已登记的 MCP 或 REST 下游能力集合；**工具**是服务暴露给 MCP 调用者的单个操作；**角色**是用户可获得的工具授权集合；**调用者**由 API Key 识别；**审计**记录正式工具调用的基本事实。
 - “来源 Agent”可从 MCP 客户端初始化信息取得名称/版本并作辅助标注；该信息由客户端自报，可信度低于 API Key。
