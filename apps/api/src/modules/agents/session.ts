@@ -30,12 +30,17 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
   const idleTimeoutMs = options.idleTimeoutMs ?? options.timeoutMs ?? 90_000;
   let id = randomUUID() as string;
   let resumed = false;
+  const writing = options.mode === "workspace_write";
+  const piTools = writing ? "read,bash,edit,write,grep,find,ls" : "read,grep,find,ls";
+  const claudeTools = writing ? "Read,Grep,Glob,Edit,Write,Bash" : "Read,Grep,Glob";
   const command = kind === "codex" ? { executable: "codex", args: ["app-server"] }
     : kind === "antigravity" ? { executable: "agy", args: ["acp", "--stdio"] }
-    : kind === "pi" ? { executable: "pi", args: ["--mode", "rpc", "--session-id", id, "--tools", "read,grep,find,ls", "--no-extensions", "--no-mcp"] }
+    : kind === "pi" ? { executable: "pi", args: ["--mode", "rpc", "--session-id", options.resumeSessionId ?? id, "--tools", piTools, "--no-extensions", "--no-mcp"] }
     : { executable: "claude", args: ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--session-id", id,
-      "--tools", "Read,Grep,Glob", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--permission-mode", "plan"] };
-  const process = new JsonProcess(options.commands?.[kind] ?? command, cwd, timeoutMs, options.protocolBytes ?? 4194304, kind === "antigravity");
+      "--tools", claudeTools, "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--permission-mode", writing ? "acceptEdits" : "plan", ...(writing ? ["--allowedTools", claudeTools] : [])] };
+  const custom = options.commands?.[kind];
+  const configured = custom ? { ...custom, args: [...(custom.args ?? []), ...(writing ? ["--tools", claudeTools] : [])] } : command;
+  const process = new JsonProcess(configured, cwd, timeoutMs, options.protocolBytes ?? 33554432, kind === "antigravity");
   const abort = () => { void process.close(); };
   options.signal?.addEventListener("abort", abort, { once: true });
   if (options.signal?.aborted) abort();
@@ -55,10 +60,12 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
       await process.request("initialize", { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: "agent_capability_hub", version: "0.1.0" } });
       const result = await process.request("session/new", { cwd, mcpServers: [] });
       id = result.sessionId;
-      if (!result.modes?.availableModes?.some((mode: RecordMessage) => mode.id === "plan")) throw new Error("Antigravity 未提供 plan 模式，无法启动只读讨论");
-      await process.request("session/set_mode", { sessionId: id, modeId: "plan" });
+      const modes = result.modes?.availableModes ?? [];
+      const modeId = writing ? modes.find((mode: RecordMessage) => ["agent", "default", "auto", "edit"].includes(mode.id))?.id : "plan";
+      if (!modeId || !modes.some((mode: RecordMessage) => mode.id === modeId)) throw new Error("Antigravity 未提供所需执行模式");
+      await process.request("session/set_mode", { sessionId: id, modeId });
     }
-    if (kind === "pi") id = (await process.request("get_state", {}, false)).sessionId;
+    if (kind === "pi") { id = (await process.request("get_state", {}, false)).sessionId; resumed = id === options.resumeSessionId; }
     let busy = false;
     return {
       id,

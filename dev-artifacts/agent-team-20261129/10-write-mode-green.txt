@@ -1,0 +1,11 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/team.test.ts (6 tests) 1144ms
+   ✓ a host waits for all invited reviewers and obtains confirmation after revising a disputed plan  352ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  20:08:36
+   Duration  1.77s (transform 190ms, setup 0ms, collect 456ms, tests 1.14s, environment 0ms, prepare 40ms)
+

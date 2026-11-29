@@ -1,5 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { resolve } from "node:path";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { startPlatform } from "../fixtures/platform.js";
 
 let platform: Awaited<ReturnType<typeof startPlatform>> | undefined;
@@ -99,4 +101,25 @@ it("a host waits for all invited reviewers and obtains confirmation after revisi
   expect(detail.assignments).toHaveLength(3);
   expect(detail.runs.filter((run: any) => run.role === "host")).toHaveLength(3);
   expect(detail.discussion.result).toBe("全员确认异步回调疑问已解决");
+});
+
+it("an authorized task reviews first then uses a separate write session and records its delivery", async () => {
+  const directory = mkdtempSync(resolve(tmpdir(), "ach-team-write-"));
+  try {
+    const implement = { ...command, args: [...command.args, "implement"] };
+    platform = await startPlatform({ agents: { commands: { codex: implement, claude: implement } } });
+    const workspace = await platform.admin.post("/api/admin/agent-workspaces").send({ name: "Project", path: directory }).expect(201);
+    const created = await platform.admin.post("/api/admin/agent-discussions").send({ workspaceId: workspace.body.workspace.id, mode: "workspace_write",
+      title: "退款交付", goal: "设计并实施退款状态机", participants: [{ kind: "codex", role: "主持" }, { kind: "claude", role: "后端" }] }).expect(201);
+    const id = created.body.discussion.id;
+    await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+    const detail = await waitTeam(id);
+    expect(detail.discussion.status, detail.discussion.error).toBe("completed");
+    expect(readFileSync(resolve(directory, "delivery.md"), "utf8")).toContain("异步回调需幂等");
+    const workerRuns = detail.runs.filter((run: any) => run.role === "worker");
+    expect(workerRuns.map((run: any) => run.mode)).toEqual(["readonly", "workspace_write"]);
+    expect(workerRuns[0].sessionId).not.toBe(workerRuns[1].sessionId);
+    const delivery = await platform.admin.get(`/api/admin/agent-discussions/${id}/runs/${workerRuns[1].id}`).expect(200);
+    expect(JSON.parse(delivery.body.run.changes).after.git).toBe(false);
+  } finally { await platform?.close(); platform = undefined; rmSync(directory, { recursive: true, force: true }); }
 });

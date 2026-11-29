@@ -5,6 +5,7 @@ import type { AgentAssignmentTable, AgentDiscussionTable, DatabaseSchema } from 
 import { startAgent, type AgentKind, type AgentOptions, type AgentSession } from "./session.js";
 import { ActionError, parseAction, type TeamAction } from "./actions.js";
 import { AgentJournal } from "./journal.js";
+import { captureChanges } from "./changes.js";
 
 export interface DiscussionOptions extends AgentOptions { discussionTimeoutMs?: number; contextBytes?: number }
 type Job = { controller: AbortController; done: Promise<void>; sessions: Map<string, AgentSession>; wake: () => void };
@@ -91,13 +92,17 @@ export class Discussions extends EventEmitter {
     await this.ready(discussion.id, job);
     const detail = (await this.details(discussion.id))!;
     const member = detail.members.find(value => value.kind === kind)!;
-    let session = job.sessions.get(kind);
+    const mode = assignment?.mode === "workspace_write" ? "workspace_write" : "readonly";
+    const sessionKey = `${kind}:${mode}`;
+    const workspace = await this.database.selectFrom("agent_workspaces").selectAll().where("id", "=", discussion.workspaceId).executeTakeFirstOrThrow();
+    let session = job.sessions.get(sessionKey);
     if (!session) {
       await this.database.updateTable("agent_members").set({ status: "starting", error: null }).where("id", "=", member.id).execute();
       this.emit("change", discussion.id);
-      const workspace = await this.database.selectFrom("agent_workspaces").selectAll().where("id", "=", discussion.workspaceId).executeTakeFirstOrThrow();
-      session = await startAgent(kind as AgentKind, workspace.path, { ...this.options, signal: job.controller.signal });
-      job.sessions.set(kind, session);
+      const previous = await this.database.selectFrom("agent_runs").select("sessionId").where("discussionId", "=", discussion.id).where("kind", "=", kind).where("mode", "=", mode)
+        .where("sessionId", "is not", null).orderBy("sequence", "desc").executeTakeFirst();
+      session = await startAgent(kind as AgentKind, workspace.path, { ...this.options, mode, resumeSessionId: previous?.sessionId ?? undefined, signal: job.controller.signal });
+      job.sessions.set(sessionKey, session);
     }
     const reports = await this.database.selectFrom("agent_runs").select(["kind", "action"]).where("discussionId", "=", discussion.id).where("role", "=", "worker").where("status", "=", "completed").orderBy("sequence").execute();
     const latestReports = new Map(reports.map(value => [value.kind, { agent: value.kind, ...JSON.parse(value.action!) }]));
@@ -105,7 +110,7 @@ export class Discussions extends EventEmitter {
     const instruction = role === "host"
       ? '输出唯一 JSON：dispatch 包含 plan 和 assignments[{agent,task,mode:"readonly"}]；ask_user 包含 question；finish 包含 result、questions:[]、uncertainties:[]。先邀请成员评审；收齐报告且解决疑问后再汇报。'
       : '输出唯一 JSON：{action:"report",status:"completed"或"blocked",summary:"结果与依据",questions:[],uncertainties:[]}。认真回应具体任务和相关意见。';
-    const prompt = JSON.stringify({ protocol: "agent-team/v1", role, kind, instruction, goal: discussion.goal, background: discussion.background,
+    const prompt = JSON.stringify({ protocol: "agent-team/v1", role, kind, mode, authorization: discussion.mode, instruction, goal: discussion.goal, background: discussion.background,
       task: assignment?.task ?? "分析任务，组织成员讨论并汇报", plan, members: detail.members.map(value => ({ kind: value.kind, role: value.role })),
       reports: [...latestReports.values()], inputs: detail.messages.filter(value => value.sender === "user"), correction });
     if (Buffer.byteLength(prompt) > (this.options.contextBytes ?? 65536)) throw new Error("上下文超过预算，请缩小任务范围");
@@ -118,8 +123,14 @@ export class Discussions extends EventEmitter {
     const { prompt: _prompt, output: _output, action: _action, ...runInfo } = run;
     await this.journal.write(discussion.id, "run_started", { run: runInfo, memberId: member.id }, runId);
     try {
+      const before = mode === "workspace_write" ? await captureChanges(workspace.path) : undefined;
       const output = await session.run(prompt, undefined, event => this.journal.push(discussion.id, event.type, event, runId));
       await this.journal.flush();
+      if (before) {
+        const changes = { before, after: await captureChanges(workspace.path) };
+        await this.database.updateTable("agent_runs").set({ changes: JSON.stringify(changes) }).where("id", "=", runId).execute();
+        await this.journal.write(discussion.id, "changes", changes, runId);
+      }
       job.controller.signal.throwIfAborted();
       const action = parseAction(output, role, detail.members.map(value => value.kind), discussion.hostKind, discussion.mode, [...latestReports.values()]);
       await this.database.updateTable("agent_runs").set({ status: "completed", output, action: JSON.stringify(action), completedAt: now() }).where("id", "=", runId).execute();
@@ -145,12 +156,14 @@ export class Discussions extends EventEmitter {
       while (true) {
         await this.ready(id, job);
         const pending = await this.database.selectFrom("agent_assignments").selectAll().where("discussionId", "=", id).where("status", "!=", "completed").orderBy("round").execute();
-        const results = await Promise.allSettled(pending.map(async assignment => {
+        const execute = async (assignment: Selectable<AgentAssignmentTable>) => {
           await this.database.updateTable("agent_assignments").set({ status: "running" }).where("id", "=", assignment.id).execute();
           const report = await this.invoke(discussion, job, assignment.agent, "worker", assignment);
           if (report.action !== "report") throw new Error("成员未返回有效报告");
           await this.database.updateTable("agent_assignments").set({ status: "completed" }).where("id", "=", assignment.id).execute();
-        }));
+        };
+        const results = await Promise.allSettled(pending.filter(value => value.mode === "readonly").map(execute));
+        for (const assignment of pending.filter(value => value.mode === "workspace_write")) await execute(assignment);
         const failure = results.find(result => result.status === "rejected");
         if (failure?.status === "rejected") throw failure.reason;
         const action = await this.invoke(discussion, job, discussion.hostKind, "host");

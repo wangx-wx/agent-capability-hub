@@ -100,6 +100,7 @@ export interface AgentRunTable {
   id: string; sequence: Generated<number>; discussionId: string; assignmentId: string | null; kind: string; role: string; mode: string;
   status: string; prompt: string; output: string | null; action: string | null; sessionId: string | null; error: string | null;
   partialText: Generated<string>;
+  changes: Generated<string | null>;
   startedAt: string; completedAt: string | null;
 }
 export interface AgentMemberTable {
@@ -108,6 +109,7 @@ export interface AgentMemberTable {
 }
 export interface AgentMessageTable {
   id: string; sequence: Generated<number>; discussionId: string; stage: number; sender: string; text: string; replyTo: string; createdAt: string;
+  recipient: Generated<string | null>; inputStatus: Generated<string | null>;
 }
 
 export interface SkillEntryTable {

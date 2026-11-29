@@ -18,6 +18,7 @@ import { agentWorkspaceMigration } from "./migrations/013-agent-workspaces.js";
 import { agentDiscussionMigration } from "./migrations/014-agent-discussions.js";
 import { agentTeamMigration } from "./migrations/015-agent-team.js";
 import { agentEventMigration } from "./migrations/016-agent-events.js";
+import { agentInputMigration } from "./migrations/017-agent-inputs.js";
 
 const migrationProvider: MigrationProvider = {
   getMigrations: async () => ({
@@ -37,6 +38,7 @@ const migrationProvider: MigrationProvider = {
     "014_agent_discussions": agentDiscussionMigration,
     "015_agent_team": agentTeamMigration,
     "016_agent_events": agentEventMigration,
+    "017_agent_inputs": agentInputMigration,
   }),
 };
 

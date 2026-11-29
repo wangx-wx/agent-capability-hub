@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
+import { writeFileSync } from 'node:fs';
 const id = randomUUID();
 const emit = value => process.stdout.write(JSON.stringify(value) + '\n');
 let turn = 0;
 function response(text) {
   const input = JSON.parse(text);
   if (input.role === 'host') {
+    if (process.argv.includes('implement') && input.reports.length && !input.reports.some(report => report.summary.includes('已写入'))) return JSON.stringify({ action: 'dispatch', plan: '退款状态机已评审，实施说明文件。', assignments: [{ agent: 'claude', task: '将退款状态机写入 delivery.md', mode: 'workspace_write' }] });
     if (process.argv.includes('ask') && !input.inputs.length) return JSON.stringify({ action: 'ask_user', question: '请确认退款是否需要人工审批？' });
     if (process.argv.includes('correct') && !input.reports.length && !input.correction) return '我建议让 Claude 评审，但是尚未输出调度动作。';
     if (process.argv.includes('review')) {
@@ -16,6 +18,11 @@ function response(text) {
     if (!input.reports.length) return JSON.stringify({ action: 'dispatch', plan: '先检查退款状态机，再根据评审修订。', assignments: [{ agent: 'claude', task: '检查异步回调和幂等约束', mode: 'readonly' }] });
     if (!input.reports.some(report => report.summary.includes('异步回调'))) throw new Error('Host did not receive worker report');
     return JSON.stringify({ action: 'finish', result: '已根据 Claude 的异步回调审查完成状态机方案。', questions: [], uncertainties: [] });
+  }
+  if (process.argv.includes('implement') && input.mode === 'workspace_write') {
+    if (!process.argv.some(value => value.includes('Write'))) throw new Error('Write mode was not granted');
+    writeFileSync('delivery.md', '# 退款状态机\n异步回调需幂等\n');
+    return JSON.stringify({ action: 'report', status: 'completed', summary: '已写入 delivery.md，异步回调设计已验证。', questions: [], uncertainties: [] });
   }
   if (process.argv.includes('review')) return JSON.stringify({ action: 'report', status: 'completed', summary: `${input.kind} 已评审退款状态机`, questions: input.kind === 'claude' && !input.task.startsWith('确认') ? ['异步回调如何幂等？'] : [], uncertainties: [] });
   if (!input.task.includes('异步回调') || !input.plan.includes('退款状态机') || !input.goal.includes('退款')) throw new Error('Worker context is incomplete');

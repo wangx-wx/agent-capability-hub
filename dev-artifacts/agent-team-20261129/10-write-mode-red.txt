@@ -1,0 +1,61 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/team.test.ts (6 tests | 1 failed) 1010ms
+   ✓ a task waiting for a human decision continues after the user replies 183ms
+   ✓ an invalid host action is corrected in the same native session without dispatching twice 122ms
+   ✓ a host delegates to one selected worker and continues with its actual report 121ms
+   ✓ a completed run preserves public analysis and tool inputs and outputs for later inspection 122ms
+   ✓ a host waits for all invited reviewers and obtains confirmation after revising a disputed plan  315ms
+   × an authorized task reviews first then uses a separate write session and records its delivery 147ms
+     → Agent 进程结束 (1)：file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/team-process.mjs:28
+  if (!input.task.includes('异步回调') || !input.plan.includes('退款状态机') || !input.goal.includes('退款')) throw new Error('Worker context is incomplete');
+                                                                                                         ^
+
+Error: Worker context is incomplete
+    at response (file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/team-process.mjs:28:106)
+    at file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/team-process.mjs:44:74
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v24.14.0
+: expected 'failed' to be 'completed' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/team.test.ts > an authorized task reviews first then uses a separate write session and records its delivery
+AssertionError: Agent 进程结束 (1)：file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/team-process.mjs:28
+  if (!input.task.includes('异步回调') || !input.plan.includes('退款状态机') || !input.goal.includes('退款')) throw new Error('Worker context is incomplete');
+                                                                                                         ^
+
+Error: Worker context is incomplete
+    at response (file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/team-process.mjs:28:106)
+    at file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/team-process.mjs:44:74
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v24.14.0
+: expected 'failed' to be 'completed' // Object.is equality
+
+Expected: "completed"
+Received: "failed"
+
+ ❯ response test/fixtures/team-process.mjs:28:106
+ ❯ test/fixtures/team-process.mjs:44:74
+ ❯ test/agents/team.test.ts:117:63
+    115|     await platform.admin.post(`/api/admin/agent-discussions/${id}/star…
+    116|     const detail = await waitTeam(id);
+    117|     expect(detail.discussion.status, detail.discussion.error).toBe("co…
+       |                                                               ^
+    118|     expect(readFileSync(resolve(directory, "delivery.md"), "utf8")).to…
+    119|     const workerRuns = detail.runs.filter((run: any) => run.role === "…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  20:08:33
+   Duration  1.83s (transform 212ms, setup 0ms, collect 650ms, tests 1.01s, environment 0ms, prepare 40ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/team.test.ts '--maxWorkers=4'
