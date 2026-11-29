@@ -30,24 +30,26 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
   const runTimeoutMs = options.runTimeoutMs ?? options.timeoutMs ?? (options.mode === "workspace_write" ? 1_800_000 : 900_000);
   const idleTimeoutMs = options.idleTimeoutMs ?? options.timeoutMs ?? (options.mode === "workspace_write" ? 300_000 : 180_000);
   let id = randomUUID() as string;
+  if (kind === "claude" && options.resumeSessionId) id = options.resumeSessionId;
   let resumed = false;
   const writing = options.mode === "workspace_write";
   const piTools = writing ? "read,bash,edit,write,grep,find,ls" : "read,grep,find,ls";
   const claudeTools = writing ? "Read,Grep,Glob,Edit,Write,Bash" : "Read,Grep,Glob";
-  const command = kind === "codex" ? { executable: "codex", args: ["app-server"] }
+  const command = kind === "codex" ? { executable: "codex", args: ["app-server", "--listen", "stdio://"] }
     : kind === "antigravity" ? { executable: "agy", args: ["acp", "--stdio"] }
     : kind === "pi" ? { executable: "pi", args: ["--mode", "rpc", "--session-id", options.resumeSessionId ?? id, "--tools", piTools, "--no-extensions", "--no-mcp"] }
-    : { executable: "claude", args: ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--session-id", id,
+    : { executable: "claude", args: ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", ...(options.resumeSessionId ? ["--resume", id] : ["--session-id", id]),
       "--tools", claudeTools, "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--permission-mode", writing ? "acceptEdits" : "plan", ...(writing ? ["--allowedTools", claudeTools] : [])] };
   const custom = options.commands?.[kind];
-  const configured = custom ? { ...custom, args: [...(custom.args ?? []), ...(writing && kind === "claude" ? ["--tools", claudeTools] : [])] } : command;
+  const configured = custom ? { ...custom, args: [...(custom.args ?? []), ...(writing && kind === "claude" ? ["--tools", claudeTools] : []),
+    ...(options.resumeSessionId && ["claude", "pi"].includes(kind) ? [kind === "claude" ? "--resume" : "--session-id", options.resumeSessionId] : [])] } : command;
   const process = new JsonProcess(configured, cwd, timeoutMs, options.protocolBytes ?? 33554432, kind === "antigravity");
   const abort = () => { void process.close(); };
   options.signal?.addEventListener("abort", abort, { once: true });
   if (options.signal?.aborted) abort();
   try {
     if (kind === "codex") {
-    await process.request("initialize", { clientInfo: { name: "agent_capability_hub", version: "0.1.0" } });
+    await process.request("initialize", { clientInfo: { name: "agent_capability_hub", version: "0.1.0" }, capabilities: { experimentalApi: true } });
     process.send({ method: "initialized", params: {} });
     const params = { cwd, approvalPolicy: "never", sandbox: options.mode === "workspace_write" ? "workspace-write" : "read-only" };
     let result;
@@ -58,9 +60,12 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
     id = result.thread.id;
     }
     if (kind === "antigravity") {
-      await process.request("initialize", { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: "agent_capability_hub", version: "0.1.0" } });
-      const result = await process.request("session/new", { cwd, mcpServers: [] });
-      id = result.sessionId;
+      const capabilities = await process.request("initialize", { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: "agent_capability_hub", version: "0.1.0" } });
+      let result;
+      if (options.resumeSessionId && capabilities.agentCapabilities?.loadSession) {
+        try { result = await process.request("session/load", { sessionId: options.resumeSessionId, cwd, mcpServers: [] }); id = options.resumeSessionId; resumed = true; }
+        catch { result = await process.request("session/new", { cwd, mcpServers: [] }); id = result.sessionId; }
+      } else { result = await process.request("session/new", { cwd, mcpServers: [] }); id = result.sessionId; }
       const modes = result.modes?.availableModes ?? [];
       const modeId = writing ? ["auto", "accept-edits", "agent", "edit", "default"].find(value => modes.some((mode: RecordMessage) => mode.id === value)) : "plan";
       if (!modeId || !modes.some((mode: RecordMessage) => mode.id === modeId)) throw new Error("Antigravity 未提供所需执行模式");
@@ -70,8 +75,8 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
     let busy = false;
     let activeTurnId: string | undefined;
     return {
-      id,
-      resumed,
+      get id() { return id; },
+      get resumed() { return resumed; },
       async supplement(text) {
         if (kind !== "codex" || !busy || !activeTurnId) return false;
         try {
@@ -153,6 +158,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
                 if (event.id && event.method && event.method !== "session/request_permission") process.send({ jsonrpc: "2.0", id: event.id, error: { code: -32601, message: "Host capability unavailable" } });
               }
               if (kind === "claude") {
+                if (event.session_id) { id = event.session_id; resumed = !!options.resumeSessionId && id === options.resumeSessionId; }
                 if (event.type === "control_request" && event.request?.subtype === "can_use_tool") {
                   finish(new Error("Claude 请求额外权限，讨论模式已停止，请调整任务后重试")); void process.close();
                 }

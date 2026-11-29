@@ -104,14 +104,14 @@ it("an active ACP turn can outlive the short RPC startup timeout", async () => {
   expect(await session.run("Active")).toBe("step".repeat(6));
 });
 
-it("a recreated connector resumes its dedicated native conversation", async () => {
+it.each(["codex", "claude", "pi", "antigravity"] as const)("a recreated %s connector resumes its dedicated native conversation", async kind => {
   const directory = mkdtempSync(resolve(tmpdir(), "ach-native-resume-"));
   const command = { ...commands.codex, args: [...commands.codex.args, "persist"] };
   try {
-    session = await startAgent("codex", directory, { commands: { codex: command } });
+    session = await startAgent(kind, directory, { commands: { [kind]: command } });
     await session.run("Remember RESUME-843");
     const id = session.id; await session.close();
-    session = await startAgent("codex", directory, { commands: { codex: command }, resumeSessionId: id });
+    session = await startAgent(kind, directory, { commands: { [kind]: command }, resumeSessionId: id });
     expect(await session.run("Recall")).toBe("RESUME-843");
     expect(session.id).toBe(id);
     expect(session.resumed).toBe(true);
@@ -138,4 +138,10 @@ it("Antigravity uses its native workspace edit mode for an authorized implementa
     expect(await session.run("WriteNative")).toBe("WRITTEN");
     expect(readFileSync(resolve(directory, "native-delivery.md"), "utf8")).toBe("AGY-WRITE-942\n");
   } finally { await session?.close(); session = undefined; rmSync(directory, { recursive: true, force: true }); }
+});
+
+it("Codex negotiates the native server capabilities before starting a conversation", async () => {
+  session = await startAgent("codex", process.cwd(), { commands: { codex: { ...commands.codex, args: [...commands.codex.args, "experimental-only"] } } });
+  expect(await session.run("Remember NEGOTIATED-618")).toBe("ACK");
+  expect(await session.run("Recall")).toBe("NEGOTIATED-618");
 });

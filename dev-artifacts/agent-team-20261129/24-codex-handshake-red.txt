@@ -1,0 +1,52 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (23 tests | 1 failed) 1174ms
+   ✓ codex exposes public analysis and correlated tool results through its native connector 39ms
+   ✓ claude exposes public analysis and correlated tool results through its native connector 35ms
+   ✓ pi exposes public analysis and correlated tool results through its native connector 32ms
+   ✓ antigravity exposes public analysis and correlated tool results through its native connector 32ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 34ms
+   ✓ Claude accepts the next message in the same streaming conversation 33ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 34ms
+   ✓ Pi waits for a settled run and keeps its RPC conversation 37ms
+   ✓ an exited native process cannot publish partial output as a completed reply 35ms
+   ✓ closing an owned session cancels an active turn promptly 33ms
+   ✓ a delayed completion from another Codex turn does not finish the current reply 31ms
+   ✓ an invalid native event fails the turn without crashing the host process 33ms
+   ✓ Claude permission requests are visible failures instead of waiting indefinitely 37ms
+   ✓ Claude can recover from a rate-limit retry notification and complete the same turn 53ms
+   ✓ Claude terminal provider failures cannot be published as completed replies 33ms
+   ✓ native token telemetry does not consume the visible reply budget 35ms
+   ✓ visible replies remain bounded independently of protocol telemetry 31ms
+   ✓ protocol traffic retains its own bounded budget 40ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  347ms
+   ✓ a recreated connector resumes its dedicated native conversation 83ms
+   ✓ Codex additional input targets its active native turn 37ms
+   ✓ Antigravity uses its native workspace edit mode for an authorized implementation 34ms
+   × Codex negotiates the native server capabilities before starting a conversation 34ms
+     → Experimental capability negotiation required
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > Codex negotiates the native server capabilities before starting a conversation
+Error: Experimental capability negotiation required
+ ❯ Socket.<anonymous> src/modules/agents/process.ts:39:72
+     37|           const request = this.pending.get(String(record.id))!;
+     38|           clearTimeout(request.timer); this.pending.delete(String(reco…
+     39|           if (record.error || record.success === false) request.reject…
+       |                                                                        ^
+     40|           else request.resolve(record.result ?? record.data ?? record);
+     41|         }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 22 passed (23)
+   Start at  21:39:00
+   Duration  1.51s (transform 74ms, setup 0ms, collect 82ms, tests 1.17s, environment 0ms, prepare 69ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/native-session.test.ts '--maxWorkers=4'

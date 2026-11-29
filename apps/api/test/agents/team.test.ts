@@ -35,6 +35,20 @@ it("a task waiting for a human decision continues after the user replies", async
   expect(detail.messages.some((value: any) => value.text.includes("人工审批"))).toBe(true);
 });
 
+it("a reply arriving before the host publishes its question cannot leave the task waiting forever", async () => {
+  const ask = { ...command, args: [...command.args, "ask", "slow-ask"] };
+  const id = await createTeam({ codex: ask, claude: ask });
+  await platform!.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const detail = (await platform!.admin.get(`/api/admin/agent-discussions/${id}`).expect(200)).body;
+    if (detail.runs.length) break;
+    await new Promise(done => setTimeout(done, 5));
+  }
+  await platform!.admin.post(`/api/admin/agent-discussions/${id}/messages`).send({ text: "需要人工审批" }).expect(201);
+  const detail = await waitTeam(id);
+  expect(detail.discussion.status, detail.discussion.error).toBe("completed");
+});
+
 it("an invalid host action is corrected in the same native session without dispatching twice", async () => {
   const correct = { ...command, args: [...command.args, "correct"] };
   const id = await createTeam({ codex: correct, claude: correct });

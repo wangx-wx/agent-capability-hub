@@ -2,7 +2,7 @@ export class ActionError extends Error {}
 type Report = { action: "report"; status: "completed" | "blocked"; summary: string; questions: string[]; uncertainties: string[] };
 type Dispatch = { action: "dispatch"; plan: string; assignments: Array<{ agent: string; task: string; mode: "readonly" | "workspace_write" }> };
 type Finish = { action: "finish"; result: string; questions: string[]; uncertainties: string[] };
-export type TeamAction = Report | Dispatch | Finish | { action: "ask_user"; question: string };
+export type TeamAction = (Report | Dispatch | Finish | { action: "ask_user"; question: string }) & { handledInputs?: string[] };
 const text = (value: unknown): value is string => typeof value === "string" && !!value.trim() && Buffer.byteLength(value) <= 32768;
 const issues = (value: unknown): value is string[] => Array.isArray(value) && value.length <= 30 && value.every(text);
 
@@ -11,6 +11,7 @@ export function parseAction(output: string, role: string, members: string[], hos
   try { action = JSON.parse(output.trim().replace(/^```json\s*\n?/, "").replace(/\n?```$/, "")); }
   catch { throw new ActionError("请输出唯一有效 JSON 动作，不要附加其他文本"); }
   if (!action || typeof action !== "object" || Array.isArray(action)) throw new ActionError("JSON 动作必须是对象");
+  if (action.handledInputs !== undefined && !issues(action.handledInputs)) throw new ActionError("handledInputs 必须是已处理输入 ID 数组");
   if (role === "worker") {
     if (action.action !== "report" || !["completed", "blocked"].includes(action.status) || !text(action.summary) || !issues(action.questions) || !issues(action.uncertainties)) throw new ActionError("成员必须返回 report、status、summary、questions、uncertainties");
     return action;

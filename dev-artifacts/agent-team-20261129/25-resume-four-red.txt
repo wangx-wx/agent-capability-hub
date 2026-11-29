@@ -1,0 +1,65 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (26 tests | 3 failed) 1310ms
+   ✓ codex exposes public analysis and correlated tool results through its native connector 35ms
+   ✓ claude exposes public analysis and correlated tool results through its native connector 31ms
+   ✓ pi exposes public analysis and correlated tool results through its native connector 30ms
+   ✓ antigravity exposes public analysis and correlated tool results through its native connector 31ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 32ms
+   ✓ Claude accepts the next message in the same streaming conversation 30ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 32ms
+   ✓ Pi waits for a settled run and keeps its RPC conversation 34ms
+   ✓ an exited native process cannot publish partial output as a completed reply 32ms
+   ✓ closing an owned session cancels an active turn promptly 32ms
+   ✓ a delayed completion from another Codex turn does not finish the current reply 31ms
+   ✓ an invalid native event fails the turn without crashing the host process 32ms
+   ✓ Claude permission requests are visible failures instead of waiting indefinitely 30ms
+   ✓ Claude can recover from a rate-limit retry notification and complete the same turn 51ms
+   ✓ Claude terminal provider failures cannot be published as completed replies 31ms
+   ✓ native token telemetry does not consume the visible reply budget 36ms
+   ✓ visible replies remain bounded independently of protocol telemetry 33ms
+   ✓ protocol traffic retains its own bounded budget 39ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  337ms
+   ✓ a recreated codex connector resumes its dedicated native conversation 83ms
+   × a recreated claude connector resumes its dedicated native conversation 65ms
+     → expected '' to be 'RESUME-843' // Object.is equality
+   × a recreated pi connector resumes its dedicated native conversation 62ms
+     → expected '' to be 'RESUME-843' // Object.is equality
+   × a recreated antigravity connector resumes its dedicated native conversation 61ms
+     → expected '' to be 'RESUME-843' // Object.is equality
+   ✓ Codex additional input targets its active native turn 38ms
+   ✓ Antigravity uses its native workspace edit mode for an authorized implementation 30ms
+   ✓ Codex negotiates the native server capabilities before starting a conversation 30ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > a recreated claude connector resumes its dedicated native conversation
+ FAIL  test/agents/native-session.test.ts > a recreated pi connector resumes its dedicated native conversation
+ FAIL  test/agents/native-session.test.ts > a recreated antigravity connector resumes its dedicated native conversation
+AssertionError: expected '' to be 'RESUME-843' // Object.is equality
+
+- Expected
++ Received
+
+- RESUME-843
+
+ ❯ test/agents/native-session.test.ts:115:41
+    113|     const id = session.id; await session.close();
+    114|     session = await startAgent(kind, directory, { commands: { [kind]: …
+    115|     expect(await session.run("Recall")).toBe("RESUME-843");
+       |                                         ^
+    116|     expect(session.id).toBe(id);
+    117|     expect(session.resumed).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 23 passed (26)
+   Start at  21:42:25
+   Duration  1.53s (transform 41ms, setup 0ms, collect 47ms, tests 1.31s, environment 0ms, prepare 40ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/native-session.test.ts '--maxWorkers=4'

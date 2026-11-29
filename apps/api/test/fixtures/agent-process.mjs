@@ -3,6 +3,11 @@ import { existsSync, writeFileSync, readFileSync } from 'node:fs';
 let buffer = '', marker = '', supplemental = false, proposed = false, revisionSeen = false;
 let sessionId = randomUUID();
 let selectedMode = 'plan';
+const resumeIndex = process.argv.indexOf('--resume') >= 0 ? process.argv.indexOf('--resume') : process.argv.indexOf('--session-id');
+if (process.argv.includes('persist') && resumeIndex >= 0 && existsSync('.fixture-session.json')) {
+  const saved = JSON.parse(readFileSync('.fixture-session.json', 'utf8'));
+  if (process.argv[resumeIndex + 1] === saved.sessionId) { sessionId = saved.sessionId; marker = saved.marker; }
+}
 const replyFor = (text) => {
   if (text.startsWith('{"task":')) {
     const task = JSON.parse(text);
@@ -74,7 +79,10 @@ process.stdin.on('data', (chunk) => {
       emit({ type: 'assistant', session_id: sessionId, message: { content: [{ type: 'text', text: replyFor(text) }] } });
       emit({ type: 'result', session_id: sessionId, subtype: 'success', is_error: false });
     }
-    if (message.method === 'initialize' && !process.argv.includes('stall')) emit({ id: message.id, result: { protocolVersion: 1 } });
+    if (message.method === 'initialize' && !process.argv.includes('stall')) {
+      if (process.argv.includes('experimental-only') && message.params.capabilities?.experimentalApi !== true) emit({ id: message.id, error: { message: 'Experimental capability negotiation required' } });
+      else emit({ id: message.id, result: { protocolVersion: 1, agentCapabilities: { loadSession: process.argv.includes('persist') } } });
+    }
     if (message.method === 'thread/start') emit({ id: message.id, result: { thread: { id: sessionId } } });
     if (message.method === 'turn/steer') {
       if (message.params.expectedTurnId !== 'fixture-turn') { emit({ id: message.id, error: { message: 'Wrong active turn' } }); continue; }
@@ -89,6 +97,10 @@ process.stdin.on('data', (chunk) => {
       emit({ id: message.id, result: { thread: { id: sessionId } } });
     }
     if (message.method === 'session/new') emit({ id: message.id, result: { sessionId, modes: { availableModes: [{ id: 'default' }, { id: 'auto' }, { id: 'plan' }] } } });
+    if (message.method === 'session/load') {
+      const saved = JSON.parse(readFileSync('.fixture-session.json', 'utf8')); sessionId = saved.sessionId; marker = saved.marker;
+      emit({ id: message.id, result: { modes: { availableModes: [{ id: 'plan' }, { id: 'auto' }] } } });
+    }
     if (message.method === 'session/set_mode') { selectedMode = message.params.modeId; emit({ id: message.id, result: {} }); }
     if (message.method === 'session/prompt') {
       const text = message.params.prompt[0].text;

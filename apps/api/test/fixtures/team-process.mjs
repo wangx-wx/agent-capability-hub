@@ -30,7 +30,7 @@ function response(text) {
   }
   if (process.argv.includes('review')) return JSON.stringify({ action: 'report', status: 'completed', summary: `${input.kind} 已评审退款状态机`, questions: input.kind === 'claude' && !input.task.startsWith('确认') ? ['异步回调如何幂等？'] : [], uncertainties: [] });
   if (!input.task.includes('异步回调') || !input.plan.includes('退款状态机') || !input.goal.includes('退款')) throw new Error('Worker context is incomplete');
-  return JSON.stringify({ action: 'report', status: 'completed', summary: '异步回调需要幂等处理，状态机方案可行。' + (steered ? ' 已收到 STEER-API。' : ''), questions: [], uncertainties: [] });
+  return JSON.stringify({ action: 'report', status: 'completed', summary: '异步回调需要幂等处理，状态机方案可行。' + (steered ? ' 已收到 STEER-API。' : ''), questions: [], uncertainties: [], handledInputs: steered ? [/inputId:([0-9a-f-]+)/.exec(steered)?.[1]].filter(Boolean) : [] });
 }
 for await (const line of createInterface({ input: process.stdin })) {
   const message = JSON.parse(line);
@@ -45,7 +45,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     setTimeout(() => {
       emit({ method: 'item/agentMessage/delta', params: { threadId: id, turnId, delta: steered && input.role === 'worker' ? response(message.params.input[0].text) : result } });
       emit({ method: 'turn/completed', params: { turn: { id: turnId, status: 'completed' } } });
-    }, process.argv.includes('steer') && input.role === 'worker' ? 350 : process.argv.includes('slow-summary') && JSON.parse(result).action === 'finish' ? 150 : 0);
+    }, process.argv.includes('steer') && input.role === 'worker' ? 350 : (process.argv.includes('slow-summary') && JSON.parse(result).action === 'finish') || (process.argv.includes('slow-ask') && JSON.parse(result).action === 'ask_user') ? 150 : 0);
   }
   if (message.method === 'turn/steer') { steered = message.params.input[0].text; emit({ id: message.id, result: {} }); }
   if (message.type === 'user') {

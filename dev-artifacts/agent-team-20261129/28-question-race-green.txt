@@ -1,0 +1,12 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/team.test.ts (10 tests) 2476ms
+   ✓ a targeted addition waits for its worker's next turn and is answered before the host finishes  519ms
+   ✓ a supported native turn receives targeted guidance without creating another worker run  491ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  21:55:43
+   Duration  2.92s (transform 132ms, setup 0ms, collect 324ms, tests 2.48s, environment 0ms, prepare 30ms)
+

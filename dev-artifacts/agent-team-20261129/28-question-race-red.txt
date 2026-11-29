@@ -1,0 +1,40 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/team.test.ts (10 tests | 1 failed) 6894ms
+   ✓ a task waiting for a human decision continues after the user replies 194ms
+   × a reply arriving before the host publishes its question cannot leave the task waiting forever 4317ms
+     → Task did not settle
+   ✓ an invalid host action is corrected in the same native session without dispatching twice 157ms
+   ✓ a host delegates to one selected worker and continues with its actual report 137ms
+   ✓ a completed run preserves public analysis and tool inputs and outputs for later inspection 130ms
+   ✓ a host waits for all invited reviewers and obtains confirmation after revising a disputed plan  328ms
+   ✓ an authorized task reviews first then uses a separate write session and records its delivery 191ms
+   ✓ a targeted addition waits for its worker's next turn and is answered before the host finishes  543ms
+   ✓ a supported native turn receives targeted guidance without creating another worker run  518ms
+   ✓ a failed implementation preserves user changes and records its Git baseline and resulting files  378ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/team.test.ts > a reply arriving before the host publishes its question cannot leave the task waiting forever
+Error: Task did not settle
+ ❯ waitTeam test/agents/team.test.ts:24:9
+     22|     await new Promise(done => setTimeout(done, 10));
+     23|   }
+     24|   throw new Error("Task did not settle");
+       |         ^
+     25| }
+     26| 
+ ❯ test/agents/team.test.ts:48:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 passed (10)
+   Start at  21:49:42
+   Duration  7.65s (transform 206ms, setup 0ms, collect 566ms, tests 6.89s, environment 0ms, prepare 43ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/team.test.ts '--maxWorkers=4'
