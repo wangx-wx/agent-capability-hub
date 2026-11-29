@@ -1,0 +1,45 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/transcripts.test.ts (3 tests | 2 failed) 708ms
+   ✓ a visitor reads the host's native input, reasoning, intermediate messages and tool results across resumed turns 276ms
+   × a visitor reads Claude's native thinking, intermediate reply and paired tool result 218ms
+     → Cannot read properties of undefined (reading 'text')
+   × a visitor reads Pi's native conversation and tool records 214ms
+     → Cannot read properties of undefined (reading 'text')
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/transcripts.test.ts > a visitor reads Claude's native thinking, intermediate reply and paired tool result
+TypeError: Cannot read properties of undefined (reading 'text')
+ ❯ test/agents/transcripts.test.ts:47:78
+     45|   const { visitor, id } = await team();
+     46|   const response = await visitor.get(`/api/agent-discussions/${id}/age…
+     47|   expect(response.body.entries.find((entry: any) => entry.type === "th…
+       |                                                                              ^
+     48|   expect(response.body.entries.find((entry: any) => entry.type === "me…
+     49|   expect(response.body.entries.find((entry: any) => entry.type === "to…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  test/agents/transcripts.test.ts > a visitor reads Pi's native conversation and tool records
+TypeError: Cannot read properties of undefined (reading 'text')
+ ❯ test/agents/transcripts.test.ts:56:78
+     54|   const { visitor, id } = await team("pi");
+     55|   const response = await visitor.get(`/api/agent-discussions/${id}/age…
+     56|   expect(response.body.entries.find((entry: any) => entry.type === "th…
+       |                                                                              ^
+     57|   expect(response.body.entries.find((entry: any) => entry.type === "to…
+     58|   expect(response.body.entries.find((entry: any) => entry.type === "to…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  23:53:32
+   Duration  1.20s (transform 142ms, setup 0ms, collect 332ms, tests 708ms, environment 0ms, prepare 27ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/transcripts.test.ts

@@ -38,5 +38,17 @@ export function transcriptRecord(kind: AgentKind, sessionId: string, record: Rec
       if (part.type === "tool_result") add("tool_result", typeof part.content === "string" ? part.content : (part.content ?? []).map((item: any) => item.text ?? "").join("\n"), { callId: part.tool_use_id });
     }
   }
+  if (kind === "pi" && record.type === "message") {
+    const message = record.message ?? {};
+    const content = message.content;
+    if (message.role === "toolResult") add("tool_result", typeof content === "string" ? content : (content ?? []).map((part: any) => part.text ?? "").join("\n"), { callId: message.toolCallId, tool: message.toolName });
+    else if (typeof content === "string") add(message.role === "assistant" ? "message" : "input", content);
+    else for (const part of content ?? []) {
+      if (part.type === "text") add(message.role === "assistant" ? "message" : "input", part.text);
+      if (part.type === "thinking" && part.thinking) add("thinking", part.thinking);
+      if (part.type === "toolCall") add("tool_call", part.name, { tool: part.name, callId: part.id, input: part.arguments });
+    }
+    if (message.errorMessage) add("error", message.errorMessage);
+  }
   return { key, entries };
 }

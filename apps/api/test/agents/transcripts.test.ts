@@ -49,3 +49,11 @@ it("a visitor reads Claude's native thinking, intermediate reply and paired tool
   expect(response.body.entries.find((entry: any) => entry.type === "tool_call")).toMatchObject({ tool: "Read", input: { file_path: "README.md" } });
   expect(response.body.entries.find((entry: any) => entry.type === "tool_result").text).toBe("原生文件中的仓库说明");
 });
+
+it("a visitor reads Pi's native conversation and tool records", async () => {
+  const { visitor, id } = await team("pi");
+  const response = await visitor.get(`/api/agent-discussions/${id}/agents/pi/transcript`).expect(200);
+  expect(response.body.entries.find((entry: any) => entry.type === "thinking").text).toBe("快速核对状态转移");
+  expect(response.body.entries.find((entry: any) => entry.type === "tool_call")).toMatchObject({ tool: "read", input: { path: "README.md" } });
+  expect(response.body.entries.find((entry: any) => entry.type === "tool_result").text).toBe("Pi 原生读取结果");
+});
