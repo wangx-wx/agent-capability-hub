@@ -27,5 +27,16 @@ export function transcriptRecord(kind: AgentKind, sessionId: string, record: Rec
     if (["function_call", "custom_tool_call"].includes(item.type)) add("tool_call", item.name, { tool: item.name, callId: item.call_id, input: argumentsValue(item.arguments ?? item.input) });
     if (["function_call_output", "custom_tool_call_output"].includes(item.type)) add("tool_result", item.output, { callId: item.call_id });
   }
+  if (kind === "claude" && !record.isSidechain && ["user", "assistant"].includes(record.type)) {
+    const message = record.message ?? {};
+    const content = message.content;
+    if (typeof content === "string") add(message.role === "assistant" ? "message" : "input", content);
+    else for (const part of content ?? []) {
+      if (part.type === "text") add(message.role === "assistant" ? "message" : "input", part.text);
+      if (part.type === "thinking" && part.thinking) add("thinking", part.thinking);
+      if (part.type === "tool_use") add("tool_call", part.name, { tool: part.name, callId: part.id, input: part.input });
+      if (part.type === "tool_result") add("tool_result", typeof part.content === "string" ? part.content : (part.content ?? []).map((item: any) => item.text ?? "").join("\n"), { callId: part.tool_use_id });
+    }
+  }
   return { key, entries };
 }

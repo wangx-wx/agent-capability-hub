@@ -1,0 +1,31 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/transcripts.test.ts (2 tests | 1 failed) 465ms
+   ✓ a visitor reads the host's native input, reasoning, intermediate messages and tool results across resumed turns 248ms
+   × a visitor reads Claude's native thinking, intermediate reply and paired tool result 217ms
+     → Cannot read properties of undefined (reading 'text')
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/transcripts.test.ts > a visitor reads Claude's native thinking, intermediate reply and paired tool result
+TypeError: Cannot read properties of undefined (reading 'text')
+ ❯ test/agents/transcripts.test.ts:47:78
+     45|   const { visitor, id } = await team();
+     46|   const response = await visitor.get(`/api/agent-discussions/${id}/age…
+     47|   expect(response.body.entries.find((entry: any) => entry.type === "th…
+       |                                                                              ^
+     48|   expect(response.body.entries.find((entry: any) => entry.type === "me…
+     49|   expect(response.body.entries.find((entry: any) => entry.type === "to…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  23:53:06
+   Duration  1.04s (transform 152ms, setup 0ms, collect 377ms, tests 465ms, environment 0ms, prepare 40ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/transcripts.test.ts

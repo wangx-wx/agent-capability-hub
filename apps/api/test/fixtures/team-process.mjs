@@ -3,7 +3,7 @@ import { createInterface } from 'node:readline';
 import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { recordTranscript } from './native-transcript.mjs';
 const id = randomUUID();
-const emit = value => process.stdout.write(JSON.stringify(value) + '\n');
+const emit = value => process.stdout.write(JSON.stringify({ ...(['assistant', 'user', 'result'].includes(value.type) ? { session_id: id } : {}), ...value }) + '\n');
 let turn = 0;
 let steered = '';
 let transcriptSequence = 0;

@@ -40,3 +40,12 @@ it("a visitor reads the host's native input, reasoning, intermediate messages an
   expect(entries.find((entry: any) => entry.type === "tool_call")).toMatchObject({ tool: "exec_command", input: { cmd: "cat README.md" } });
   expect(entries.find((entry: any) => entry.type === "tool_result").text).toBe("退款状态机文档");
 });
+
+it("a visitor reads Claude's native thinking, intermediate reply and paired tool result", async () => {
+  const { visitor, id } = await team();
+  const response = await visitor.get(`/api/agent-discussions/${id}/agents/claude/transcript`).expect(200);
+  expect(response.body.entries.find((entry: any) => entry.type === "thinking").text).toBe("后端需要检查幂等约束");
+  expect(response.body.entries.find((entry: any) => entry.type === "message").text).toBe("我正在检查后端接口。");
+  expect(response.body.entries.find((entry: any) => entry.type === "tool_call")).toMatchObject({ tool: "Read", input: { file_path: "README.md" } });
+  expect(response.body.entries.find((entry: any) => entry.type === "tool_result").text).toBe("原生文件中的仓库说明");
+});
