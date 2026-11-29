@@ -32,6 +32,8 @@ for await (const line of createInterface({ input: process.stdin })) {
     emit({ method: 'turn/completed', params: { turn: { id: turnId, status: 'completed' } } });
   }
   if (message.type === 'user') {
+    emit({ type: 'assistant', message: { content: [{ type: 'thinking', thinking: '核对接口和文件' }, { type: 'tool_use', id: 'read-1', name: 'Read', input: { file_path: 'README.md' } }] } });
+    emit({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'read-1', content: '仓库说明' }] } });
     emit({ type: 'assistant', message: { content: [{ type: 'text', text: response(message.message.content) }] } });
     emit({ type: 'result', is_error: false });
   }

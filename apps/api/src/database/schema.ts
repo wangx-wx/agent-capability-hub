@@ -59,6 +59,7 @@ export interface DatabaseSchema {
   agent_messages: AgentMessageTable;
   agent_assignments: AgentAssignmentTable;
   agent_runs: AgentRunTable;
+  agent_run_events: { sequence: Generated<number>; discussionId: string; runId: string | null; type: string; data: string; createdAt: string };
   users: UserTable;
   roles: RoleTable;
   user_roles: UserRoleTable;
@@ -98,6 +99,7 @@ export interface AgentAssignmentTable {
 export interface AgentRunTable {
   id: string; sequence: Generated<number>; discussionId: string; assignmentId: string | null; kind: string; role: string; mode: string;
   status: string; prompt: string; output: string | null; action: string | null; sessionId: string | null; error: string | null;
+  partialText: Generated<string>;
   startedAt: string; completedAt: string | null;
 }
 export interface AgentMemberTable {

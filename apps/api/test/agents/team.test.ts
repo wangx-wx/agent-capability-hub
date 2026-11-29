@@ -68,6 +68,18 @@ it("a host delegates to one selected worker and continues with its actual report
   expect(JSON.parse(worker.body.run.prompt)).toMatchObject({ goal: "设计退款状态机", task: "检查异步回调和幂等约束", plan: "先检查退款状态机，再根据评审修订。" });
 });
 
+it("a completed run preserves public analysis and tool inputs and outputs for later inspection", async () => {
+  const id = await createTeam({ codex: command, claude: command });
+  await platform!.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+  const detail = await waitTeam(id);
+  const run = detail.runs.find((value: any) => value.kind === "claude");
+  const response = await platform!.admin.get(`/api/admin/agent-discussions/${id}/runs/${run.id}`).expect(200);
+  const events = response.body.events.map((value: any) => ({ type: value.type, ...value.data }));
+  expect(events.find((value: any) => value.type === "thinking").text).toBe("核对接口和文件");
+  expect(events.find((value: any) => value.type === "tool_call")).toMatchObject({ callId: "read-1", tool: "Read", input: { file_path: "README.md" } });
+  expect(events.find((value: any) => value.type === "tool_result")).toMatchObject({ callId: "read-1", output: "仓库说明" });
+});
+
 it("a host waits for all invited reviewers and obtains confirmation after revising a disputed plan", async () => {
   const review = { ...command, args: [...command.args, "review"] };
   platform = await startPlatform({ agents: { commands: { codex: review, claude: review, pi: review } } });

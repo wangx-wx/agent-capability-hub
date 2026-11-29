@@ -1,0 +1,34 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/team.test.ts (5 tests | 1 failed) 729ms
+   ✓ a task waiting for a human decision continues after the user replies 143ms
+   ✓ an invalid host action is corrected in the same native session without dispatching twice 93ms
+   ✓ a host delegates to one selected worker and continues with its actual report 114ms
+   × a completed run preserves public analysis and tool inputs and outputs for later inspection 91ms
+     → Cannot read properties of undefined (reading 'map')
+   ✓ a host waits for all invited reviewers and obtains confirmation after revising a disputed plan 288ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/team.test.ts > a completed run preserves public analysis and tool inputs and outputs for later inspection
+TypeError: Cannot read properties of undefined (reading 'map')
+ ❯ test/agents/team.test.ts:77:39
+     75|   const run = detail.runs.find((value: any) => value.kind === "claude"…
+     76|   const response = await platform!.admin.get(`/api/admin/agent-discuss…
+     77|   const events = response.body.events.map((value: any) => ({ type: val…
+       |                                       ^
+     78|   expect(events.find((value: any) => value.type === "thinking").text).…
+     79|   expect(events.find((value: any) => value.type === "tool_call")).toMa…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  19:48:44
+   Duration  1.26s (transform 135ms, setup 0ms, collect 415ms, tests 729ms, environment 0ms, prepare 27ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/team.test.ts '--maxWorkers=4'

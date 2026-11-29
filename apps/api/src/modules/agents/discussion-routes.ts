@@ -45,7 +45,8 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
   router.get("/agent-discussions/:id/runs/:runId", async (request, response) => {
     const run = await database.selectFrom("agent_runs").selectAll().where("discussionId", "=", request.params.id).where("id", "=", request.params.runId).executeTakeFirst();
     if (!run) { response.status(404).json({ error: "运行不存在" }); return; }
-    response.json({ run });
+    const events = await database.selectFrom("agent_run_events").selectAll().where("runId", "=", run.id).orderBy("sequence").execute();
+    response.json({ run, events: events.map(value => ({ ...value, data: JSON.parse(value.data) })) });
   });
   for (const action of ["start", "pause", "cancel"] as const) {
     router.post(`/agent-discussions/:id/${action}`, async (request, response) => {
