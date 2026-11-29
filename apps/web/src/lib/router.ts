@@ -6,8 +6,8 @@ export interface RouteState {
   keyOwnerId?: string;
 }
 
-const ADMIN_VIEWS = new Set<ViewId>(["users", "roles", "skill-sources"]);
-const ALL_VIEWS = new Set<ViewId>(["overview", "services", "audit", "users", "roles", "keys", "skills", "skill-sources"]);
+const ADMIN_VIEWS = new Set<ViewId>(["users", "roles", "skill-sources", "agent-discussions"]);
+const ALL_VIEWS = new Set<ViewId>(["overview", "services", "audit", "users", "roles", "keys", "skills", "skill-sources", "agent-discussions"]);
 
 export const VIEW_TITLES: Record<ViewId, string> = {
   overview: "概览",
@@ -18,6 +18,7 @@ export const VIEW_TITLES: Record<ViewId, string> = {
   keys: "API Keys",
   skills: "Skills 广场",
   "skill-sources": "Skills 来源",
+  "agent-discussions": "Agent 协作",
 };
 
 /** Parses window.location.hash into a normalized route; root defaults to the public Skills Plaza. */

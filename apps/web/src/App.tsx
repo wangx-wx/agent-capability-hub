@@ -17,6 +17,7 @@ import { RolesPage } from "./pages/RolesPage";
 import { KeysPage } from "./pages/KeysPage";
 import { SkillsPage } from "./pages/SkillsPage";
 import { SkillSourcesPage } from "./pages/SkillSourcesPage";
+import { AgentDiscussionsPage } from "./pages/AgentDiscussionsPage";
 import type { SecretReveal, SessionUser } from "./types";
 
 export default function App() {
@@ -112,6 +113,7 @@ export default function App() {
             )}
             {route.view === "services" && <ServicesPage isAdmin={user.isAdmin} />}
             {route.view === "skill-sources" && user.isAdmin && <SkillSourcesPage />}
+            {route.view === "agent-discussions" && user.isAdmin && <AgentDiscussionsPage />}
             {route.view === "audit" && <AuditPage />}
             {route.view === "users" && user.isAdmin && (
               <UsersPage

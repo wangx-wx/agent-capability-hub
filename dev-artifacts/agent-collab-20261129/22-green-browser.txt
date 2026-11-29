@@ -1,0 +1,49 @@
+[WebServer] (node:90608) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:90609) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:90615) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:90618) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:90619) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:90626) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 test/agent-discussion-console.spec.ts:3:1 › administrator launches four agents and reads their automatic discussion and final plan (1.8s)
+
+
+  1) test/agent-discussion-console.spec.ts:3:1 › administrator launches four agents and reads their automatic discussion and final plan 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('讨论已完成', { exact: true })
+    Expected: visible
+    Error: strict mode violation: getByText('讨论已完成', { exact: true }) resolved to 2 elements:
+        1) <span class="block mt-1 text-[12px] text-[var(--text-tertiary)]">讨论已完成</span> aka getByRole('button', { name: 'Refund architecture 讨论已完成' })
+        2) <span class="inline-flex items-center gap-1.5 min-h-[22px] px-2.5 py-0.5 rounded-full border text-[12px] font-medium leading-none whitespace-nowrap">讨论已完成</span> aka getByText('讨论已完成').nth(1)
+
+    Call log:
+      - Expect "toBeVisible" getByText('讨论已完成', { exact: true }) with timeout 5000ms
+      - waiting for getByText('讨论已完成', { exact: true })
+
+
+      21 |   await page.getByRole("button", { name: "发送补充", exact: true }).click();
+      22 |   await page.getByRole("button", { name: "开始讨论", exact: true }).click();
+    > 23 |   await expect(page.getByText("讨论已完成", { exact: true })).toBeVisible();
+         |                                                          ^
+      24 |   await expect(page.getByLabel("最终方案")).toContainText("用户补充 REQUIRE-901 已纳入");
+      25 |   await expect(page.getByRole("article", { name: /发言/ })).toHaveCount(14);
+      26 |   await page.reload();
+        at /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/web/test/agent-discussion-console.spec.ts:23:58
+
+    Error Context: ../../dev-artifacts/agent-collab-20261129/browser-green/agent-discussion-console-a-2f254-c-discussion-and-final-plan/error-context.md
+
+  1 failed
+    test/agent-discussion-console.spec.ts:3:1 › administrator launches four agents and reads their automatic discussion and final plan 
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/web:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: playwright test test/agent-discussion-console.spec.ts --output ../../dev-artifacts/agent-collab-20261129/browser-green

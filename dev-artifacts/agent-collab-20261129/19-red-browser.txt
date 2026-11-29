@@ -1,0 +1,43 @@
+[WebServer] (node:87617) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:87618) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:87624) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:87627) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:87628) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:87636) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 test/agent-discussion-console.spec.ts:3:1 › administrator launches four agents and reads their automatic discussion and final plan (30.0s)
+
+
+  1) test/agent-discussion-console.spec.ts:3:1 › administrator launches four agents and reads their automatic discussion and final plan 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Agent 协作', exact: true })
+
+
+       6 |   await page.getByLabel("密码", { exact: true }).fill("browser-test-password");
+       7 |   await page.getByRole("button", { name: "登录", exact: true }).click();
+    >  8 |   await page.getByRole("button", { name: "Agent 协作", exact: true }).click();
+         |                                                                     ^
+       9 |   await page.getByRole("button", { name: "登记工作区", exact: true }).click();
+      10 |   await page.getByLabel("工作区名称").fill("Local project");
+      11 |   const workspace = await page.request.get("http://127.0.0.1:3310/__fixture__/workspace");
+        at /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/web/test/agent-discussion-console.spec.ts:8:69
+
+    Error Context: ../../dev-artifacts/agent-collab-20261129/browser-red/agent-discussion-console-a-2f254-c-discussion-and-final-plan/error-context.md
+
+  1 failed
+    test/agent-discussion-console.spec.ts:3:1 › administrator launches four agents and reads their automatic discussion and final plan 
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/web:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: playwright test test/agent-discussion-console.spec.ts --output ../../dev-artifacts/agent-collab-20261129/browser-red
