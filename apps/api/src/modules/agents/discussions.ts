@@ -6,6 +6,7 @@ import { startAgent, type AgentKind, type AgentOptions, type AgentSession } from
 import { ActionError, parseAction, type TeamAction } from "./actions.js";
 import { AgentJournal } from "./journal.js";
 import { captureChanges } from "./changes.js";
+import { WorkspaceWrites } from "./workspace-writes.js";
 
 export interface DiscussionOptions extends AgentOptions { discussionTimeoutMs?: number; contextBytes?: number }
 type Job = { controller: AbortController; done: Promise<void>; sessions: Map<string, AgentSession>; wake: () => void };
@@ -15,6 +16,7 @@ export class Discussions extends EventEmitter {
   private jobs = new Map<string, Job>();
   private closed = false;
   private journal: AgentJournal;
+  private writes = new WorkspaceWrites();
   constructor(private database: Kysely<DatabaseSchema>, private options: DiscussionOptions = {}) {
     super(); this.journal = new AgentJournal(database); this.journal.on("event", value => this.emit("event", value));
   }
@@ -102,13 +104,14 @@ export class Discussions extends EventEmitter {
     }
     job.controller.signal.throwIfAborted();
   }
-  private async invoke(discussion: Selectable<AgentDiscussionTable>, job: Job, kind: string, role: string, assignment?: Selectable<AgentAssignmentTable>, correction?: string): Promise<TeamAction> {
+  private async invoke(discussion: Selectable<AgentDiscussionTable>, job: Job, kind: string, role: string, assignment?: Selectable<AgentAssignmentTable>, correction?: string, locked = false): Promise<TeamAction> {
     await this.ready(discussion.id, job);
     const detail = (await this.details(discussion.id))!;
     const member = detail.members.find(value => value.kind === kind)!;
     const mode = assignment?.mode === "workspace_write" ? "workspace_write" : "readonly";
     const sessionKey = `${kind}:${mode}`;
     const workspace = await this.database.selectFrom("agent_workspaces").selectAll().where("id", "=", discussion.workspaceId).executeTakeFirstOrThrow();
+    if (mode === "workspace_write" && !locked) return this.writes.run(workspace.path, job.controller.signal, () => this.invoke(discussion, job, kind, role, assignment, correction, true));
     let session = job.sessions.get(sessionKey);
     if (!session) {
       await this.database.updateTable("agent_members").set({ status: "starting", error: null }).where("id", "=", member.id).execute();
@@ -189,7 +192,7 @@ export class Discussions extends EventEmitter {
       await this.database.updateTable("agent_runs").set({ status: "failed", error: error instanceof Error ? error.message : "运行失败", completedAt: now() }).where("id", "=", runId).execute();
       await this.database.updateTable("agent_members").set({ status: "failed", error: error instanceof Error ? error.message : "运行失败" }).where("id", "=", member.id).execute();
       await this.journal.write(discussion.id, "run_completed", { status: "failed", memberId: member.id, error: error instanceof Error ? error.message : "运行失败" }, runId);
-      if (error instanceof ActionError && !correction && !job.controller.signal.aborted) return this.invoke(discussion, job, kind, role, assignment, error.message);
+      if (error instanceof ActionError && !correction && !job.controller.signal.aborted) return this.invoke(discussion, job, kind, role, assignment, error.message, locked);
       throw error;
     } finally { this.emit("change", discussion.id); }
   }

@@ -204,3 +204,20 @@ it("a failed implementation preserves user changes and records its Git baseline 
     expect(changes.after.untracked).toContain("delivery.md");
   } finally { await platform?.close(); platform = undefined; rmSync(directory, { recursive: true, force: true }); }
 });
+
+it("implementation runs from two tasks cannot overwrite each other's updates in a shared workspace", async () => {
+  const directory = mkdtempSync(resolve(tmpdir(), "ach-team-shared-"));
+  try {
+    writeFileSync(resolve(directory, "shared-count.txt"), "0");
+    const counter = { ...command, args: [...command.args, "implement", "counter"] };
+    platform = await startPlatform({ agents: { commands: { codex: counter, claude: counter } } });
+    const workspace = await platform.admin.post("/api/admin/agent-workspaces").send({ name: "Shared", path: directory }).expect(201);
+    const ids = [];
+    for (const title of ["Task A", "Task B"]) ids.push((await platform.admin.post("/api/admin/agent-discussions").send({ workspaceId: workspace.body.workspace.id,
+      mode: "workspace_write", title, goal: "设计并实施退款状态机", participants: [{ kind: "codex", role: "主持" }, { kind: "claude", role: "后端" }] }).expect(201)).body.discussion.id);
+    await Promise.all(ids.map(id => platform!.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202)));
+    const completed = await Promise.all(ids.map(id => waitTeam(id)));
+    expect(completed.every(value => value.discussion.status === "completed")).toBe(true);
+    expect(readFileSync(resolve(directory, "shared-count.txt"), "utf8")).toBe("2");
+  } finally { await platform?.close(); platform = undefined; rmSync(directory, { recursive: true, force: true }); }
+});

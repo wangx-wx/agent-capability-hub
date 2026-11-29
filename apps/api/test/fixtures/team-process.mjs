@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
-import { writeFileSync, existsSync } from 'node:fs';
+import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 const id = randomUUID();
 const emit = value => process.stdout.write(JSON.stringify(value) + '\n');
 let turn = 0;
@@ -49,13 +49,16 @@ for await (const line of createInterface({ input: process.stdin })) {
   }
   if (message.method === 'turn/steer') { steered = message.params.input[0].text; emit({ id: message.id, result: {} }); }
   if (message.type === 'user') {
+    const input = JSON.parse(message.message.content);
+    const count = process.argv.includes('counter') && input.mode === 'workspace_write' ? Number(readFileSync('shared-count.txt', 'utf8')) : undefined;
     emit({ type: 'assistant', message: { content: [{ type: 'thinking', thinking: '核对接口和文件' }, { type: 'tool_use', id: 'read-1', name: 'Read', input: { file_path: 'README.md' } }] } });
     emit({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'read-1', content: '仓库说明' }] } });
     setTimeout(() => {
+      if (count !== undefined) writeFileSync('shared-count.txt', String(count + 1));
       emit({ type: 'assistant', message: { content: [{ type: 'text', text: response(message.message.content) }] } });
       const failed = process.argv.includes('write-fail') && JSON.parse(message.message.content).mode === 'workspace_write';
       emit({ type: 'result', is_error: failed, result: failed ? 'SIMULATED_WRITE_FAILURE' : undefined });
-    }, process.argv.includes('target') ? 200 : 0);
+    }, count !== undefined ? 200 : process.argv.includes('target') ? 200 : 0);
   }
   if (message.type === 'get_state') emit({ id: message.id, success: true, data: { sessionId: id } });
   if (message.method === 'session/new') emit({ id: message.id, result: { sessionId: id, modes: { availableModes: [{ id: 'plan' }, { id: 'default' }] } } });

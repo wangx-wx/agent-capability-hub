@@ -1,0 +1,44 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/team.test.ts (11 tests | 1 failed) 2861ms
+   ✓ a task waiting for a human decision continues after the user replies 138ms
+   ✓ a reply arriving before the host publishes its question cannot leave the task waiting forever 264ms
+   ✓ an invalid host action is corrected in the same native session without dispatching twice 109ms
+   ✓ a host delegates to one selected worker and continues with its actual report 102ms
+   ✓ a completed run preserves public analysis and tool inputs and outputs for later inspection 103ms
+   ✓ a host waits for all invited reviewers and obtains confirmation after revising a disputed plan 292ms
+   ✓ an authorized task reviews first then uses a separate write session and records its delivery 164ms
+   ✓ a targeted addition waits for its worker's next turn and is answered before the host finishes  542ms
+   ✓ a supported native turn receives targeted guidance without creating another worker run  500ms
+   ✓ a failed implementation preserves user changes and records its Git baseline and resulting files 280ms
+   × implementation runs from two tasks cannot overwrite each other's updates in a shared workspace 368ms
+     → expected '1' to be '2' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/team.test.ts > implementation runs from two tasks cannot overwrite each other's updates in a shared workspace
+AssertionError: expected '1' to be '2' // Object.is equality
+
+Expected: "2"
+Received: "1"
+
+ ❯ test/agents/team.test.ts:221:74
+    219|     const completed = await Promise.all(ids.map(id => waitTeam(id)));
+    220|     expect(completed.every(value => value.discussion.status === "compl…
+    221|     expect(readFileSync(resolve(directory, "shared-count.txt"), "utf8"…
+       |                                                                          ^
+    222|   } finally { await platform?.close(); platform = undefined; rmSync(di…
+    223| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  22:01:40
+   Duration  3.36s (transform 136ms, setup 0ms, collect 389ms, tests 2.86s, environment 0ms, prepare 29ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/team.test.ts '--maxWorkers=4'
