@@ -1,0 +1,47 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (22 tests | 1 failed) 1077ms
+   ✓ codex exposes public analysis and correlated tool results through its native connector 31ms
+   ✓ claude exposes public analysis and correlated tool results through its native connector 29ms
+   ✓ pi exposes public analysis and correlated tool results through its native connector 28ms
+   ✓ antigravity exposes public analysis and correlated tool results through its native connector 28ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 28ms
+   ✓ Claude accepts the next message in the same streaming conversation 27ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 29ms
+   ✓ Pi waits for a settled run and keeps its RPC conversation 29ms
+   ✓ an exited native process cannot publish partial output as a completed reply 29ms
+   ✓ closing an owned session cancels an active turn promptly 32ms
+   ✓ a delayed completion from another Codex turn does not finish the current reply 76ms
+   ✓ an invalid native event fails the turn without crashing the host process 28ms
+   ✓ Claude permission requests are visible failures instead of waiting indefinitely 27ms
+   ✓ Claude can recover from a rate-limit retry notification and complete the same turn 49ms
+   ✓ Claude terminal provider failures cannot be published as completed replies 28ms
+   ✓ native token telemetry does not consume the visible reply budget 29ms
+   ✓ visible replies remain bounded independently of protocol telemetry 26ms
+   ✓ protocol traffic retains its own bounded budget 31ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  335ms
+   ✓ a recreated connector resumes its dedicated native conversation 97ms
+   ✓ Codex additional input targets its active native turn 32ms
+   × Antigravity uses its native workspace edit mode for an authorized implementation 28ms
+     → Agent 请求额外权限，讨论模式已拒绝，请调整任务后重试
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > Antigravity uses its native workspace edit mode for an authorized implementation
+Error: Agent 请求额外权限，讨论模式已拒绝，请调整任务后重试
+ ❯ JsonProcess.record src/modules/agents/session.ts:151:26
+
+ ❯ Socket.<anonymous> src/modules/agents/process.ts:42:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 21 passed (22)
+   Start at  21:27:00
+   Duration  1.28s (transform 38ms, setup 0ms, collect 43ms, tests 1.08s, environment 0ms, prepare 40ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/native-session.test.ts '--maxWorkers=4'

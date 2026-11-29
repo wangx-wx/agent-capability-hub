@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, writeFileSync, readFileSync } from 'node:fs';
 let buffer = '', marker = '', supplemental = false, proposed = false, revisionSeen = false;
 let sessionId = randomUUID();
+let selectedMode = 'plan';
 const replyFor = (text) => {
   if (text.startsWith('{"task":')) {
     const task = JSON.parse(text);
@@ -87,10 +88,16 @@ process.stdin.on('data', (chunk) => {
       sessionId = saved.sessionId; marker = saved.marker;
       emit({ id: message.id, result: { thread: { id: sessionId } } });
     }
-    if (message.method === 'session/new') emit({ id: message.id, result: { sessionId, modes: { availableModes: [{ id: 'plan' }] } } });
-    if (message.method === 'session/set_mode') emit({ id: message.id, result: {} });
+    if (message.method === 'session/new') emit({ id: message.id, result: { sessionId, modes: { availableModes: [{ id: 'default' }, { id: 'auto' }, { id: 'plan' }] } } });
+    if (message.method === 'session/set_mode') { selectedMode = message.params.modeId; emit({ id: message.id, result: {} }); }
     if (message.method === 'session/prompt') {
       const text = message.params.prompt[0].text;
+      if (text === 'WriteNative') {
+        if (selectedMode !== 'auto') { emit({ method: 'session/request_permission', id: 'write-permission', params: { options: [{ kind: 'allow_once', optionId: 'allow' }] } }); continue; }
+        writeFileSync('native-delivery.md', 'AGY-WRITE-942\n');
+        emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'WRITTEN' } } } });
+        emit({ id: message.id, result: { stopReason: 'end_turn' } }); continue;
+      }
       if (text === 'Active') {
         for (let index = 1; index <= 6; index++) setTimeout(() => {
           emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'step' } } } });

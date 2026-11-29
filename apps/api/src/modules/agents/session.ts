@@ -62,7 +62,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
       const result = await process.request("session/new", { cwd, mcpServers: [] });
       id = result.sessionId;
       const modes = result.modes?.availableModes ?? [];
-      const modeId = writing ? modes.find((mode: RecordMessage) => ["agent", "default", "auto", "edit"].includes(mode.id))?.id : "plan";
+      const modeId = writing ? ["auto", "accept-edits", "agent", "edit", "default"].find(value => modes.some((mode: RecordMessage) => mode.id === value)) : "plan";
       if (!modeId || !modes.some((mode: RecordMessage) => mode.id === modeId)) throw new Error("Antigravity 未提供所需执行模式");
       await process.request("session/set_mode", { sessionId: id, modeId });
     }
@@ -148,7 +148,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
                 }
                 if (event.method === "session/request_permission") {
                   process.send({ jsonrpc: "2.0", id: event.id, result: { outcome: { outcome: "cancelled" } } });
-                  finish(new Error("Agent 请求额外权限，讨论模式已拒绝，请调整任务后重试"));
+                  finish(new Error("Agent 请求超出当前执行模式的额外权限，请调整任务或原生配置后重试"));
                 }
                 if (event.id && event.method && event.method !== "session/request_permission") process.send({ jsonrpc: "2.0", id: event.id, error: { code: -32601, message: "Host capability unavailable" } });
               }

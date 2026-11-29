@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest";
 import { resolve } from "node:path";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { startAgent, type AgentSession } from "../../src/modules/agents/session.js";
 
@@ -129,4 +129,13 @@ it("Codex additional input targets its active native turn", async () => {
   }
   expect(delivered).toBe(true);
   expect(await run).toBe("STEER-513");
+});
+
+it("Antigravity uses its native workspace edit mode for an authorized implementation", async () => {
+  const directory = mkdtempSync(resolve(tmpdir(), "ach-agy-write-"));
+  try {
+    session = await startAgent("antigravity", directory, { commands: { antigravity: commands.codex }, mode: "workspace_write" });
+    expect(await session.run("WriteNative")).toBe("WRITTEN");
+    expect(readFileSync(resolve(directory, "native-delivery.md"), "utf8")).toBe("AGY-WRITE-942\n");
+  } finally { await session?.close(); session = undefined; rmSync(directory, { recursive: true, force: true }); }
 });
