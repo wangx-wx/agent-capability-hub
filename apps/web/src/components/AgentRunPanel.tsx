@@ -9,6 +9,7 @@ export function AgentRunPanel({ detail, close }: { detail: RunDetail | null; clo
     {detail && <section aria-label="运行详情" className="space-y-4 min-w-0 text-[13px]">
       <div className="flex flex-wrap justify-between gap-2"><span>{detail.run.role === "host" ? "主持人" : "执行成员"} · {detail.run.mode === "readonly" ? "只读" : "实施"}</span><Button size="sm" onClick={close}>关闭运行详情</Button></div>
       <details><summary className="cursor-pointer font-medium">实际发送的上下文</summary><pre className="mt-2 max-h-[320px] overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--bg-subtle)] p-3">{format(JSON.parse(detail.run.prompt))}</pre></details>
+      {detail.events.filter(event => event.data.nativePrompt).map(event => <details key={event.sequence}><summary className="cursor-pointer font-medium">当前回合收到的补充</summary><pre className="mt-2 whitespace-pre-wrap break-words">{String(event.data.nativePrompt)}</pre></details>)}
       {readable.map(event => <div key={event.sequence} className="rounded-md bg-[var(--bg-subtle)] p-3 whitespace-pre-wrap break-words"><strong>{event.type === "thinking" ? "公开分析说明" : "错误"}</strong><p className="mt-1">{String(event.data.text ?? event.data.error ?? "")}</p></div>)}
       <div className="space-y-2"><h3 className="font-medium">工具调用</h3>
         {!calls.length && <p className="text-[var(--text-tertiary)]">此运行尚无已记录的工具调用。</p>}
@@ -22,6 +23,8 @@ export function AgentRunPanel({ detail, close }: { detail: RunDetail | null; clo
             {result && <pre className="mt-2 max-h-[320px] overflow-auto whitespace-pre-wrap break-words">{String(result.data.output ?? "")}</pre>}
           </details>;
         })}
+        {detail.events.filter(event => event.type === "tool_result" && !calls.some(call => call.data.callId === event.data.callId)).map(result =>
+          <details key={result.sequence} className="rounded-md border border-[var(--border-subtle)] p-3"><summary className="cursor-pointer">工具结果 · {String(result.data.callId ?? "无调用标识")}（缺少调用记录）</summary><pre className="mt-2 max-h-[320px] overflow-auto whitespace-pre-wrap break-words">{String(result.data.output ?? "")}</pre></details>)}
       </div>
       {detail.run.changes && <details><summary className="cursor-pointer font-medium">实施前后变更证据</summary><pre className="mt-2 max-h-[320px] overflow-auto whitespace-pre-wrap break-words">{format(JSON.parse(detail.run.changes))}</pre></details>}
       {detail.run.error && <p role="alert" className="text-[var(--status-err)]">{detail.run.error}</p>}

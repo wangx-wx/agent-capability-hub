@@ -1,0 +1,25 @@
+OUT={"id":"1","method":"initialize","params":{"clientInfo":{"name":"agent_capability_hub","version":"0.1.0"},"capabilities":{"experimentalApi":true}}}
+{"requestId":"1","listeners":0}
+{"method":"remoteControl/status/changed","listeners":0}
+OUT={"method":"initialized","params":{}}
+OUT={"id":"2","method":"thread/start","params":{"cwd":"/Users/wangx/workspace/aaa/github/agent-capability-hub/dev-artifacts/agent-team-20261129/","approvalPolicy":"never","sandbox":"read-only"}}
+{"requestId":"2","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":0}
+session=01a22798-3e1b-7f30-b0df-d90a089be922
+OUT={"id":"3","method":"turn/start","params":{"threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","input":[{"type":"text","text":"仅回复 READY-CODEX，不调用工具、不请求用户输入。"}]}}
+{"method":"thread/started","listeners":1}
+{"method":"mcpServer/startupStatus/updated","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+{"method":"mcpServer/startupStatus/updated","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+{"requestId":"3","turnId":"01a22798-3e39-76d0-b07a-4e818ebb1542","listeners":1}
+{"method":"thread/status/changed","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+{"method":"turn/started","turnId":"01a22798-3e39-76d0-b07a-4e818ebb1542","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+{"method":"mcpServer/startupStatus/updated","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+{"method":"mcpServer/startupStatus/updated","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+{"method":"hook/started","turnId":"01a22798-3e39-76d0-b07a-4e818ebb1542","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+{"method":"hook/started","turnId":"01a22798-3e39-76d0-b07a-4e818ebb1542","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+{"method":"hook/completed","turnId":"01a22798-3e39-76d0-b07a-4e818ebb1542","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+{"method":"hook/completed","turnId":"01a22798-3e39-76d0-b07a-4e818ebb1542","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+{"method":"hook/started","turnId":"01a22798-3e39-76d0-b07a-4e818ebb1542","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+{"method":"hook/completed","turnId":"01a22798-3e39-76d0-b07a-4e818ebb1542","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+{"method":"item/started","turnId":"01a22798-3e39-76d0-b07a-4e818ebb1542","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+{"method":"item/completed","turnId":"01a22798-3e39-76d0-b07a-4e818ebb1542","threadId":"01a22798-3e1b-7f30-b0df-d90a089be922","listeners":1}
+Error: Agent 空闲超时

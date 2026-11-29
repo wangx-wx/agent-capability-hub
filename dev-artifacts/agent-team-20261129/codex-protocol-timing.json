@@ -1,0 +1,300 @@
+[
+  {
+    "elapsedMs": 56,
+    "id": "1",
+    "paramsKeys": []
+  },
+  {
+    "elapsedMs": 56,
+    "method": "remoteControl/status/changed",
+    "paramsKeys": [
+      "status",
+      "serverName",
+      "installationId",
+      "environmentId"
+    ]
+  },
+  {
+    "elapsedMs": 86,
+    "id": "2",
+    "paramsKeys": []
+  },
+  {
+    "elapsedMs": 87,
+    "method": "thread/started",
+    "paramsKeys": [
+      "thread"
+    ]
+  },
+  {
+    "elapsedMs": 87,
+    "method": "mcpServer/startupStatus/updated",
+    "paramsKeys": [
+      "threadId",
+      "name",
+      "environmentId",
+      "status",
+      "error",
+      "failureReason"
+    ]
+  },
+  {
+    "elapsedMs": 87,
+    "method": "mcpServer/startupStatus/updated",
+    "paramsKeys": [
+      "threadId",
+      "name",
+      "environmentId",
+      "status",
+      "error",
+      "failureReason"
+    ]
+  },
+  {
+    "elapsedMs": 93,
+    "id": "3",
+    "paramsKeys": []
+  },
+  {
+    "elapsedMs": 143,
+    "method": "thread/status/changed",
+    "paramsKeys": [
+      "threadId",
+      "status"
+    ]
+  },
+  {
+    "elapsedMs": 143,
+    "method": "turn/started",
+    "paramsKeys": [
+      "threadId",
+      "turn"
+    ]
+  },
+  {
+    "elapsedMs": 304,
+    "method": "mcpServer/startupStatus/updated",
+    "paramsKeys": [
+      "threadId",
+      "name",
+      "environmentId",
+      "status",
+      "error",
+      "failureReason"
+    ]
+  },
+  {
+    "elapsedMs": 305,
+    "method": "mcpServer/startupStatus/updated",
+    "paramsKeys": [
+      "threadId",
+      "name",
+      "environmentId",
+      "status",
+      "error",
+      "failureReason"
+    ]
+  },
+  {
+    "elapsedMs": 309,
+    "method": "hook/started",
+    "paramsKeys": [
+      "threadId",
+      "turnId",
+      "run"
+    ]
+  },
+  {
+    "elapsedMs": 309,
+    "method": "hook/started",
+    "paramsKeys": [
+      "threadId",
+      "turnId",
+      "run"
+    ]
+  },
+  {
+    "elapsedMs": 343,
+    "method": "hook/completed",
+    "paramsKeys": [
+      "threadId",
+      "turnId",
+      "run"
+    ]
+  },
+  {
+    "elapsedMs": 343,
+    "method": "hook/completed",
+    "paramsKeys": [
+      "threadId",
+      "turnId",
+      "run"
+    ]
+  },
+  {
+    "elapsedMs": 344,
+    "method": "hook/started",
+    "paramsKeys": [
+      "threadId",
+      "turnId",
+      "run"
+    ]
+  },
+  {
+    "elapsedMs": 376,
+    "method": "hook/completed",
+    "paramsKeys": [
+      "threadId",
+      "turnId",
+      "run"
+    ]
+  },
+  {
+    "elapsedMs": 376,
+    "method": "item/started",
+    "paramsKeys": [
+      "item",
+      "threadId",
+      "turnId",
+      "startedAtMs"
+    ],
+    "itemType": "userMessage"
+  },
+  {
+    "elapsedMs": 377,
+    "method": "item/completed",
+    "paramsKeys": [
+      "item",
+      "threadId",
+      "turnId",
+      "contentTokenCount",
+      "completedAtMs"
+    ],
+    "itemType": "userMessage"
+  },
+  {
+    "elapsedMs": 3471,
+    "method": "item/started",
+    "paramsKeys": [
+      "item",
+      "threadId",
+      "turnId",
+      "startedAtMs"
+    ],
+    "itemType": "agentMessage"
+  },
+  {
+    "elapsedMs": 3471,
+    "method": "item/agentMessage/delta",
+    "paramsKeys": [
+      "threadId",
+      "turnId",
+      "itemId",
+      "delta"
+    ],
+    "deltaBytes": 5
+  },
+  {
+    "elapsedMs": 3471,
+    "method": "item/agentMessage/delta",
+    "paramsKeys": [
+      "threadId",
+      "turnId",
+      "itemId",
+      "delta"
+    ],
+    "deltaBytes": 2
+  },
+  {
+    "elapsedMs": 3471,
+    "method": "item/agentMessage/delta",
+    "paramsKeys": [
+      "threadId",
+      "turnId",
+      "itemId",
+      "delta"
+    ],
+    "deltaBytes": 3
+  },
+  {
+    "elapsedMs": 3471,
+    "method": "item/agentMessage/delta",
+    "paramsKeys": [
+      "threadId",
+      "turnId",
+      "itemId",
+      "delta"
+    ],
+    "deltaBytes": 1
+  },
+  {
+    "elapsedMs": 3472,
+    "method": "item/completed",
+    "paramsKeys": [
+      "item",
+      "threadId",
+      "turnId",
+      "contentTokenCount",
+      "completedAtMs"
+    ],
+    "itemType": "agentMessage"
+  },
+  {
+    "elapsedMs": 3481,
+    "method": "thread/tokenUsage/updated",
+    "paramsKeys": [
+      "threadId",
+      "turnId",
+      "tokenUsage"
+    ]
+  },
+  {
+    "elapsedMs": 3482,
+    "method": "account/rateLimits/updated",
+    "paramsKeys": [
+      "rateLimits"
+    ]
+  },
+  {
+    "elapsedMs": 3483,
+    "method": "hook/started",
+    "paramsKeys": [
+      "threadId",
+      "turnId",
+      "run"
+    ]
+  },
+  {
+    "elapsedMs": 3514,
+    "method": "hook/completed",
+    "paramsKeys": [
+      "threadId",
+      "turnId",
+      "run"
+    ]
+  },
+  {
+    "elapsedMs": 3516,
+    "method": "thread/readState/changed",
+    "paramsKeys": [
+      "threadId",
+      "readState"
+    ]
+  },
+  {
+    "elapsedMs": 3516,
+    "method": "thread/status/changed",
+    "paramsKeys": [
+      "threadId",
+      "status"
+    ]
+  },
+  {
+    "elapsedMs": 3516,
+    "method": "turn/completed",
+    "paramsKeys": [
+      "threadId",
+      "turn"
+    ]
+  }
+]

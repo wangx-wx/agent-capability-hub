@@ -1,0 +1,47 @@
+[
+  {
+    "method": "session/request_permission",
+    "toolCall": {
+      "sessionUpdate": "tool_call",
+      "toolCallId": "call_7230051282617933702",
+      "name": "write_file",
+      "args": {
+        "Content": "TEAM-AGY",
+        "Overwrite": true,
+        "Path": "/var/folders/np/_8xqsbq55vgg8hsfyjy2vlcc0000gn/T/ach-agy-permission-zOvbUS/delivery.md"
+      },
+      "status": "pending",
+      "kind": "edit",
+      "title": "File delivery.md",
+      "locations": [
+        {
+          "path": "/private/var/folders/np/_8xqsbq55vgg8hsfyjy2vlcc0000gn/T/ach-agy-permission-zOvbUS/delivery.md"
+        }
+      ],
+      "rawInput": {
+        "Content": "TEAM-AGY",
+        "Overwrite": true,
+        "Path": "/var/folders/np/_8xqsbq55vgg8hsfyjy2vlcc0000gn/T/ach-agy-permission-zOvbUS/delivery.md"
+      },
+      "content": [
+        {
+          "type": "diff",
+          "path": "/var/folders/np/_8xqsbq55vgg8hsfyjy2vlcc0000gn/T/ach-agy-permission-zOvbUS/delivery.md",
+          "newText": "TEAM-AGY"
+        }
+      ]
+    },
+    "options": [
+      {
+        "optionId": "allow",
+        "name": "Allow",
+        "kind": "allow_once"
+      },
+      {
+        "optionId": "deny",
+        "name": "Deny",
+        "kind": "reject_once"
+      }
+    ]
+  }
+]

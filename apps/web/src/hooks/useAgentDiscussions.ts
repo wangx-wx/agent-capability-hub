@@ -44,7 +44,8 @@ export function useAgentDiscussions() {
       if (!active) return;
       const value = JSON.parse((event as MessageEvent).data) as RunEvent;
       setRunDetail(current => current?.run.id === value.runId && !current.events.some(item => item.sequence === value.sequence)
-        ? { ...current, events: [...current.events, value] } : current);
+        ? { ...current, run: value.type === "run_completed" ? { ...current.run, status: value.data.status as string, error: value.data.error as string ?? null }
+          : value.type === "changes" ? { ...current.run, changes: JSON.stringify(value.data) } : current.run, events: [...current.events, value] } : current);
       setDetail(current => {
         if (!current) return current;
         const data = value.data;
@@ -69,7 +70,12 @@ export function useAgentDiscussions() {
           runs: current.runs.map(run => run.id === value.runId ? { ...run, status: data.status as string, error: data.error as string ?? null, completedAt: value.createdAt } : run),
           members: current.members.map(member => member.id === data.memberId ? { ...member, status: data.status === "failed" ? "failed" : "ready", text: "" } : member) };
         if (value.type === "input_status") updated = { ...current, messages: current.messages.map(message => (data.ids as string[]).includes(message.id) ? { ...message, inputStatus: data.status as string } : message) };
-        if (value.type === "members_stopped") updated = { ...current, members: current.members.map(member => member.status === "failed" ? member : { ...member, status: "stopped", text: "" }) };
+        if (value.type === "member_status") updated = { ...current, members: current.members.map(member => member.id === data.id ? { ...member, status: data.status as string, error: data.error as string ?? null } : member) };
+        if (value.type === "members_stopped") updated = { ...current, members: current.members.map(member => ({ ...member, status: (data.members as Array<{ id: string; status: string }>).find(item => item.id === member.id)?.status ?? member.status, text: "" })) };
+        if (value.type === "run_completed") {
+          const run = current.runs.find(item => item.id === value.runId);
+          updated = { ...updated, assignments: current.assignments.map(assignment => assignment.id === run?.assignmentId ? { ...assignment, status: data.status as string } : assignment) };
+        }
         return updated;
       });
       if (value.type === "task_status") setTopics(list => list.map(topic => topic.id === selected ? { ...topic, ...value.data } : topic));

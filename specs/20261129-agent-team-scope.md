@@ -8,7 +8,7 @@
 
 目标由固定的全员提案、审阅、修订、汇总，调整为：用户交给 Agent 小组一个任务，由主持人组织思考、评审、分工实施和验收；页面能够查看每个 Agent 收到的上下文与实际执行链路。
 
-本文定义后续目标，调整[原协作规格](20261129-local-agent-collaboration.md)中固定轮次、只讨论、统一补充投递和仅展示回答的对应范围。原文、[实施记录](20261129-agent-collaboration-implementation.md)及[旧时序](20261129-agent-collaboration-sequence.md)保留，继续描述现有实现及历史，不代表本次新功能已经交付。
+本文定义后续目标，调整[原协作规格](20261129-local-agent-collaboration.md)中固定轮次、只讨论、统一补充投递和仅展示回答的对应范围。原文、[旧实施记录](20261129-agent-collaboration-implementation.md)及[旧时序](20261129-agent-collaboration-sequence.md)保留为历史。2026-11-29 最新交付状态见[小组实施记录](20261129-agent-team-implementation.md)。
 
 ## 用户已经明确的需求
 

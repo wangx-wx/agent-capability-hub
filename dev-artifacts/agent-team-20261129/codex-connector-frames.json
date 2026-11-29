@@ -1,0 +1,103 @@
+[
+  {
+    "requestId": "1",
+    "listeners": 0
+  },
+  {
+    "method": "remoteControl/status/changed",
+    "listeners": 0
+  },
+  {
+    "requestId": "2",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 0
+  },
+  {
+    "method": "thread/started",
+    "listeners": 1
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  },
+  {
+    "requestId": "3",
+    "turnId": "01a22798-3e39-76d0-b07a-4e818ebb1542",
+    "listeners": 1
+  },
+  {
+    "method": "thread/status/changed",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  },
+  {
+    "method": "turn/started",
+    "turnId": "01a22798-3e39-76d0-b07a-4e818ebb1542",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  },
+  {
+    "method": "hook/started",
+    "turnId": "01a22798-3e39-76d0-b07a-4e818ebb1542",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  },
+  {
+    "method": "hook/started",
+    "turnId": "01a22798-3e39-76d0-b07a-4e818ebb1542",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  },
+  {
+    "method": "hook/completed",
+    "turnId": "01a22798-3e39-76d0-b07a-4e818ebb1542",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  },
+  {
+    "method": "hook/completed",
+    "turnId": "01a22798-3e39-76d0-b07a-4e818ebb1542",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  },
+  {
+    "method": "hook/started",
+    "turnId": "01a22798-3e39-76d0-b07a-4e818ebb1542",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  },
+  {
+    "method": "hook/completed",
+    "turnId": "01a22798-3e39-76d0-b07a-4e818ebb1542",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  },
+  {
+    "method": "item/started",
+    "turnId": "01a22798-3e39-76d0-b07a-4e818ebb1542",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  },
+  {
+    "method": "item/completed",
+    "turnId": "01a22798-3e39-76d0-b07a-4e818ebb1542",
+    "threadId": "01a22798-3e1b-7f30-b0df-d90a089be922",
+    "listeners": 1
+  }
+]

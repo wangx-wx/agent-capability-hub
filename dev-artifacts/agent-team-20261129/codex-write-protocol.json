@@ -1,0 +1,304 @@
+[
+  {
+    "requestId": "1",
+    "listeners": 1
+  },
+  {
+    "method": "remoteControl/status/changed",
+    "listeners": 1
+  },
+  {
+    "requestId": "2",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "thread/started",
+    "listeners": 1
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "requestId": "3",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "listeners": 1
+  },
+  {
+    "method": "thread/status/changed",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "turn/started",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "hook/started",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "hook/started",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "hook/completed",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "hook/completed",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "hook/started",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "hook/completed",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "item/started",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "item/completed",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "item/started",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 1,
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 1,
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 2,
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 1,
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 2,
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 1,
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 1,
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 2,
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 2,
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 1,
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 2,
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 1,
+    "listeners": 1
+  },
+  {
+    "method": "item/completed",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "item/started",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "item/completed",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "turn/diff/updated",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "thread/tokenUsage/updated",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "account/rateLimits/updated",
+    "listeners": 1
+  },
+  {
+    "method": "item/started",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 2,
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 3,
+    "listeners": 1
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "deltaBytes": 2,
+    "listeners": 1
+  },
+  {
+    "method": "item/completed",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "thread/tokenUsage/updated",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "account/rateLimits/updated",
+    "listeners": 1
+  },
+  {
+    "method": "hook/started",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "hook/completed",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "turn/diff/updated",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "thread/readState/changed",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "thread/status/changed",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  },
+  {
+    "method": "turn/completed",
+    "turnId": "01a227bd-49e8-70e3-a481-e49278d63b98",
+    "threadId": "01a227bd-488a-7f41-aadd-cbf4e421b314",
+    "listeners": 1
+  }
+]

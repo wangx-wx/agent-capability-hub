@@ -1,0 +1,150 @@
+{
+  "detail": {
+    "discussion": {
+      "id": "2ee0c8a5-b4d2-46d8-ae80-3390c45e6531",
+      "workspaceId": "2c928a14-ae83-41ec-8f0c-15cbb16840d3",
+      "title": "真实四 Agent 主持协作",
+      "goal": "设计任务状态文案映射，标记 TEAM-729。给定八种状态：draft待开始、running进行中、paused已暂停、waiting_user等待你的决定、completed任务已完成、failed执行失败、interrupted执行中断、cancelled已取消。主持人先给出这张映射方案，首轮邀请 Claude、Antigravity、Pi 全部评审，收齐确认后 finish。只判断上述映射是否自洽，不引入新状态或额外功能。不调用工具，所有说明简短，summary最多80字。只讨论，不实施。",
+      "background": "状态枚举和中文含义已经确定。此次目标是确认映射和前端显示一致；错误详情由独立字段显示，暂停不等于取消。",
+      "status": "failed",
+      "stage": 0,
+      "result": null,
+      "error": "Agent 空闲超时",
+      "createdAt": "2026-11-29T13:39:05.382Z",
+      "updatedAt": "2026-11-29T13:42:05.678Z",
+      "hostKind": "codex",
+      "mode": "readonly"
+    },
+    "members": [
+      {
+        "id": "f2415d45-a524-40ab-bcb3-aa4f770cfdb8",
+        "discussionId": "2ee0c8a5-b4d2-46d8-ae80-3390c45e6531",
+        "kind": "codex",
+        "role": "提出初稿、主持评审、收敛",
+        "position": 0,
+        "sessionId": "01a22787-de84-78f2-9e7b-490934fd4a50",
+        "status": "failed",
+        "error": "Agent 空闲超时",
+        "lastSequence": 0,
+        "text": ""
+      },
+      {
+        "id": "8a08be10-eedf-4ff5-a69e-320a6ff4cc51",
+        "discussionId": "2ee0c8a5-b4d2-46d8-ae80-3390c45e6531",
+        "kind": "claude",
+        "role": "检查遗漏、提出具体疑问或确认",
+        "position": 1,
+        "sessionId": null,
+        "status": "stopped",
+        "error": null,
+        "lastSequence": 0,
+        "text": ""
+      },
+      {
+        "id": "65714ad4-7ad5-4f50-8af3-300a29e16a2f",
+        "discussionId": "2ee0c8a5-b4d2-46d8-ae80-3390c45e6531",
+        "kind": "antigravity",
+        "role": "检查遗漏、提出具体疑问或确认",
+        "position": 2,
+        "sessionId": null,
+        "status": "stopped",
+        "error": null,
+        "lastSequence": 0,
+        "text": ""
+      },
+      {
+        "id": "95976049-f4e2-4356-9308-fe91c761916c",
+        "discussionId": "2ee0c8a5-b4d2-46d8-ae80-3390c45e6531",
+        "kind": "pi",
+        "role": "检查遗漏、提出具体疑问或确认",
+        "position": 3,
+        "sessionId": null,
+        "status": "stopped",
+        "error": null,
+        "lastSequence": 0,
+        "text": ""
+      }
+    ],
+    "messages": [],
+    "assignments": [],
+    "runs": [
+      {
+        "id": "3e2b3a90-f284-4ff1-a7a0-6f2c2ec9d589",
+        "sequence": 1,
+        "assignmentId": null,
+        "kind": "codex",
+        "role": "host",
+        "mode": "readonly",
+        "status": "failed",
+        "sessionId": "01a22787-de84-78f2-9e7b-490934fd4a50",
+        "error": "Agent 空闲超时",
+        "startedAt": "2026-11-29T13:39:05.518Z",
+        "completedAt": "2026-11-29T13:42:05.677Z",
+        "partialText": ""
+      }
+    ]
+  },
+  "records": [
+    {
+      "run": {
+        "sequence": 1,
+        "id": "3e2b3a90-f284-4ff1-a7a0-6f2c2ec9d589",
+        "discussionId": "2ee0c8a5-b4d2-46d8-ae80-3390c45e6531",
+        "assignmentId": null,
+        "kind": "codex",
+        "role": "host",
+        "mode": "readonly",
+        "status": "failed",
+        "prompt": "{\"protocol\":\"agent-team/v1\",\"role\":\"host\",\"kind\":\"codex\",\"mode\":\"readonly\",\"authorization\":\"readonly\",\"instruction\":\"只输出一个顶层 JSON 对象，不要使用 payload 或嵌套动作。派工示例：{\\\"action\\\":\\\"dispatch\\\",\\\"plan\\\":\\\"你的初稿或修订方案\\\",\\\"assignments\\\":[{\\\"agent\\\":\\\"成员kind\\\",\\\"task\\\":\\\"具体任务\\\",\\\"mode\\\":\\\"readonly\\\"}]}。询问用户示例：{\\\"action\\\":\\\"ask_user\\\",\\\"question\\\":\\\"具体问题\\\"}。结项示例：{\\\"action\\\":\\\"finish\\\",\\\"result\\\":\\\"汇报结果\\\",\\\"questions\\\":[],\\\"uncertainties\\\":[]}。先邀请成员评审；收齐报告且解决疑问后才能结项。如果 authorization 是 workspace_write，方案评审通过后还需分配 mode=workspace_write 的实施工作并验收。仅在 authorization 已允许时可实施；不能扩大权限。\",\"goal\":\"设计任务状态文案映射，标记 TEAM-729。给定八种状态：draft待开始、running进行中、paused已暂停、waiting_user等待你的决定、completed任务已完成、failed执行失败、interrupted执行中断、cancelled已取消。主持人先给出这张映射方案，首轮邀请 Claude、Antigravity、Pi 全部评审，收齐确认后 finish。只判断上述映射是否自洽，不引入新状态或额外功能。不调用工具，所有说明简短，summary最多80字。只讨论，不实施。\",\"background\":\"状态枚举和中文含义已经确定。此次目标是确认映射和前端显示一致；错误详情由独立字段显示，暂停不等于取消。\",\"task\":\"分析任务，组织成员讨论并汇报\",\"plan\":\"\",\"members\":[{\"kind\":\"codex\",\"role\":\"提出初稿、主持评审、收敛\"},{\"kind\":\"claude\",\"role\":\"检查遗漏、提出具体疑问或确认\"},{\"kind\":\"antigravity\",\"role\":\"检查遗漏、提出具体疑问或确认\"},{\"kind\":\"pi\",\"role\":\"检查遗漏、提出具体疑问或确认\"}],\"reports\":[],\"inputs\":[]}",
+        "output": null,
+        "action": null,
+        "sessionId": "01a22787-de84-78f2-9e7b-490934fd4a50",
+        "error": "Agent 空闲超时",
+        "startedAt": "2026-11-29T13:39:05.518Z",
+        "completedAt": "2026-11-29T13:42:05.677Z",
+        "partialText": "",
+        "changes": null
+      },
+      "events": [
+        {
+          "sequence": 2,
+          "discussionId": "2ee0c8a5-b4d2-46d8-ae80-3390c45e6531",
+          "runId": "3e2b3a90-f284-4ff1-a7a0-6f2c2ec9d589",
+          "type": "run_started",
+          "data": {
+            "run": {
+              "sequence": 1,
+              "id": "3e2b3a90-f284-4ff1-a7a0-6f2c2ec9d589",
+              "discussionId": "2ee0c8a5-b4d2-46d8-ae80-3390c45e6531",
+              "assignmentId": null,
+              "kind": "codex",
+              "role": "host",
+              "mode": "readonly",
+              "status": "running",
+              "sessionId": "01a22787-de84-78f2-9e7b-490934fd4a50",
+              "error": null,
+              "startedAt": "2026-11-29T13:39:05.518Z",
+              "completedAt": null,
+              "partialText": "",
+              "changes": null
+            },
+            "memberId": "f2415d45-a524-40ab-bcb3-aa4f770cfdb8"
+          },
+          "createdAt": "2026-11-29T13:39:05.519Z"
+        },
+        {
+          "sequence": 3,
+          "discussionId": "2ee0c8a5-b4d2-46d8-ae80-3390c45e6531",
+          "runId": "3e2b3a90-f284-4ff1-a7a0-6f2c2ec9d589",
+          "type": "run_completed",
+          "data": {
+            "status": "failed",
+            "memberId": "f2415d45-a524-40ab-bcb3-aa4f770cfdb8",
+            "error": "Agent 空闲超时"
+          },
+          "createdAt": "2026-11-29T13:42:05.677Z"
+        }
+      ]
+    }
+  ]
+}

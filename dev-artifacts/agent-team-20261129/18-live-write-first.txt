@@ -1,0 +1,7 @@
+codex: Error: Agent 空闲超时
+claude: written
+pi: written
+antigravity: Error: Agent 请求额外权限，讨论模式已拒绝，请调整任务后重试
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: tsx ../../dev-artifacts/agent-team-20261129/live-write.mts

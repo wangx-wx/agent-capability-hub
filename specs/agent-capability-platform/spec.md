@@ -8,7 +8,7 @@
 
 2026-11-22 补充：本轮真实 MCP 与 REST 接入的逐项澄清记录见 [MCP 网关与 REST 转 MCP 接入规格](../20261122-mcp-rest-integration.md)。各项选择已完成，整体规格待用户确认；本文保留方向与历史阶段说明，实施时再按确认后的接入规格落实。
 
-2026-11-29 补充：用户要求归档本地 Agent 协作方案，详见[本地 Coding Agent 协作工作台规格](../20261129-local-agent-collaboration.md)。用户已确定平台配置工作区并启动 Codex、Claude Code、Antigravity CLI 和 Pi；规格推荐先完成自动讨论闭环，原生接口与推荐默认边界仍需验证或确认，尚未实施。
+2026-11-29 更新：本地 Agent 小组协作已实现，支持工作区、四种原生 CLI、主持人分工、讨论评审、授权实施及上下文和工具链路查看，详见[小组实施记录](../20261129-agent-team-implementation.md)。[原规格](../20261129-local-agent-collaboration.md)保留为历史。
 
 ## Problem Statement
 

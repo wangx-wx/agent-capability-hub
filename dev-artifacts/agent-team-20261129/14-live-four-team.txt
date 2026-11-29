@@ -1,0 +1,17 @@
+running:round-0:runs-0:messages-0
+running:round-0:runs-1:messages-0
+running:round-0:runs-2:messages-0
+running:round-1:runs-4:messages-1
+running:round-1:runs-5:messages-1
+running:round-1:runs-5:messages-2
+running:round-1:runs-5:messages-3
+running:round-1:runs-6:messages-4
+running:round-2:runs-9:messages-5
+running:round-2:runs-9:messages-6
+running:round-2:runs-9:messages-7
+running:round-2:runs-10:messages-8
+failed:round-2:runs-10:messages-8
+{"status":"failed","error":"Agent 空闲超时","result":null,"participants":["codex","codex","claude","pi","antigravity","codex","claude","antigravity","pi","codex"]}
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: tsx ../../dev-artifacts/agent-team-20261129/live-team.mts
