@@ -7,6 +7,7 @@ export interface AgentOptions {
   commands?: Partial<Record<AgentKind, AgentCommand>>;
   timeoutMs?: number;
   outputBytes?: number;
+  signal?: AbortSignal;
 }
 export interface AgentSession {
   readonly id: string;
@@ -23,6 +24,9 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
     : { executable: "claude", args: ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--session-id", id,
       "--tools", "Read,Grep,Glob", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--permission-mode", "plan"] };
   const process = new JsonProcess(options.commands?.[kind] ?? command, cwd, timeoutMs, options.outputBytes ?? 262144, kind === "antigravity");
+  const abort = () => { void process.close(); };
+  options.signal?.addEventListener("abort", abort, { once: true });
+  if (options.signal?.aborted) abort();
   try {
     if (kind === "codex") {
     await process.request("initialize", { clientInfo: { name: "agent_capability_hub", version: "0.1.0" } });
@@ -102,7 +106,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
           });
         } finally { busy = false; }
       },
-      close: () => process.close(),
+      close: () => { options.signal?.removeEventListener("abort", abort); return process.close(); },
     };
-  } catch (error) { await process.close(); throw error; }
+  } catch (error) { options.signal?.removeEventListener("abort", abort); await process.close(); throw error; }
 }

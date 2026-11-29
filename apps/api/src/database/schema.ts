@@ -54,6 +54,9 @@ interface SessionTable {
 
 export interface DatabaseSchema {
   agent_workspaces: { id: string; name: string; path: string; createdAt: string };
+  agent_discussions: AgentDiscussionTable;
+  agent_members: AgentMemberTable;
+  agent_messages: AgentMessageTable;
   users: UserTable;
   roles: RoleTable;
   user_roles: UserRoleTable;
@@ -80,6 +83,18 @@ export interface SkillSourceTable {
   error: Generated<string | null>;
   errorCode: Generated<string | null>;
   lastAttemptAt: Generated<string | null>;
+}
+
+export interface AgentDiscussionTable {
+  id: string; workspaceId: string; title: string; goal: string; background: string;
+  status: string; stage: Generated<number>; result: string | null; error: string | null; createdAt: string; updatedAt: string;
+}
+export interface AgentMemberTable {
+  id: string; discussionId: string; kind: string; role: string; position: number;
+  sessionId: string | null; status: string; error: string | null; lastSequence: Generated<number>;
+}
+export interface AgentMessageTable {
+  id: string; sequence: Generated<number>; discussionId: string; stage: number; sender: string; text: string; replyTo: string; createdAt: string;
 }
 
 export interface SkillEntryTable {

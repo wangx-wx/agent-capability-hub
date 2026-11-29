@@ -1,0 +1,10 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/discussions.test.ts (2 tests) 242ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  13:23:52
+   Duration  861ms (transform 172ms, setup 0ms, collect 438ms, tests 242ms, environment 0ms, prepare 35ms)
+

@@ -16,8 +16,9 @@ import { registerUserRoutes } from "./modules/users/routes.js";
 import { registerSkillRoutes } from "./modules/skills/routes.js";
 import type { SkillOptions } from "./modules/skills/github.js";
 import { registerAgentRoutes } from "./modules/agents/routes.js";
+import type { DiscussionOptions } from "./modules/agents/discussions.js";
 
-export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions & { skills?: SkillOptions } = {}) {
+export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions & { skills?: SkillOptions; agents?: DiscussionOptions } = {}) {
   const app = express();
   const limits = gatewayLimits(options.limits);
   app.use("/mcp", express.json({ limit: limits.requestBytes }));
@@ -27,7 +28,7 @@ export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions 
   registerAuthRoutes(app, database, resolveUser);
   registerRoleRoutes(app, database, resolveUser);
   registerUserRoutes(app, database, resolveUser);
-  registerAgentRoutes(app, database, resolveUser);
+  const closeAgents = registerAgentRoutes(app, database, resolveUser, options.agents);
 
   app.get("/api/health", async (_request, response) => {
     try {
@@ -46,7 +47,7 @@ export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions 
   const sources = new McpSources(limits);
   registerServiceRoutes(app, database, resolveUser, sources);
   const closeMcp = registerMcpRoutes(app, database, sources, options);
-  app.locals.closeMcp = async () => { await closeSkills(); await closeMcp(); await sources.close(); };
+  app.locals.closeMcp = async () => { await closeAgents(); await closeSkills(); await closeMcp(); await sources.close(); };
   app.locals.startMcp = async () => {
     for (const service of await database.selectFrom("services").where("enabled", "=", 1).selectAll().execute()) sources.watch(service);
   };

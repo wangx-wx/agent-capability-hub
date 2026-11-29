@@ -1,0 +1,36 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/discussions.test.ts (1 test | 1 failed) 78ms
+   × agents automatically read and respond to each other's proposals before publishing a final plan 77ms
+     → expected 201 "Created", got 404 "Not Found"
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/discussions.test.ts > agents automatically read and respond to each other's proposals before publishing a final plan
+Error: expected 201 "Created", got 404 "Not Found"
+ ❯ test/agents/discussions.test.ts:23:150
+     21|   const workspace = await platform.admin.post("/api/admin/agent-worksp…
+     22|   const created = await platform.admin.post("/api/admin/agent-discussi…
+     23|     title: "Refund design", goal: "设计退款架构", background: "需要防止重复退款", pa…
+       |                                                                                                                                                      ^
+     24|   const id = created.body.discussion.id;
+     25|   await platform.admin.post(`/api/admin/agent-discussions/${id}/start`…
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  13:19:48
+   Duration  688ms (transform 157ms, setup 0ms, collect 459ms, tests 78ms, environment 0ms, prepare 36ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/discussions.test.ts

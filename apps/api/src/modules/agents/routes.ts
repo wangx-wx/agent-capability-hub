@@ -5,8 +5,10 @@ import { Router, type Express } from "express";
 import type { Kysely } from "kysely";
 import type { DatabaseSchema } from "../../database/schema.js";
 import type { ResolveSessionUser } from "../auth/session.js";
+import { registerDiscussions } from "./discussion-routes.js";
+import type { DiscussionOptions } from "./discussions.js";
 
-export function registerAgentRoutes(app: Express, database: Kysely<DatabaseSchema>, resolveUser: ResolveSessionUser) {
+export function registerAgentRoutes(app: Express, database: Kysely<DatabaseSchema>, resolveUser: ResolveSessionUser, options: DiscussionOptions = {}) {
   const router = Router();
   router.use(async (request, response, next) => {
     const user = await resolveUser(request);
@@ -33,5 +35,7 @@ export function registerAgentRoutes(app: Express, database: Kysely<DatabaseSchem
     await database.insertInto("agent_workspaces").values(workspace).execute();
     response.status(201).json({ workspace });
   });
+  const discussions = registerDiscussions(router, database, options);
   app.use("/api/admin", router);
+  return () => discussions.close();
 }

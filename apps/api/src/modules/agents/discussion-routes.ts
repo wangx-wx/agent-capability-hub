@@ -1,0 +1,51 @@
+import { randomUUID } from "node:crypto";
+import type { Router } from "express";
+import type { Kysely } from "kysely";
+import type { DatabaseSchema } from "../../database/schema.js";
+import { AGENT_KINDS } from "./session.js";
+import { Discussions, type DiscussionOptions } from "./discussions.js";
+
+export function registerDiscussions(router: Router, database: Kysely<DatabaseSchema>, options: DiscussionOptions) {
+  const discussions = new Discussions(database, options);
+  router.get("/agent-discussions", async (_request, response) => {
+    response.json({ discussions: await database.selectFrom("agent_discussions").selectAll().orderBy("createdAt", "desc").execute() });
+  });
+  router.post("/agent-discussions", async (request, response) => {
+    const { workspaceId, title, goal, background = "", participants } = request.body ?? {};
+    if (typeof title !== "string" || !title.trim() || title.length > 200 || typeof goal !== "string" || !goal.trim()
+      || typeof background !== "string" || Buffer.byteLength(goal + background) > 32768 || !Array.isArray(participants) || participants.length < 2 || participants.length > 4
+      || participants.some((member: any) => !AGENT_KINDS.includes(member.kind) || typeof member.role !== "string" || member.role.length > 500)
+      || new Set(participants.map((member: any) => member.kind)).size !== participants.length) {
+      response.status(400).json({ error: "请填写话题、目标并选择 2–4 位不同 Agent" }); return;
+    }
+    if (typeof workspaceId !== "string" || !await database.selectFrom("agent_workspaces").select("id").where("id", "=", workspaceId).executeTakeFirst()) {
+      response.status(400).json({ error: "请选择已登记的工作区" }); return;
+    }
+    const now = new Date().toISOString();
+    const discussion = { id: randomUUID(), workspaceId, title: title.trim(), goal: goal.trim(), background, status: "draft", result: null, error: null, createdAt: now, updatedAt: now };
+    await database.transaction().execute(async (transaction) => {
+      await transaction.insertInto("agent_discussions").values(discussion).execute();
+      await transaction.insertInto("agent_members").values(participants.map((member: any, position: number) => ({ id: randomUUID(), discussionId: discussion.id,
+        kind: member.kind, role: member.role, position, sessionId: null, status: "pending", error: null }))).execute();
+    });
+    response.status(201).json(await discussions.details(discussion.id));
+  });
+  router.get("/agent-discussions/:id", async (request, response) => {
+    const detail = await discussions.details(request.params.id);
+    if (!detail) { response.status(404).json({ error: "话题不存在" }); return; }
+    response.json(detail);
+  });
+  for (const action of ["start", "pause", "cancel"] as const) {
+    router.post(`/agent-discussions/:id/${action}`, async (request, response) => {
+      try { await discussions[action](request.params.id); response.status(202).json(await discussions.details(request.params.id)); }
+      catch (error) { response.status(409).json({ error: error instanceof Error ? error.message : "操作失败" }); }
+    });
+  }
+  router.post("/agent-discussions/:id/messages", async (request, response) => {
+    const text = request.body?.text;
+    if (typeof text !== "string" || !text.trim() || Buffer.byteLength(text) > 16384) { response.status(400).json({ error: "请填写不超过 16 KiB 的补充要求" }); return; }
+    try { await discussions.addInput(request.params.id, text.trim()); response.status(201).json(await discussions.details(request.params.id)); }
+    catch (error) { response.status(409).json({ error: error instanceof Error ? error.message : "操作失败" }); }
+  });
+  return discussions;
+}
