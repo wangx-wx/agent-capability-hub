@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import type { Kysely, Selectable } from "kysely";
 import type { AgentAssignmentTable, AgentDiscussionTable, DatabaseSchema } from "../../database/schema.js";
 import { startAgent, type AgentKind, type AgentOptions, type AgentSession } from "./session.js";
+import { ActionError, parseAction, type TeamAction } from "./actions.js";
 
 export interface DiscussionOptions extends AgentOptions { discussionTimeoutMs?: number; contextBytes?: number }
 type Job = { controller: AbortController; done: Promise<void>; sessions: Map<string, AgentSession>; wake: () => void };
@@ -71,7 +72,7 @@ export class Discussions extends EventEmitter {
     }
     job.controller.signal.throwIfAborted();
   }
-  private async invoke(discussion: Selectable<AgentDiscussionTable>, job: Job, kind: string, role: string, assignment?: Selectable<AgentAssignmentTable>) {
+  private async invoke(discussion: Selectable<AgentDiscussionTable>, job: Job, kind: string, role: string, assignment?: Selectable<AgentAssignmentTable>, correction?: string): Promise<TeamAction> {
     await this.ready(discussion.id, job);
     const detail = (await this.details(discussion.id))!;
     const member = detail.members.find(value => value.kind === kind)!;
@@ -87,11 +88,11 @@ export class Discussions extends EventEmitter {
     const latestReports = new Map(reports.map(value => [value.kind, { agent: value.kind, ...JSON.parse(value.action!) }]));
     const plan = assignment?.plan ?? detail.assignments.at(-1)?.plan ?? "";
     const instruction = role === "host"
-      ? '输出唯一 JSON：dispatch 包含 plan 和 assignments[{agent,task,mode:"readonly"}]；finish 包含 result、questions:[]、uncertainties:[]。先邀请成员评审；收齐报告后再汇报。'
+      ? '输出唯一 JSON：dispatch 包含 plan 和 assignments[{agent,task,mode:"readonly"}]；ask_user 包含 question；finish 包含 result、questions:[]、uncertainties:[]。先邀请成员评审；收齐报告且解决疑问后再汇报。'
       : '输出唯一 JSON：{action:"report",status:"completed"或"blocked",summary:"结果与依据",questions:[],uncertainties:[]}。认真回应具体任务和相关意见。';
     const prompt = JSON.stringify({ protocol: "agent-team/v1", role, kind, instruction, goal: discussion.goal, background: discussion.background,
       task: assignment?.task ?? "分析任务，组织成员讨论并汇报", plan, members: detail.members.map(value => ({ kind: value.kind, role: value.role })),
-      reports: [...latestReports.values()], inputs: detail.messages.filter(value => value.sender === "user") });
+      reports: [...latestReports.values()], inputs: detail.messages.filter(value => value.sender === "user"), correction });
     if (Buffer.byteLength(prompt) > (this.options.contextBytes ?? 65536)) throw new Error("上下文超过预算，请缩小任务范围");
     const runId = randomUUID();
     await this.database.insertInto("agent_runs").values({ id: runId, discussionId: discussion.id, assignmentId: assignment?.id ?? null, kind, role,
@@ -101,15 +102,17 @@ export class Discussions extends EventEmitter {
     try {
       const output = await session.run(prompt, delta => { this.live.set(member.id, (this.live.get(member.id) ?? "") + delta); this.emit("change", discussion.id); });
       job.controller.signal.throwIfAborted();
-      const action = JSON.parse(output.replace(/^\s*```(?:json)?\s*\n?/, "").replace(/\n?```\s*$/, ""));
+      const action = parseAction(output, role, detail.members.map(value => value.kind), discussion.hostKind, discussion.mode, [...latestReports.values()]);
       await this.database.updateTable("agent_runs").set({ status: "completed", output, action: JSON.stringify(action), completedAt: now() }).where("id", "=", runId).execute();
       await this.database.insertInto("agent_messages").values({ id: randomUUID(), discussionId: discussion.id, stage: detail.discussion.stage, sender: kind,
-        text: action.plan ?? action.result ?? action.summary ?? output, replyTo: JSON.stringify(detail.messages.map(value => value.id)), createdAt: now() }).execute();
+        text: action.action === "dispatch" ? action.plan : action.action === "finish" ? action.result : action.action === "report" ? action.summary : action.question,
+        replyTo: JSON.stringify(detail.messages.map(value => value.id)), createdAt: now() }).execute();
       await this.database.updateTable("agent_members").set({ status: "ready" }).where("id", "=", member.id).execute();
       return action;
     } catch (error) {
       await this.database.updateTable("agent_runs").set({ status: "failed", error: error instanceof Error ? error.message : "运行失败", completedAt: now() }).where("id", "=", runId).execute();
       await this.database.updateTable("agent_members").set({ status: "failed", error: error instanceof Error ? error.message : "运行失败" }).where("id", "=", member.id).execute();
+      if (error instanceof ActionError && !correction && !job.controller.signal.aborted) return this.invoke(discussion, job, kind, role, assignment, error.message);
       throw error;
     } finally { this.live.delete(member.id); this.emit("change", discussion.id); }
   }
@@ -129,13 +132,13 @@ export class Discussions extends EventEmitter {
         const failure = results.find(result => result.status === "rejected");
         if (failure?.status === "rejected") throw failure.reason;
         const action = await this.invoke(discussion, job, discussion.hostKind, "host");
+        if (action.action === "ask_user") { await this.setStatus(id, "waiting_user"); continue; }
         if (action.action === "finish") {
           await this.database.updateTable("agent_discussions").set({ status: "completed", result: action.result, updatedAt: now() }).where("id", "=", id).execute();
           return;
         }
-        if (action.action !== "dispatch" || !Array.isArray(action.assignments) || !action.assignments.length) throw new Error("主持人未返回有效派工动作");
+        if (action.action !== "dispatch") throw new Error("主持人未返回有效派工动作");
         const detail = (await this.details(id))!;
-        if (action.assignments.some((value: any) => value.agent === discussion.hostKind || !detail.members.some(member => member.kind === value.agent) || value.mode !== "readonly")) throw new Error("派工成员或权限无效");
         const round = detail.discussion.stage + 1;
         await this.database.transaction().execute(async transaction => {
           await transaction.insertInto("agent_assignments").values(action.assignments.map((value: any) => ({ id: randomUUID(), discussionId: id, round,

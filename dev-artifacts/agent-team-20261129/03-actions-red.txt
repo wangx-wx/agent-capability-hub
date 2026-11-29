@@ -1,0 +1,36 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/team.test.ts (3 tests | 1 failed) 508ms
+   × an invalid host action is corrected in the same native session without dispatching twice 97ms
+     → Unexpected token '我', "我建议让 Claud"... is not valid JSON: expected 'failed' to be 'completed' // Object.is equality
+   ✓ a host delegates to one selected worker and continues with its actual report 129ms
+   ✓ a host waits for all invited reviewers and obtains confirmation after revising a disputed plan 282ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/team.test.ts > an invalid host action is corrected in the same native session without dispatching twice
+AssertionError: Unexpected token '我', "我建议让 Claud"... is not valid JSON: expected 'failed' to be 'completed' // Object.is equality
+
+Expected: "completed"
+Received: "failed"
+
+ ❯ test/agents/team.test.ts:29:61
+     27|   await platform!.admin.post(`/api/admin/agent-discussions/${id}/start…
+     28|   const detail = await waitTeam(id);
+     29|   expect(detail.discussion.status, detail.discussion.error).toBe("comp…
+       |                                                             ^
+     30|   expect(detail.assignments).toHaveLength(1);
+     31|   expect(detail.runs[0].status).toBe("failed");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  19:44:56
+   Duration  1.01s (transform 132ms, setup 0ms, collect 389ms, tests 508ms, environment 0ms, prepare 30ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/team.test.ts '--maxWorkers=4'

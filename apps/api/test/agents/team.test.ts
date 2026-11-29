@@ -6,6 +6,34 @@ let platform: Awaited<ReturnType<typeof startPlatform>> | undefined;
 afterEach(async () => { await platform?.close(); platform = undefined; });
 const command = { executable: process.execPath, args: [resolve("test/fixtures/team-process.mjs")] };
 
+async function createTeam(commands: any, participants = [{ kind: "codex", role: "主持" }, { kind: "claude", role: "后端" }]) {
+  platform = await startPlatform({ agents: { commands } });
+  const workspace = await platform.admin.post("/api/admin/agent-workspaces").send({ name: "Project", path: process.cwd() }).expect(201);
+  return (await platform.admin.post("/api/admin/agent-discussions").send({ workspaceId: workspace.body.workspace.id,
+    title: "退款设计", goal: "设计退款状态机", hostKind: "codex", participants }).expect(201)).body.discussion.id as string;
+}
+async function waitTeam(id: string, status = "completed") {
+  for (let attempt = 0; attempt < 300; attempt++) {
+    const detail = (await platform!.admin.get(`/api/admin/agent-discussions/${id}`).expect(200)).body;
+    if ([status, "failed"].includes(detail.discussion.status)) return detail;
+    await new Promise(done => setTimeout(done, 10));
+  }
+  throw new Error("Task did not settle");
+}
+
+it("an invalid host action is corrected in the same native session without dispatching twice", async () => {
+  const correct = { ...command, args: [...command.args, "correct"] };
+  const id = await createTeam({ codex: correct, claude: correct });
+  await platform!.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+  const detail = await waitTeam(id);
+  expect(detail.discussion.status, detail.discussion.error).toBe("completed");
+  expect(detail.assignments).toHaveLength(1);
+  expect(detail.runs[0].status).toBe("failed");
+  expect(detail.runs[0].sessionId).toBe(detail.runs[1].sessionId);
+  const correction = await platform!.admin.get(`/api/admin/agent-discussions/${id}/runs/${detail.runs[1].id}`).expect(200);
+  expect(JSON.parse(correction.body.run.prompt).correction).toContain("JSON");
+});
+
 it("a host delegates to one selected worker and continues with its actual report", async () => {
   platform = await startPlatform({ agents: { commands: { codex: command, claude: command, pi: { executable: "/unused-agent-must-not-start" } } } });
   const workspace = await platform.admin.post("/api/admin/agent-workspaces").send({ name: "Project", path: process.cwd() }).expect(201);
