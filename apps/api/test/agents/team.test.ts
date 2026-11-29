@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { resolve } from "node:path";
-import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { startPlatform } from "../fixtures/platform.js";
 
@@ -142,4 +143,50 @@ it("a targeted addition waits for its worker's next turn and is answered before 
   expect(workerRuns).toHaveLength(2);
   const response = await platform!.admin.get(`/api/admin/agent-discussions/${id}/runs/${workerRuns[1].id}`).expect(200);
   expect(JSON.parse(response.body.run.prompt).inputs[0].text).toContain("ONLY-CLAUDE");
+});
+
+it("a supported native turn receives targeted guidance without creating another worker run", async () => {
+  const steer = { ...command, args: [...command.args, "steer"] };
+  platform = await startPlatform({ agents: { commands: { claude: steer, codex: steer } } });
+  const workspace = await platform.admin.post("/api/admin/agent-workspaces").send({ name: "Project", path: process.cwd() }).expect(201);
+  const created = await platform.admin.post("/api/admin/agent-discussions").send({ workspaceId: workspace.body.workspace.id, hostKind: "claude",
+    title: "退款设计", goal: "设计退款状态机", participants: [{ kind: "claude", role: "主持" }, { kind: "codex", role: "评审" }] }).expect(201);
+  const id = created.body.discussion.id;
+  for (await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);;) {
+    const detail = (await platform.admin.get(`/api/admin/agent-discussions/${id}`).expect(200)).body;
+    if (detail.runs.some((run: any) => run.kind === "codex" && run.status === "running")) break;
+    await new Promise(done => setTimeout(done, 5));
+  }
+  await platform.admin.post(`/api/admin/agent-discussions/${id}/messages`).send({ text: "STEER-API 请说明异步回调", recipient: "codex" }).expect(201);
+  const detail = await waitTeam(id);
+  expect(detail.discussion.status, detail.discussion.error).toBe("completed");
+  expect(detail.runs.filter((run: any) => run.kind === "codex")).toHaveLength(1);
+  expect(detail.messages.find((value: any) => value.sender === "user").inputStatus).toBe("responded");
+  expect(detail.messages.find((value: any) => value.sender === "codex").text).toContain("STEER-API");
+});
+
+it("a failed implementation preserves user changes and records its Git baseline and resulting files", async () => {
+  const directory = mkdtempSync(resolve(tmpdir(), "ach-team-git-"));
+  try {
+    const git = (args: string[]) => execFileSync("git", args, { cwd: directory, stdio: "pipe" });
+    git(["init"]); git(["config", "user.name", "Fixture"]); git(["config", "user.email", "fixture@example.invalid"]);
+    writeFileSync(resolve(directory, "existing.md"), "ORIGINAL\n"); git(["add", "."]); git(["commit", "-m", "fixture baseline"]);
+    writeFileSync(resolve(directory, "existing.md"), "USER-EDIT\n");
+    const implement = { ...command, args: [...command.args, "implement", "write-fail"] };
+    platform = await startPlatform({ agents: { commands: { codex: implement, claude: implement } } });
+    const workspace = await platform.admin.post("/api/admin/agent-workspaces").send({ name: "Project", path: directory }).expect(201);
+    const created = await platform.admin.post("/api/admin/agent-discussions").send({ workspaceId: workspace.body.workspace.id, mode: "workspace_write",
+      title: "退款交付", goal: "设计并实施退款状态机", participants: [{ kind: "codex", role: "主持" }, { kind: "claude", role: "后端" }] }).expect(201);
+    const id = created.body.discussion.id;
+    await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+    const detail = await waitTeam(id, "failed");
+    expect(detail.discussion.status).toBe("failed");
+    expect(readFileSync(resolve(directory, "existing.md"), "utf8")).toBe("USER-EDIT\n");
+    expect(readFileSync(resolve(directory, "delivery.md"), "utf8")).toContain("异步回调");
+    const run = detail.runs.find((value: any) => value.mode === "workspace_write");
+    const response = await platform.admin.get(`/api/admin/agent-discussions/${id}/runs/${run.id}`).expect(200);
+    const changes = JSON.parse(response.body.run.changes);
+    expect(changes.before.patch).toContain("USER-EDIT");
+    expect(changes.after.untracked).toContain("delivery.md");
+  } finally { await platform?.close(); platform = undefined; rmSync(directory, { recursive: true, force: true }); }
 });

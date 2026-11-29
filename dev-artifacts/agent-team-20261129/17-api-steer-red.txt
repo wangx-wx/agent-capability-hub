@@ -1,0 +1,44 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/team.test.ts (8 tests | 1 failed) 2512ms
+   ✓ a task waiting for a human decision continues after the user replies 183ms
+   ✓ an invalid host action is corrected in the same native session without dispatching twice 136ms
+   ✓ a host delegates to one selected worker and continues with its actual report 133ms
+   ✓ a completed run preserves public analysis and tool inputs and outputs for later inspection 132ms
+   ✓ a host waits for all invited reviewers and obtains confirmation after revising a disputed plan  320ms
+   ✓ an authorized task reviews first then uses a separate write session and records its delivery 200ms
+   ✓ a targeted addition waits for its worker's next turn and is answered before the host finishes  540ms
+   × a supported native turn receives targeted guidance without creating another worker run 867ms
+     → expected [ { …(12) }, { …(12) } ] to have a length of 1 but got 2
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/team.test.ts > a supported native turn receives targeted guidance without creating another worker run
+AssertionError: expected [ { …(12) }, { …(12) } ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ test/agents/team.test.ts:162:66
+    160|   const detail = await waitTeam(id);
+    161|   expect(detail.discussion.status, detail.discussion.error).toBe("comp…
+    162|   expect(detail.runs.filter((run: any) => run.kind === "codex")).toHav…
+       |                                                                  ^
+    163|   expect(detail.messages.find((value: any) => value.sender === "user")…
+    164|   expect(detail.messages.find((value: any) => value.sender === "codex"…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  21:11:00
+   Duration  3.28s (transform 200ms, setup 0ms, collect 604ms, tests 2.51s, environment 0ms, prepare 38ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/team.test.ts '--maxWorkers=4'

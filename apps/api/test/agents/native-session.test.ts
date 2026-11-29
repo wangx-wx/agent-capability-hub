@@ -117,3 +117,16 @@ it("a recreated connector resumes its dedicated native conversation", async () =
     expect(session.resumed).toBe(true);
   } finally { await session?.close(); session = undefined; rmSync(directory, { recursive: true, force: true }); }
 });
+
+it("Codex additional input targets its active native turn", async () => {
+  session = await startAgent("codex", process.cwd(), { commands });
+  const run = session.run("Wait");
+  let delivered = false;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    delivered = await session.supplement("STEER-513");
+    if (delivered) break;
+    await new Promise(done => setTimeout(done, 5));
+  }
+  expect(delivered).toBe(true);
+  expect(await run).toBe("STEER-513");
+});

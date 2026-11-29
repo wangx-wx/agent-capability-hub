@@ -110,6 +110,7 @@ export interface AgentMemberTable {
 export interface AgentMessageTable {
   id: string; sequence: Generated<number>; discussionId: string; stage: number; sender: string; text: string; replyTo: string; createdAt: string;
   recipient: Generated<string | null>; inputStatus: Generated<string | null>;
+  deliveryRunId: Generated<string | null>;
 }
 
 export interface SkillEntryTable {

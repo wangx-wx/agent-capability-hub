@@ -1,0 +1,38 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/team.test.ts (9 tests | 1 failed) 2497ms
+   ✓ a task waiting for a human decision continues after the user replies 192ms
+   ✓ an invalid host action is corrected in the same native session without dispatching twice 141ms
+   ✓ a host delegates to one selected worker and continues with its actual report 140ms
+   ✓ a completed run preserves public analysis and tool inputs and outputs for later inspection 141ms
+   ✓ a host waits for all invited reviewers and obtains confirmation after revising a disputed plan  328ms
+   ✓ an authorized task reviews first then uses a separate write session and records its delivery 192ms
+   ✓ a targeted addition waits for its worker's next turn and is answered before the host finishes  561ms
+   ✓ a supported native turn receives targeted guidance without creating another worker run  496ms
+   × a failed implementation preserves user changes and records its Git baseline and resulting files 306ms
+     → Cannot read properties of null (reading 'before')
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/team.test.ts > a failed implementation preserves user changes and records its Git baseline and resulting files
+TypeError: Cannot read properties of null (reading 'before')
+ ❯ test/agents/team.test.ts:189:20
+    187|     const response = await platform.admin.get(`/api/admin/agent-discus…
+    188|     const changes = JSON.parse(response.body.run.changes);
+    189|     expect(changes.before.patch).toContain("USER-EDIT");
+       |                    ^
+    190|     expect(changes.after.untracked).toContain("delivery.md");
+    191|   } finally { await platform?.close(); platform = undefined; rmSync(di…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+   Start at  21:15:32
+   Duration  3.28s (transform 213ms, setup 0ms, collect 616ms, tests 2.50s, environment 0ms, prepare 41ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/team.test.ts '--maxWorkers=4'

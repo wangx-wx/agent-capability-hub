@@ -75,7 +75,14 @@ process.stdin.on('data', (chunk) => {
     }
     if (message.method === 'initialize' && !process.argv.includes('stall')) emit({ id: message.id, result: { protocolVersion: 1 } });
     if (message.method === 'thread/start') emit({ id: message.id, result: { thread: { id: sessionId } } });
+    if (message.method === 'turn/steer') {
+      if (message.params.expectedTurnId !== 'fixture-turn') { emit({ id: message.id, error: { message: 'Wrong active turn' } }); continue; }
+      emit({ id: message.id, result: {} });
+      emit({ method: 'item/agentMessage/delta', params: { turnId: 'fixture-turn', delta: message.params.input[0].text } });
+      emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
+    }
     if (message.method === 'thread/resume') {
+      if (!existsSync('.fixture-session.json')) { emit({ id: message.id, error: { message: 'Session not found' } }); continue; }
       const saved = JSON.parse(readFileSync('.fixture-session.json', 'utf8'));
       sessionId = saved.sessionId; marker = saved.marker;
       emit({ id: message.id, result: { thread: { id: sessionId } } });

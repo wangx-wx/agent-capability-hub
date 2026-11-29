@@ -20,14 +20,15 @@ export interface AgentOptions {
 export interface AgentSession {
   readonly id: string;
   readonly resumed: boolean;
+  supplement(text: string): Promise<boolean>;
   run(prompt: string, onText?: (text: string) => void, onEvent?: (event: AgentEvent) => void): Promise<string>;
   close(): Promise<void>;
 }
 
 export async function startAgent(kind: AgentKind, cwd: string, options: AgentOptions = {}): Promise<AgentSession> {
   const timeoutMs = options.timeoutMs ?? 90_000;
-  const runTimeoutMs = options.runTimeoutMs ?? options.timeoutMs ?? 900_000;
-  const idleTimeoutMs = options.idleTimeoutMs ?? options.timeoutMs ?? 90_000;
+  const runTimeoutMs = options.runTimeoutMs ?? options.timeoutMs ?? (options.mode === "workspace_write" ? 1_800_000 : 900_000);
+  const idleTimeoutMs = options.idleTimeoutMs ?? options.timeoutMs ?? (options.mode === "workspace_write" ? 300_000 : 180_000);
   let id = randomUUID() as string;
   let resumed = false;
   const writing = options.mode === "workspace_write";
@@ -39,7 +40,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
     : { executable: "claude", args: ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--session-id", id,
       "--tools", claudeTools, "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--permission-mode", writing ? "acceptEdits" : "plan", ...(writing ? ["--allowedTools", claudeTools] : [])] };
   const custom = options.commands?.[kind];
-  const configured = custom ? { ...custom, args: [...(custom.args ?? []), ...(writing ? ["--tools", claudeTools] : [])] } : command;
+  const configured = custom ? { ...custom, args: [...(custom.args ?? []), ...(writing && kind === "claude" ? ["--tools", claudeTools] : [])] } : command;
   const process = new JsonProcess(configured, cwd, timeoutMs, options.protocolBytes ?? 33554432, kind === "antigravity");
   const abort = () => { void process.close(); };
   options.signal?.addEventListener("abort", abort, { once: true });
@@ -67,9 +68,17 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
     }
     if (kind === "pi") { id = (await process.request("get_state", {}, false)).sessionId; resumed = id === options.resumeSessionId; }
     let busy = false;
+    let activeTurnId: string | undefined;
     return {
       id,
       resumed,
+      async supplement(text) {
+        if (kind !== "codex" || !busy || !activeTurnId) return false;
+        try {
+          await process.request("turn/steer", { threadId: id, expectedTurnId: activeTurnId, input: [{ type: "text", text }] }, true, 8000);
+          return true;
+        } catch { return false; }
+      },
       async run(prompt, onText, onEvent) {
         if (busy) throw new Error("该 Agent 会话正在执行回合");
         if (process.failure) throw process.failure;
@@ -113,6 +122,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
             const finish = (error?: Error) => {
               if (settled) return;
               settled = true;
+              activeTurnId = undefined;
               clearTimeout(timer); clearInterval(watchdog); process.off("record", record); process.off("failure", failed);
               if (error) reject(error); else resolve(text);
             };
@@ -167,7 +177,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
             }, Math.min(1000, Math.max(20, idleTimeoutMs / 4)));
             process.on("record", record); process.on("failure", failed);
             if (kind === "codex") void process.request("turn/start", { threadId: id, input: [{ type: "text", text: prompt }] })
-              .then((result) => { turnId = result.turn.id; deliverEvents(); consumeDeltas(); completeCodex(); }).catch(failed);
+              .then((result) => { turnId = result.turn.id; activeTurnId = turnId; deliverEvents(); consumeDeltas(); completeCodex(); }).catch(failed);
             else if (kind === "antigravity") void process.request("session/prompt", { sessionId: id, prompt: [{ type: "text", text: prompt }] }, true, runTimeoutMs + 1000)
               .then((result) => finish(result.stopReason === "end_turn" ? undefined : new Error(`Antigravity 回合结束：${result.stopReason}`)), failed);
             else if (kind === "pi") void process.request("prompt", { message: prompt }, false).then((result) => {

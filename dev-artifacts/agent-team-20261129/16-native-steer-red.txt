@@ -1,0 +1,74 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (21 tests | 1 failed) 1105ms
+   ✓ codex exposes public analysis and correlated tool results through its native connector 35ms
+   ✓ claude exposes public analysis and correlated tool results through its native connector 30ms
+   ✓ pi exposes public analysis and correlated tool results through its native connector 35ms
+   ✓ antigravity exposes public analysis and correlated tool results through its native connector 31ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 31ms
+   ✓ Claude accepts the next message in the same streaming conversation 29ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 32ms
+   ✓ Pi waits for a settled run and keeps its RPC conversation 78ms
+   ✓ an exited native process cannot publish partial output as a completed reply 32ms
+   ✓ closing an owned session cancels an active turn promptly 31ms
+   ✓ a delayed completion from another Codex turn does not finish the current reply 30ms
+   ✓ an invalid native event fails the turn without crashing the host process 30ms
+   ✓ Claude permission requests are visible failures instead of waiting indefinitely 30ms
+   ✓ Claude can recover from a rate-limit retry notification and complete the same turn 51ms
+   ✓ Claude terminal provider failures cannot be published as completed replies 29ms
+   ✓ native token telemetry does not consume the visible reply budget 34ms
+   ✓ visible replies remain bounded independently of protocol telemetry 30ms
+   ✓ protocol traffic retains its own bounded budget 36ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  335ms
+   ✓ a recreated connector resumes its dedicated native conversation 92ms
+   × Codex additional input targets its active native turn 44ms
+     → session.supplement is not a function
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > Codex additional input targets its active native turn
+TypeError: session.supplement is not a function
+ ❯ test/agents/native-session.test.ts:126:31
+    124|   let delivered = false;
+    125|   for (let attempt = 0; attempt < 30; attempt++) {
+    126|     delivered = await session.supplement("STEER-513");
+       |                               ^
+    127|     if (delivered) break;
+    128|     await new Promise(done => setTimeout(done, 5));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+Error: Agent 进程结束 (0)
+ ❯ ChildProcess.<anonymous> src/modules/agents/process.ts:23:48
+     21|     this.child = spawn(command.executable, command.args ?? [], { cwd, …
+     22|     this.child.on("error", (error) => this.fail(error));
+     23|     this.child.on("close", (code) => this.fail(new Error(`Agent 进程结束 (…
+       |                                                ^
+     24|     this.child.stderr.on("data", (chunk: Buffer) => { this.stderr = (t…
+     25|     this.child.stdout.on("data", (chunk: Buffer) => {
+ ❯ ChildProcess.emit node:events:520:35
+ ❯ maybeClose node:internal/child_process:1100:16
+ ❯ Socket.<anonymous> node:internal/child_process:457:11
+ ❯ Socket.emit node:events:508:28
+ ❯ Pipe.<anonymous> node:net:346:12
+
+This error originated in "test/agents/native-session.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 20 passed (21)
+     Errors  1 error
+   Start at  21:07:07
+   Duration  1.30s (transform 37ms, setup 0ms, collect 44ms, tests 1.11s, environment 0ms, prepare 39ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/native-session.test.ts '--maxWorkers=4'

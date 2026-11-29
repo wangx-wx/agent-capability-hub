@@ -1,0 +1,14 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/team.test.ts (9 tests) 2642ms
+   ✓ a host waits for all invited reviewers and obtains confirmation after revising a disputed plan  323ms
+   ✓ a targeted addition waits for its worker's next turn and is answered before the host finishes  586ms
+   ✓ a supported native turn receives targeted guidance without creating another worker run  522ms
+   ✓ a failed implementation preserves user changes and records its Git baseline and resulting files  385ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  21:15:36
+   Duration  3.35s (transform 213ms, setup 0ms, collect 507ms, tests 2.64s, environment 0ms, prepare 52ms)
+
