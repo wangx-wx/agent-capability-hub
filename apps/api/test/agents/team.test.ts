@@ -1,0 +1,30 @@
+import { afterEach, expect, it } from "vitest";
+import { resolve } from "node:path";
+import { startPlatform } from "../fixtures/platform.js";
+
+let platform: Awaited<ReturnType<typeof startPlatform>> | undefined;
+afterEach(async () => { await platform?.close(); platform = undefined; });
+const command = { executable: process.execPath, args: [resolve("test/fixtures/team-process.mjs")] };
+
+it("a host delegates to one selected worker and continues with its actual report", async () => {
+  platform = await startPlatform({ agents: { commands: { codex: command, claude: command, pi: { executable: "/unused-agent-must-not-start" } } } });
+  const workspace = await platform.admin.post("/api/admin/agent-workspaces").send({ name: "Project", path: process.cwd() }).expect(201);
+  const created = await platform.admin.post("/api/admin/agent-discussions").send({ workspaceId: workspace.body.workspace.id,
+    title: "退款设计", goal: "设计退款状态机", hostKind: "codex", participants: [{ kind: "codex", role: "主持" }, { kind: "claude", role: "后端" }, { kind: "pi", role: "快速判断" }] }).expect(201);
+  const id = created.body.discussion.id;
+  await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+  let detail: any;
+  for (let attempt = 0; attempt < 200; attempt++) {
+    detail = (await platform.admin.get(`/api/admin/agent-discussions/${id}`).expect(200)).body;
+    if (["completed", "failed"].includes(detail.discussion.status)) break;
+    await new Promise(done => setTimeout(done, 10));
+  }
+  expect(detail.discussion.status, detail.discussion.error).toBe("completed");
+  expect(detail.discussion.hostKind).toBe("codex");
+  expect(detail.discussion.result).toContain("Claude 的异步回调审查");
+  expect(detail.assignments).toHaveLength(1);
+  expect(detail.assignments[0]).toMatchObject({ agent: "claude", status: "completed", task: "检查异步回调和幂等约束" });
+  expect(detail.runs.map((run: any) => run.kind)).toEqual(["codex", "claude", "codex"]);
+  const worker = await platform.admin.get(`/api/admin/agent-discussions/${id}/runs/${detail.runs[1].id}`).expect(200);
+  expect(JSON.parse(worker.body.run.prompt)).toMatchObject({ goal: "设计退款状态机", task: "检查异步回调和幂等约束", plan: "先检查退款状态机，再根据评审修订。" });
+});

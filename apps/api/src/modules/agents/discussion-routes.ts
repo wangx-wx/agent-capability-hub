@@ -14,18 +14,22 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
     response.json({ discussions: await database.selectFrom("agent_discussions").selectAll().orderBy("createdAt", "desc").execute() });
   });
   router.post("/agent-discussions", async (request, response) => {
-    const { workspaceId, title, goal, background = "", participants } = request.body ?? {};
+    const { workspaceId, title, goal, background = "", participants, mode = "readonly" } = request.body ?? {};
     if (typeof title !== "string" || !title.trim() || title.length > 200 || typeof goal !== "string" || !goal.trim()
       || typeof background !== "string" || Buffer.byteLength(goal + background) > 32768 || !Array.isArray(participants) || participants.length < 2 || participants.length > 4
       || participants.some((member: any) => !member || !AGENT_KINDS.includes(member.kind) || typeof member.role !== "string" || member.role.length > 500)
       || new Set(participants.map((member: any) => member.kind)).size !== participants.length) {
       response.status(400).json({ error: "请填写话题、目标并选择 2–4 位不同 Agent" }); return;
     }
+    const hostKind = request.body.hostKind ?? participants[0].kind;
+    if (!participants.some((member: any) => member.kind === hostKind) || !["readonly", "workspace_write"].includes(mode)) {
+      response.status(400).json({ error: "主持人必须属于参与者，请选择讨论或实施模式" }); return;
+    }
     if (typeof workspaceId !== "string" || !await database.selectFrom("agent_workspaces").select("id").where("id", "=", workspaceId).executeTakeFirst()) {
       response.status(400).json({ error: "请选择已登记的工作区" }); return;
     }
     const now = new Date().toISOString();
-    const discussion = { id: randomUUID(), workspaceId, title: title.trim(), goal: goal.trim(), background, status: "draft", result: null, error: null, createdAt: now, updatedAt: now };
+    const discussion = { id: randomUUID(), workspaceId, hostKind, mode, title: title.trim(), goal: goal.trim(), background, status: "draft", result: null, error: null, createdAt: now, updatedAt: now };
     await database.transaction().execute(async (transaction) => {
       await transaction.insertInto("agent_discussions").values(discussion).execute();
       await transaction.insertInto("agent_members").values(participants.map((member: any, position: number) => ({ id: randomUUID(), discussionId: discussion.id,
@@ -37,6 +41,11 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
     const detail = await discussions.details(request.params.id);
     if (!detail) { response.status(404).json({ error: "话题不存在" }); return; }
     response.json(detail);
+  });
+  router.get("/agent-discussions/:id/runs/:runId", async (request, response) => {
+    const run = await database.selectFrom("agent_runs").selectAll().where("discussionId", "=", request.params.id).where("id", "=", request.params.runId).executeTakeFirst();
+    if (!run) { response.status(404).json({ error: "运行不存在" }); return; }
+    response.json({ run });
   });
   for (const action of ["start", "pause", "cancel"] as const) {
     router.post(`/agent-discussions/:id/${action}`, async (request, response) => {

@@ -16,6 +16,7 @@ import { skillRefreshErrorMigration } from "./migrations/011-skill-refresh-error
 import { skillMissingReasonMigration } from "./migrations/012-skill-missing-reasons.js";
 import { agentWorkspaceMigration } from "./migrations/013-agent-workspaces.js";
 import { agentDiscussionMigration } from "./migrations/014-agent-discussions.js";
+import { agentTeamMigration } from "./migrations/015-agent-team.js";
 
 const migrationProvider: MigrationProvider = {
   getMigrations: async () => ({
@@ -33,6 +34,7 @@ const migrationProvider: MigrationProvider = {
     "012_skill_missing_reasons": skillMissingReasonMigration,
     "013_agent_workspaces": agentWorkspaceMigration,
     "014_agent_discussions": agentDiscussionMigration,
+    "015_agent_team": agentTeamMigration,
   }),
 };
 
@@ -53,6 +55,8 @@ export async function initializeDatabase(
   if (migration.error) throw migration.error;
   await database.updateTable("agent_discussions").set({ status: "interrupted", error: "应用重启，未完成回合已中断，请重试" }).where("status", "in", ["running", "paused"]).execute();
   await database.updateTable("agent_members").set({ status: "stopped" }).where("status", "in", ["starting", "running", "ready"]).execute();
+  await database.updateTable("agent_runs").set({ status: "interrupted", error: "应用重启，运行已中断" }).where("status", "=", "running").execute();
+  await database.updateTable("agent_assignments").set({ status: "interrupted" }).where("status", "=", "running").execute();
   await database.updateTable("audit").set({ status: "unknown" }).where("status", "=", "running").execute();
 
   const admin = await database.selectFrom("users").select("id").where("isAdmin", "=", 1).executeTakeFirst();
