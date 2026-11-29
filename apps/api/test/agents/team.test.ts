@@ -21,6 +21,17 @@ async function waitTeam(id: string, status = "completed") {
   throw new Error("Task did not settle");
 }
 
+it("a task waiting for a human decision continues after the user replies", async () => {
+  const ask = { ...command, args: [...command.args, "ask"] };
+  const id = await createTeam({ codex: ask, claude: ask });
+  await platform!.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+  expect((await waitTeam(id, "waiting_user")).discussion.status).toBe("waiting_user");
+  await platform!.admin.post(`/api/admin/agent-discussions/${id}/messages`).send({ text: "需要人工审批" }).expect(201);
+  const detail = await waitTeam(id);
+  expect(detail.discussion.status, detail.discussion.error).toBe("completed");
+  expect(detail.messages.some((value: any) => value.text.includes("人工审批"))).toBe(true);
+});
+
 it("an invalid host action is corrected in the same native session without dispatching twice", async () => {
   const correct = { ...command, args: [...command.args, "correct"] };
   const id = await createTeam({ codex: correct, claude: correct });

@@ -59,8 +59,9 @@ export class Discussions extends EventEmitter {
       const discussion = await transaction.selectFrom("agent_discussions").selectAll().where("id", "=", id).executeTakeFirst();
       if (!discussion || ["completed", "cancelled"].includes(discussion.status)) throw new Error("话题已结束");
       await transaction.insertInto("agent_messages").values({ id: randomUUID(), discussionId: id, stage: discussion.stage, sender: "user", text, replyTo: "[]", createdAt: now() }).execute();
+      if (discussion.status === "waiting_user") await transaction.updateTable("agent_discussions").set({ status: "running" }).where("id", "=", id).execute();
     });
-    this.emit("change", id);
+    this.jobs.get(id)?.wake(); this.emit("change", id);
   }
   private async setStatus(id: string, status: string, error?: string | null) {
     await this.database.updateTable("agent_discussions").set({ status, updatedAt: now(), ...(error !== undefined ? { error } : {}) }).where("id", "=", id).execute();
@@ -107,7 +108,7 @@ export class Discussions extends EventEmitter {
       await this.database.insertInto("agent_messages").values({ id: randomUUID(), discussionId: discussion.id, stage: detail.discussion.stage, sender: kind,
         text: action.action === "dispatch" ? action.plan : action.action === "finish" ? action.result : action.action === "report" ? action.summary : action.question,
         replyTo: JSON.stringify(detail.messages.map(value => value.id)), createdAt: now() }).execute();
-      await this.database.updateTable("agent_members").set({ status: "ready" }).where("id", "=", member.id).execute();
+      await this.database.updateTable("agent_members").set({ status: "ready", error: null, lastSequence: detail.messages.at(-1)?.sequence ?? 0 }).where("id", "=", member.id).execute();
       return action;
     } catch (error) {
       await this.database.updateTable("agent_runs").set({ status: "failed", error: error instanceof Error ? error.message : "运行失败", completedAt: now() }).where("id", "=", runId).execute();

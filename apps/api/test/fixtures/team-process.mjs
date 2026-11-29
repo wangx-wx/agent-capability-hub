@@ -6,6 +6,7 @@ let turn = 0;
 function response(text) {
   const input = JSON.parse(text);
   if (input.role === 'host') {
+    if (process.argv.includes('ask') && !input.inputs.length) return JSON.stringify({ action: 'ask_user', question: '请确认退款是否需要人工审批？' });
     if (process.argv.includes('correct') && !input.reports.length && !input.correction) return '我建议让 Claude 评审，但是尚未输出调度动作。';
     if (process.argv.includes('review')) {
       if (!input.reports.length) return JSON.stringify({ action: 'dispatch', plan: '退款状态机初稿', assignments: input.members.filter(member => member.kind !== input.kind).map(member => ({ agent: member.kind, task: '评审退款状态机', mode: 'readonly' })) });
