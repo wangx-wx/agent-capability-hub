@@ -1,15 +1,14 @@
 import { randomUUID } from "node:crypto";
-import type { Router } from "express";
+import type { Router, Request } from "express";
 import type { Kysely } from "kysely";
 import type { DatabaseSchema } from "../../database/schema.js";
 import { AGENT_KINDS } from "./session.js";
 import { Discussions, type DiscussionOptions } from "./discussions.js";
 import { registerDiscussionEvents } from "./events.js";
-import type { ResolveSessionUser } from "../auth/session.js";
 
-export function registerDiscussions(router: Router, database: Kysely<DatabaseSchema>, options: DiscussionOptions, resolveUser: ResolveSessionUser) {
+export function registerDiscussions(router: Router, database: Kysely<DatabaseSchema>, options: DiscussionOptions, canAccess: (request: Request) => Promise<boolean>) {
   const discussions = new Discussions(database, options);
-  registerDiscussionEvents(router, discussions, resolveUser);
+  registerDiscussionEvents(router, discussions, canAccess);
   router.get("/agent-discussions", async (_request, response) => {
     response.json({ discussions: await database.selectFrom("agent_discussions").selectAll().orderBy("createdAt", "desc").execute() });
   });

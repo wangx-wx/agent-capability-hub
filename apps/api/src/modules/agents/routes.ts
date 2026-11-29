@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { realpath, stat } from "node:fs/promises";
 import { isAbsolute } from "node:path";
-import { Router, type Express } from "express";
+import { Router, type Express, type Request } from "express";
 import type { Kysely } from "kysely";
 import type { DatabaseSchema } from "../../database/schema.js";
 import type { ResolveSessionUser } from "../auth/session.js";
@@ -11,7 +11,20 @@ import { agentCatalog } from "./catalog.js";
 
 export function registerAgentRoutes(app: Express, database: Kysely<DatabaseSchema>, resolveUser: ResolveSessionUser, options: DiscussionOptions = {}) {
   const router = Router();
+  const localAddress = (value: string) => value === "::1" || /^(::ffff:)?127\./.test(value);
+  const canAccess = async (request: Request) => {
+    if (request.originalUrl.startsWith("/api/admin/")) return Boolean((await resolveUser(request))?.isAdmin);
+    if (!localAddress(request.socket.remoteAddress ?? "")) return false;
+    if (request.get("X-Forwarded-For")?.split(",").some(value => !localAddress(value.trim()))) return false;
+    const origin = request.get("Origin");
+    if (!origin) return true;
+    try { return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(origin).hostname); } catch { return false; }
+  };
   router.use(["/agent-workspaces", "/coding-agents", "/agent-discussions"], async (request, response, next) => {
+    if (!request.originalUrl.startsWith("/api/admin/")) {
+      if (!await canAccess(request)) { response.status(403).json({ error: "Agent 协作仅支持本机访问" }); return; }
+      next(); return;
+    }
     const user = await resolveUser(request);
     if (!user) { response.status(401).json({ error: "请先登录" }); return; }
     if (!user.isAdmin) { response.status(403).json({ error: "需要管理员权限" }); return; }
@@ -37,7 +50,8 @@ export function registerAgentRoutes(app: Express, database: Kysely<DatabaseSchem
     await database.insertInto("agent_workspaces").values(workspace).execute();
     response.status(201).json({ workspace });
   });
-  const discussions = registerDiscussions(router, database, options, resolveUser);
+  const discussions = registerDiscussions(router, database, options, canAccess);
+  app.use("/api", router);
   app.use("/api/admin", router);
   return () => discussions.close();
 }

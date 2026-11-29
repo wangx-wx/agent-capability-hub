@@ -1,8 +1,7 @@
-import type { Router } from "express";
-import type { ResolveSessionUser } from "../auth/session.js";
+import type { Router, Request } from "express";
 import type { Discussions } from "./discussions.js";
 
-export function registerDiscussionEvents(router: Router, discussions: Discussions, resolveUser: ResolveSessionUser) {
+export function registerDiscussionEvents(router: Router, discussions: Discussions, canAccess: (request: Request) => Promise<boolean>) {
   router.get("/agent-discussions/:id/events", async (request, response) => {
     const id = request.params.id;
     if (!await discussions.details(id)) { response.status(404).json({ error: "话题不存在" }); return; }
@@ -24,8 +23,7 @@ export function registerDiscussionEvents(router: Router, discussions: Discussion
       timer = undefined; if (closed || busy) return;
       busy = true; dirty = false;
       try {
-        const user = await resolveUser(request);
-        if (!user?.isAdmin) { response.end(); return; }
+        if (!await canAccess(request)) { response.end(); return; }
         const events = await discussions.eventsAfter(id, cursor);
         for (const event of events) { await send("run-event", event, event.sequence); cursor = event.sequence; }
         if (events.length === 100) dirty = true;
@@ -37,7 +35,7 @@ export function registerDiscussionEvents(router: Router, discussions: Discussion
     discussions.on("event", changed); discussions.on("shutdown", shutdown);
     const heartbeat = setInterval(() => {
       if (busy || closed) return;
-      void resolveUser(request).then(user => { if (!user?.isAdmin) response.end(); else if (!closed) response.write(": heartbeat\n\n"); }).catch(() => response.end());
+      void canAccess(request).then(allowed => { if (!allowed) response.end(); else if (!closed) response.write(": heartbeat\n\n"); }).catch(() => response.end());
     }, 15_000);
     response.once("close", () => {
       closed = true; clearInterval(heartbeat); clearTimeout(timer);
