@@ -1,0 +1,10 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/public-workbench.test.ts (2 tests) 368ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  23:41:54
+   Duration  966ms (transform 147ms, setup 0ms, collect 363ms, tests 368ms, environment 0ms, prepare 47ms)
+

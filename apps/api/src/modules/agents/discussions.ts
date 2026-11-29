@@ -7,8 +7,9 @@ import { ActionError, parseAction, type TeamAction } from "./actions.js";
 import { AgentJournal } from "./journal.js";
 import { captureChanges } from "./changes.js";
 import { WorkspaceWrites } from "./workspace-writes.js";
+import type { AgentCommand } from "./process.js";
 
-export interface DiscussionOptions extends AgentOptions { discussionTimeoutMs?: number; contextBytes?: number }
+export interface DiscussionOptions extends AgentOptions { discussionTimeoutMs?: number; contextBytes?: number; folderPicker?: AgentCommand }
 type Job = { controller: AbortController; done: Promise<void>; sessions: Map<string, AgentSession>; wake: () => void };
 const now = () => new Date().toISOString();
 

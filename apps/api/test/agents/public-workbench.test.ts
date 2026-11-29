@@ -2,6 +2,7 @@ import { afterEach, expect, it } from "vitest";
 import request from "supertest";
 import { resolve } from "node:path";
 import { startPlatform } from "../fixtures/platform.js";
+import { realpathSync } from "node:fs";
 
 let platform: Awaited<ReturnType<typeof startPlatform>> | undefined;
 afterEach(async () => { await platform?.close(); platform = undefined; });
@@ -24,4 +25,16 @@ it("a local visitor can create a project task and run its team without logging i
   expect(result.discussion.status, result.discussion.error).toBe("completed");
   expect(result.discussion.result).toContain("异步回调审查");
   expect((await visitor.get("/api/agent-workspaces").expect(200)).body.workspaces[0].id).toBe(project.body.workspace.id);
+});
+
+it("a local visitor chooses a project folder through the system picker and can cancel without creating a project", async () => {
+  const picker = { executable: process.execPath, args: [resolve("test/fixtures/folder-picker.mjs")] };
+  platform = await startPlatform({ agents: { folderPicker: picker } });
+  const visitor = request(platform.app);
+  const selected = await visitor.post("/api/agent-workspaces/select-folder").expect(200);
+  expect(selected.body.path).toBe(realpathSync(process.cwd()));
+  expect((await visitor.get("/api/agent-workspaces").expect(200)).body.workspaces).toEqual([]);
+  await platform.close();
+  platform = await startPlatform({ agents: { folderPicker: { ...picker, args: [...picker.args, "cancel"] } } });
+  expect((await request(platform.app).post("/api/agent-workspaces/select-folder").expect(200)).body.path).toBe(null);
 });

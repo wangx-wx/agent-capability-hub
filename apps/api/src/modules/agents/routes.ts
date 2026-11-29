@@ -8,6 +8,8 @@ import type { ResolveSessionUser } from "../auth/session.js";
 import { registerDiscussions } from "./discussion-routes.js";
 import type { DiscussionOptions } from "./discussions.js";
 import { agentCatalog } from "./catalog.js";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 
 export function registerAgentRoutes(app: Express, database: Kysely<DatabaseSchema>, resolveUser: ResolveSessionUser, options: DiscussionOptions = {}) {
   const router = Router();
@@ -34,6 +36,22 @@ export function registerAgentRoutes(app: Express, database: Kysely<DatabaseSchem
     response.json({ workspaces: await database.selectFrom("agent_workspaces").selectAll().orderBy("createdAt").execute() });
   });
   router.get("/coding-agents", async (_request, response) => { response.json({ agents: await agentCatalog(options) }); });
+  let picking = false;
+  router.post("/agent-workspaces/select-folder", async (_request, response) => {
+    if (picking) { response.status(409).json({ error: "请先完成当前目录选择" }); return; }
+    if (!options.folderPicker && process.platform !== "darwin") { response.status(501).json({ error: "当前系统请手动填写项目目录" }); return; }
+    picking = true;
+    try {
+      const command = options.folderPicker ?? { executable: "osascript", args: ["-e", 'POSIX path of (choose folder with prompt "选择 Agent 协作项目目录")'] };
+      const result = await promisify(execFile)(command.executable, command.args ?? [], { timeout: 120_000, maxBuffer: 65536 });
+      const path = await realpath(result.stdout.trim());
+      if (!(await stat(path)).isDirectory()) throw new Error("所选路径不是目录");
+      response.json({ path });
+    } catch (error) {
+      if (String((error as { stderr?: string }).stderr).includes("-128")) response.json({ path: null });
+      else response.status(400).json({ error: "目录选择未完成，请重试或手动填写路径" });
+    } finally { picking = false; }
+  });
   router.post("/agent-workspaces", async (request, response) => {
     const name = typeof request.body?.name === "string" ? request.body.name.trim() : "";
     const input = request.body?.path;
