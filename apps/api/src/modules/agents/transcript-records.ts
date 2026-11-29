@@ -50,5 +50,13 @@ export function transcriptRecord(kind: AgentKind, sessionId: string, record: Rec
     }
     if (message.errorMessage) add("error", message.errorMessage);
   }
+  if (kind === "antigravity") {
+    if (record.type === "USER_INPUT" && record.content) add("input", record.content);
+    if (record.thinking) add("thinking", record.thinking);
+    if (record.type === "PLANNER_RESPONSE" && record.content) add("message", record.content);
+    if (record.type === "GENERIC" && record.content) add("activity", record.content);
+    if (record.status === "ERROR" || record.error) add("error", record.error ?? record.content);
+    if (record.truncated_fields?.length) for (const entry of entries) entry.truncated = true;
+  }
   return { key, entries };
 }

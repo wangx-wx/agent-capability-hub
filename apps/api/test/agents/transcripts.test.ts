@@ -57,3 +57,11 @@ it("a visitor reads Pi's native conversation and tool records", async () => {
   expect(response.body.entries.find((entry: any) => entry.type === "tool_call")).toMatchObject({ tool: "read", input: { path: "README.md" } });
   expect(response.body.entries.find((entry: any) => entry.type === "tool_result").text).toBe("Pi 原生读取结果");
 });
+
+it("a visitor reads Antigravity's native thinking and execution steps", async () => {
+  const { visitor, id } = await team("antigravity");
+  const response = await visitor.get(`/api/agent-discussions/${id}/agents/antigravity/transcript`).expect(200);
+  expect(response.body.entries.find((entry: any) => entry.type === "thinking").text).toBe("页面需要呈现退款处理状态");
+  expect(response.body.entries.find((entry: any) => entry.type === "activity").text).toContain("Antigravity 原生执行结果");
+  expect(response.body.entries.filter((entry: any) => entry.type === "input")).toHaveLength(1);
+});
