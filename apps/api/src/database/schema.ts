@@ -53,6 +53,7 @@ interface SessionTable {
 }
 
 export interface DatabaseSchema {
+  agent_workspaces: { id: string; name: string; path: string; createdAt: string };
   users: UserTable;
   roles: RoleTable;
   user_roles: UserRoleTable;

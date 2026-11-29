@@ -1,0 +1,10 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/workspaces.test.ts (1 test) 134ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  13:09:41
+   Duration  797ms (transform 160ms, setup 0ms, collect 445ms, tests 134ms, environment 0ms, prepare 33ms)
+

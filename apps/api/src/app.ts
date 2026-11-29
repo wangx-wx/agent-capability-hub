@@ -15,6 +15,7 @@ import { registerRoleRoutes } from "./modules/roles/routes.js";
 import { registerUserRoutes } from "./modules/users/routes.js";
 import { registerSkillRoutes } from "./modules/skills/routes.js";
 import type { SkillOptions } from "./modules/skills/github.js";
+import { registerAgentRoutes } from "./modules/agents/routes.js";
 
 export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions & { skills?: SkillOptions } = {}) {
   const app = express();
@@ -26,6 +27,7 @@ export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions 
   registerAuthRoutes(app, database, resolveUser);
   registerRoleRoutes(app, database, resolveUser);
   registerUserRoutes(app, database, resolveUser);
+  registerAgentRoutes(app, database, resolveUser);
 
   app.get("/api/health", async (_request, response) => {
     try {

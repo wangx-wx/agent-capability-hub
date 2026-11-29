@@ -14,6 +14,7 @@ import { skillWarningMigration } from "./migrations/009-skill-warnings.js";
 import { skillSourceScopeMigration } from "./migrations/010-skill-source-scope.js";
 import { skillRefreshErrorMigration } from "./migrations/011-skill-refresh-errors.js";
 import { skillMissingReasonMigration } from "./migrations/012-skill-missing-reasons.js";
+import { agentWorkspaceMigration } from "./migrations/013-agent-workspaces.js";
 
 const migrationProvider: MigrationProvider = {
   getMigrations: async () => ({
@@ -29,6 +30,7 @@ const migrationProvider: MigrationProvider = {
     "010_skill_source_scope": skillSourceScopeMigration,
     "011_skill_refresh_errors": skillRefreshErrorMigration,
     "012_skill_missing_reasons": skillMissingReasonMigration,
+    "013_agent_workspaces": agentWorkspaceMigration,
   }),
 };
 
