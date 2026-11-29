@@ -1,0 +1,37 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/workspaces.test.ts (2 tests | 1 failed) 129ms
+   ✓ administrator can register a local workspace and retrieve its canonical path 81ms
+   × administrator can inspect installed agent executables without starting a model conversation 48ms
+     → expected 200 "OK", got 404 "Not Found"
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/workspaces.test.ts > administrator can inspect installed agent executables without starting a model conversation
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ test/agents/workspaces.test.ts:17:73
+     15| it("administrator can inspect installed agent executables without star…
+     16|   platform = await startPlatform({ agents: { commands: { codex: { exec…
+     17|   const response = await platform.admin.get("/api/admin/coding-agents"…
+       |                                                                         ^
+     18|   expect(response.body.agents.map((agent: any) => agent.kind)).toEqual…
+     19|   expect(response.body.agents.find((agent: any) => agent.kind === "cod…
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  13:31:24
+   Duration  678ms (transform 150ms, setup 0ms, collect 398ms, tests 129ms, environment 0ms, prepare 41ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/workspaces.test.ts

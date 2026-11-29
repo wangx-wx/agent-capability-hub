@@ -50,3 +50,13 @@ it("a delayed completion from another Codex turn does not finish the current rep
   session = await startAgent("codex", process.cwd(), { commands });
   expect(await session.run("Stale")).toBe("CURRENT");
 });
+
+it("an invalid native event fails the turn without crashing the host process", async () => {
+  session = await startAgent("codex", process.cwd(), { commands, timeoutMs: 300 });
+  await expect(session.run("BrokenEvent")).rejects.toThrow("协议事件无效");
+});
+
+it("Claude permission requests are visible failures instead of waiting indefinitely", async () => {
+  session = await startAgent("claude", process.cwd(), { commands: { claude: commands.codex }, timeoutMs: 300 });
+  await expect(session.run("Permission")).rejects.toThrow("额外权限");
+});

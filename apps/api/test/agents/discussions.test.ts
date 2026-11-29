@@ -1,12 +1,16 @@
 import { afterEach, expect, it } from "vitest";
 import { resolve } from "node:path";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { createDatabase } from "../../src/database/client.js";
 import { startPlatform } from "../fixtures/platform.js";
 
 let platform: Awaited<ReturnType<typeof startPlatform>> | undefined;
-afterEach(async () => { await platform?.close(); platform = undefined; });
+let directory: string | undefined;
+afterEach(async () => { await platform?.close(); platform = undefined; if (directory) rmSync(directory, { recursive: true, force: true }); directory = undefined; });
 const command = { executable: process.execPath, args: [resolve("test/fixtures/agent-process.mjs")] };
-async function draft() {
-  const workspace = await platform!.admin.post("/api/admin/agent-workspaces").send({ name: "Project", path: process.cwd() }).expect(201);
+async function draft(path = process.cwd()) {
+  const workspace = await platform!.admin.post("/api/admin/agent-workspaces").send({ name: "Project", path }).expect(201);
   return (await platform!.admin.post("/api/admin/agent-discussions").send({ workspaceId: workspace.body.workspace.id,
     title: "Discussion", goal: "Design", participants: [{ kind: "codex", role: "Design" }, { kind: "pi", role: "Review" }] }).expect(201)).body.discussion.id as string;
 }
@@ -55,4 +59,69 @@ it("administrator can cancel while a native agent is still starting", async () =
   const detail = await waitFor(id, "cancelled");
   expect(detail.messages).toEqual([]);
   expect(detail.members.every((member: any) => member.status === "stopped")).toBe(true);
+});
+
+it("paused discussions accept user input and resume automatic replies with the new requirement", async () => {
+  platform = await startPlatform({ agents: { commands: { codex: command, pi: command } } });
+  const id = await draft();
+  await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+  await platform.admin.post(`/api/admin/agent-discussions/${id}/pause`).expect(202);
+  await platform.admin.post(`/api/admin/agent-discussions/${id}/messages`).send({ text: "增加 REQUIRE-901" }).expect(201);
+  const paused = await waitFor(id, "paused");
+  expect(paused.messages.some((message: any) => message.sender === "user")).toBe(true);
+  await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+  expect((await waitFor(id, "completed")).discussion.result).toContain("用户补充 REQUIRE-901 已纳入");
+});
+
+it("a completed discussion and its references survive reopening SQLite", async () => {
+  directory = mkdtempSync(resolve(tmpdir(), "ach-discussion-test-"));
+  const path = resolve(directory, "test.sqlite");
+  platform = await startPlatform({ agents: { commands: { codex: command, pi: command } } }, createDatabase(path));
+  const id = await draft();
+  await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+  const before = await waitFor(id, "completed");
+  await platform.close(); platform = undefined;
+  platform = await startPlatform(undefined, createDatabase(path));
+  const after = await platform.admin.get(`/api/admin/agent-discussions/${id}`).expect(200);
+  expect(after.body.messages).toEqual(before.messages);
+  expect(after.body.discussion.result).toBe(before.discussion.result);
+});
+
+it("malformed participants are rejected without starting a process", async () => {
+  platform = await startPlatform();
+  const workspace = await platform.admin.post("/api/admin/agent-workspaces").send({ name: "Project", path: process.cwd() }).expect(201);
+  await platform.admin.post("/api/admin/agent-discussions").send({ workspaceId: workspace.body.workspace.id, title: "Invalid", goal: "Discuss", participants: [null, { kind: "pi", role: "Review" }] }).expect(400);
+  expect((await platform.admin.get("/api/admin/agent-discussions").expect(200)).body.discussions).toEqual([]);
+});
+
+it("retrying a failed stage restores each new agent's own earlier proposal and keeps successful peer replies", async () => {
+  directory = mkdtempSync(resolve(tmpdir(), "ach-discussion-retry-"));
+  platform = await startPlatform({ agents: { commands: { codex: { ...command, args: [...command.args, "recover"] }, pi: command } } });
+  const id = await draft(directory);
+  await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+  await waitFor(id, "failed");
+  // Wait for cleanup to publish stopped/failed participant states before retrying.
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const detail = (await platform.admin.get(`/api/admin/agent-discussions/${id}`).expect(200)).body;
+    if (detail.members.every((member: any) => ["failed", "stopped"].includes(member.status))) break;
+    await new Promise((done) => setTimeout(done, 10));
+  }
+  await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+  const completed = await waitFor(id, "completed");
+  expect(completed.messages.filter((message: any) => message.stage === 2)).toHaveLength(2);
+  expect(completed.messages.find((message: any) => message.stage === 2 && message.sender === "codex").text).toBe("回应提案：需要处理异步回调。");
+});
+
+it("a requirement arriving during final summary is processed before the discussion is completed", async () => {
+  platform = await startPlatform({ agents: { commands: { codex: { ...command, args: [...command.args, "slow-summary"] }, pi: command } } });
+  const id = await draft();
+  await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const detail = (await platform.admin.get(`/api/admin/agent-discussions/${id}`).expect(200)).body;
+    if (detail.discussion.stage === 4) break;
+    await new Promise((done) => setTimeout(done, 5));
+  }
+  await platform.admin.post(`/api/admin/agent-discussions/${id}/messages`).send({ text: "增加 REQUIRE-901" }).expect(201);
+  const completed = await waitFor(id, "completed");
+  expect(completed.discussion.result).toContain("用户补充 REQUIRE-901 已纳入");
 });

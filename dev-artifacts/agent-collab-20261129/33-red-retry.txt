@@ -1,0 +1,40 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/discussions.test.ts (7 tests | 1 failed) 859ms
+   ✓ agents automatically read and respond to each other's proposals before publishing a final plan 153ms
+   ✓ concurrent start requests cannot create duplicate agent runs 117ms
+   ✓ administrator can cancel while a native agent is still starting 84ms
+   ✓ paused discussions accept user input and resume automatic replies with the new requirement 123ms
+   ✓ a completed discussion and its references survive reopening SQLite 146ms
+   ✓ malformed participants are rejected without starting a process 49ms
+   × retrying a failed stage restores each new agent's own earlier proposal and keeps successful peer replies 186ms
+     → expected 'ERROR: lost own proposal' to be '回应提案：需要处理异步回调。' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/discussions.test.ts > retrying a failed stage restores each new agent's own earlier proposal and keeps successful peer replies
+AssertionError: expected 'ERROR: lost own proposal' to be '回应提案：需要处理异步回调。' // Object.is equality
+
+Expected: "回应提案：需要处理异步回调。"
+Received: "ERROR: lost own proposal"
+
+ ❯ test/agents/discussions.test.ts:112:109
+    110|   const completed = await waitFor(id, "completed");
+    111|   expect(completed.messages.filter((message: any) => message.stage ===…
+    112|   expect(completed.messages.find((message: any) => message.stage === 2…
+       |                                                                                                             ^
+    113| });
+    114| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  13:56:08
+   Duration  1.60s (transform 191ms, setup 0ms, collect 515ms, tests 859ms, environment 0ms, prepare 38ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/discussions.test.ts

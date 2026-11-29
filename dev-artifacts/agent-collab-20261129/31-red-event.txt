@@ -1,0 +1,70 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (8 tests | 1 failed) 508ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 29ms
+   ✓ Claude accepts the next message in the same streaming conversation 24ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 24ms
+   ✓ Pi waits for a settled run and keeps its RPC conversation 25ms
+   ✓ an exited native process cannot publish partial output as a completed reply 25ms
+   ✓ closing an owned session cancels an active turn promptly 25ms
+   ✓ a delayed completion from another Codex turn does not finish the current reply 23ms
+   × an invalid native event fails the turn without crashing the host process 332ms
+     → expected [Function] to throw error including '协议事件无效' but got 'Agent 回合超时'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > an invalid native event fails the turn without crashing the host process
+AssertionError: expected [Function] to throw error including '协议事件无效' but got 'Agent 回合超时'
+
+Expected: "协议事件无效"
+Received: "Agent 回合超时"
+
+ ❯ test/agents/native-session.test.ts:56:3
+     54| it("an invalid native event fails the turn without crashing the host p…
+     55|   session = await startAgent("codex", process.cwd(), { commands, timeo…
+     56|   await expect(session.run("BrokenEvent")).rejects.toThrow("协议事件无效");
+       |   ^
+     57| });
+     58| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'threadId')
+ ❯ JsonProcess.record src/modules/agents/session.ts:76:80
+     76|             };
+     77|             const failed = (error: Error) => finish(error);
+     78|             const record = (event: RecordMessage) => {
+       |     ^
+     79|               if (event.method === "item/agentMessage/delta" && (!even…
+     80|               if (event.method === "turn/completed") { completions.pus…
+ ❯ JsonProcess.emit node:events:508:28
+ ❯ Socket.<anonymous> src/modules/agents/process.ts:42:14
+ ❯ Socket.emit node:events:508:28
+ ❯ addChunk node:internal/streams/readable:563:12
+ ❯ readableAddChunkPushByteMode node:internal/streams/readable:514:3
+ ❯ Socket.Readable.push node:internal/streams/readable:394:5
+ ❯ Pipe.onStreamRead node:internal/stream_base_commons:189:23
+
+This error originated in "test/agents/native-session.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The latest test that might've caused the error is "an invalid native event fails the turn without crashing the host process". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+     Errors  1 error
+   Start at  13:47:29
+   Duration  726ms (transform 28ms, setup 0ms, collect 31ms, tests 508ms, environment 0ms, prepare 37ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/native-session.test.ts

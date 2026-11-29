@@ -1,0 +1,36 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/discussions.test.ts (6 tests | 1 failed) 660ms
+   ✓ agents automatically read and respond to each other's proposals before publishing a final plan 154ms
+   ✓ concurrent start requests cannot create duplicate agent runs 118ms
+   ✓ administrator can cancel while a native agent is still starting 73ms
+   ✓ paused discussions accept user input and resume automatic replies with the new requirement 120ms
+   ✓ a completed discussion and its references survive reopening SQLite 147ms
+   × malformed participants are rejected without starting a process 48ms
+     → expected 400 "Bad Request", got 500 "Internal Server Error"
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/discussions.test.ts > malformed participants are rejected without starting a process
+Error: expected 400 "Bad Request", got 500 "Internal Server Error"
+ ❯ test/agents/discussions.test.ts:93:201
+
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  13:42:25
+   Duration  1.38s (transform 202ms, setup 0ms, collect 505ms, tests 660ms, environment 0ms, prepare 36ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/discussions.test.ts

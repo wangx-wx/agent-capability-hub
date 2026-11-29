@@ -31,7 +31,7 @@ export class JsonProcess extends EventEmitter {
         const line = this.buffer.slice(0, newline).trim(); this.buffer = this.buffer.slice(newline + 1);
         if (!line) continue;
         let record;
-        try { record = JSON.parse(line); }
+        try { record = JSON.parse(line); if (!record || typeof record !== "object" || Array.isArray(record)) throw new Error(); }
         catch { this.fail(new Error("Agent 返回了无效 JSON 协议记录")); void this.close(); return; }
         if (record.id !== undefined && !record.method && this.pending.has(String(record.id))) {
           const request = this.pending.get(String(record.id))!;
@@ -39,7 +39,8 @@ export class JsonProcess extends EventEmitter {
           if (record.error || record.success === false) request.reject(new Error(record.error?.message ?? String(record.error ?? "Agent 请求失败")));
           else request.resolve(record.result ?? record.data ?? record);
         }
-        this.emit("record", record);
+        try { this.emit("record", record); }
+        catch { this.fail(new Error("Agent 协议事件无效")); void this.close(); return; }
       }
     });
   }

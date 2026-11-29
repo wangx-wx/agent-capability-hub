@@ -52,20 +52,31 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
         try {
           return await new Promise<string>((resolve, reject) => {
             let text = "";
+            let settled = false;
             let runError: Error | undefined;
             let turnId: string | undefined;
+            const deltas: Array<{ turnId?: string; delta: string }> = [];
+            const consumeDeltas = () => {
+              if (!turnId || settled) return;
+              for (const delta of deltas.splice(0)) {
+                if (delta.turnId && delta.turnId !== turnId) continue;
+                text += delta.delta; onText?.(delta.delta);
+              }
+            };
             const completions: RecordMessage[] = [];
             const completeCodex = () => {
               const turn = completions.find((value) => value.id === turnId);
               if (turnId && turn) finish(turn.status === "completed" ? undefined : new Error(turn.error?.message ?? "Agent 回合未完成"));
             };
             const finish = (error?: Error) => {
+              if (settled) return;
+              settled = true;
               clearTimeout(timer); process.off("record", record); process.off("failure", failed);
               if (error) reject(error); else resolve(text);
             };
             const failed = (error: Error) => finish(error);
             const record = (event: RecordMessage) => {
-              if (event.method === "item/agentMessage/delta") { text += event.params.delta; onText?.(event.params.delta); }
+              if (event.method === "item/agentMessage/delta" && (!event.params.threadId || event.params.threadId === id)) { deltas.push(event.params); consumeDeltas(); }
               if (event.method === "turn/completed") { completions.push(event.params.turn); completeCodex(); }
               if (event.id && event.method?.includes("requestApproval")) process.send({ id: event.id, result: { decision: "decline" } });
               if (kind === "antigravity") {
@@ -80,6 +91,9 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
                 if (event.id && event.method && event.method !== "session/request_permission") process.send({ jsonrpc: "2.0", id: event.id, error: { code: -32601, message: "Host capability unavailable" } });
               }
               if (kind === "claude") {
+                if (event.type === "control_request" && event.request?.subtype === "can_use_tool") {
+                  finish(new Error("Claude 请求额外权限，讨论模式已停止，请调整任务后重试")); void process.close();
+                }
                 if (event.type === "assistant") for (const part of event.message.content) {
                   if (part.type === "text") { text += part.text; onText?.(part.text); }
                 }
@@ -96,7 +110,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
             const timer = setTimeout(() => { finish(new Error("Agent 回合超时")); void process.close(); }, timeoutMs);
             process.on("record", record); process.on("failure", failed);
             if (kind === "codex") void process.request("turn/start", { threadId: id, input: [{ type: "text", text: prompt }] })
-              .then((result) => { turnId = result.turn.id; completeCodex(); }, failed);
+              .then((result) => { turnId = result.turn.id; consumeDeltas(); completeCodex(); }).catch(failed);
             else if (kind === "antigravity") void process.request("session/prompt", { sessionId: id, prompt: [{ type: "text", text: prompt }] })
               .then((result) => finish(result.stopReason === "end_turn" ? undefined : new Error(`Antigravity 回合结束：${result.stopReason}`)), failed);
             else if (kind === "pi") void process.request("prompt", { message: prompt }, false).then((result) => {

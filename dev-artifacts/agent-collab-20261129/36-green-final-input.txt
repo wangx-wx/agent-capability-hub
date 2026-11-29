@@ -1,0 +1,41 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/discussions.test.ts (8 tests | 1 failed) 1217ms
+   ✓ agents automatically read and respond to each other's proposals before publishing a final plan 143ms
+   ✓ concurrent start requests cannot create duplicate agent runs 146ms
+   ✓ administrator can cancel while a native agent is still starting 76ms
+   ✓ paused discussions accept user input and resume automatic replies with the new requirement 117ms
+   ✓ a completed discussion and its references survive reopening SQLite 142ms
+   ✓ malformed participants are rejected without starting a process 47ms
+   ✓ retrying a failed stage restores each new agent's own earlier proposal and keeps successful peer replies 184ms
+   × a requirement arriving during final summary is processed before the discussion is completed 360ms
+     → expected 'ERROR: missing revision' to contain '用户补充 REQUIRE-901 已纳入'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/discussions.test.ts > a requirement arriving during final summary is processed before the discussion is completed
+AssertionError: expected 'ERROR: missing revision' to contain '用户补充 REQUIRE-901 已纳入'
+
+Expected: "用户补充 REQUIRE-901 已纳入"
+Received: "ERROR: missing revision"
+
+ ❯ test/agents/discussions.test.ts:126:39
+    124|   await platform.admin.post(`/api/admin/agent-discussions/${id}/messag…
+    125|   const completed = await waitFor(id, "completed");
+    126|   expect(completed.discussion.result).toContain("用户补充 REQUIRE-901 已纳入"…
+       |                                       ^
+    127| });
+    128| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  14:06:27
+   Duration  1.73s (transform 141ms, setup 0ms, collect 328ms, tests 1.22s, environment 0ms, prepare 32ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/discussions.test.ts

@@ -1,0 +1,10 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/native-session.test.ts (8 tests) 203ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  13:47:30
+   Duration  417ms (transform 29ms, setup 0ms, collect 31ms, tests 203ms, environment 0ms, prepare 30ms)
+

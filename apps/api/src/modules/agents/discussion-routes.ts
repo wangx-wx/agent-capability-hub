@@ -4,9 +4,12 @@ import type { Kysely } from "kysely";
 import type { DatabaseSchema } from "../../database/schema.js";
 import { AGENT_KINDS } from "./session.js";
 import { Discussions, type DiscussionOptions } from "./discussions.js";
+import { registerDiscussionEvents } from "./events.js";
+import type { ResolveSessionUser } from "../auth/session.js";
 
-export function registerDiscussions(router: Router, database: Kysely<DatabaseSchema>, options: DiscussionOptions) {
+export function registerDiscussions(router: Router, database: Kysely<DatabaseSchema>, options: DiscussionOptions, resolveUser: ResolveSessionUser) {
   const discussions = new Discussions(database, options);
+  registerDiscussionEvents(router, discussions, resolveUser);
   router.get("/agent-discussions", async (_request, response) => {
     response.json({ discussions: await database.selectFrom("agent_discussions").selectAll().orderBy("createdAt", "desc").execute() });
   });
@@ -14,7 +17,7 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
     const { workspaceId, title, goal, background = "", participants } = request.body ?? {};
     if (typeof title !== "string" || !title.trim() || title.length > 200 || typeof goal !== "string" || !goal.trim()
       || typeof background !== "string" || Buffer.byteLength(goal + background) > 32768 || !Array.isArray(participants) || participants.length < 2 || participants.length > 4
-      || participants.some((member: any) => !AGENT_KINDS.includes(member.kind) || typeof member.role !== "string" || member.role.length > 500)
+      || participants.some((member: any) => !member || !AGENT_KINDS.includes(member.kind) || typeof member.role !== "string" || member.role.length > 500)
       || new Set(participants.map((member: any) => member.kind)).size !== participants.length) {
       response.status(400).json({ error: "请填写话题、目标并选择 2–4 位不同 Agent" }); return;
     }

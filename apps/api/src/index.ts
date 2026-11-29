@@ -14,10 +14,18 @@ const server = app.listen(port, host, () => {
   process.stdout.write(`API listening on http://${host.includes(":") ? `[${host}]` : host}:${port}\n`);
 });
 
+let closing = false;
 function shutdown() {
-  server.close(() => {
-    void app.locals.closeMcp().then(() => database.destroy()).finally(() => process.exit(0));
-  });
+  if (closing) return;
+  closing = true;
+  const httpClosed = new Promise<void>((resolve) => server.close(() => resolve()));
+  void (async () => {
+    await app.locals.closeMcp();
+    server.closeAllConnections();
+    await httpClosed;
+    await database.destroy();
+    process.exit(0);
+  })().catch(() => process.exit(1));
 }
 
 process.once("SIGINT", shutdown);

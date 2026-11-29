@@ -1,13 +1,21 @@
 import { randomUUID } from 'node:crypto';
-let buffer = '', marker = '';
+import { existsSync, writeFileSync } from 'node:fs';
+let buffer = '', marker = '', supplemental = false, proposed = false, revisionSeen = false;
 const sessionId = randomUUID();
 const replyFor = (text) => {
   if (text.startsWith('{"task":')) {
     const task = JSON.parse(text);
+    revisionSeen ||= task.messages.some(x => x.text.includes('修订：'));
+    if (task.task === 'proposal') proposed = true;
+    if (process.argv.includes('recover') && task.task === 'review') {
+      if (!existsSync('.failed-once')) { writeFileSync('.failed-once', 'fixture failure'); return 'FAIL_REVIEW'; }
+      if (!proposed && !task.messages.some(x => x.sender === 'codex' && x.stage === 1)) return 'ERROR: lost own proposal';
+    }
+    supplemental ||= task.messages.some(x => x.text.includes('REQUIRE-901'));
     if (task.task === 'proposal') return '建议状态机与幂等键 REQUEST-729。';
     if (task.task === 'review') return task.messages.some(x => x.text.includes('REQUEST-729')) ? '回应提案：需要处理异步回调。' : 'ERROR: missing proposal';
     if (task.task === 'revision') return task.messages.some(x => x.text.includes('异步回调')) ? '修订：状态机、幂等键、异步回调。' : 'ERROR: missing review';
-    return task.messages.some(x => x.text.includes('修订：')) ? '最终方案：状态机与幂等。风险：重复回调。实施计划：先验证状态转换。' : 'ERROR: missing revision';
+    return revisionSeen ? '最终方案：状态机与幂等。风险：重复回调。实施计划：先验证状态转换。' + (supplemental ? ' 用户补充 REQUIRE-901 已纳入。' : '') : 'ERROR: missing revision';
   }
   if (text.startsWith('Remember ')) marker = text.slice(9);
   return text.startsWith('Remember ') ? 'ACK' : marker;
@@ -29,6 +37,7 @@ process.stdin.on('data', (chunk) => {
     }
     if (message.type === 'user') {
       const text = message.message.content;
+      if (text === 'Permission') { emit({ type: 'control_request', request_id: 'permission-1', request: { subtype: 'can_use_tool', tool_name: 'Write' } }); continue; }
       emit({ type: 'assistant', session_id: sessionId, message: { content: [{ type: 'text', text: replyFor(text) }] } });
       emit({ type: 'result', session_id: sessionId, subtype: 'success', is_error: false });
     }
@@ -46,16 +55,26 @@ process.stdin.on('data', (chunk) => {
       const text = message.params.input[0].text;
       if (text === 'Stale') {
         emit({ method: 'turn/completed', params: { turn: { id: 'previous-turn', status: 'completed' } } });
+        emit({ method: 'item/agentMessage/delta', params: { turnId: 'previous-turn', delta: 'OLD' } });
         emit({ method: 'item/agentMessage/delta', params: { delta: 'CURRENT' } });
         emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
         continue;
       }
       if (text === 'Wait') continue;
+      if (text === 'BrokenEvent') { emit({ method: 'item/agentMessage/delta' }); continue; }
       if (text === 'Partial') {
         emit({ method: 'item/agentMessage/delta', params: { delta: 'unfinished' } });
         process.exit(1);
       }
       const reply = replyFor(text);
+      if (reply === 'FAIL_REVIEW') { emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'failed', error: { message: 'Review failed once' } } } }); continue; }
+      if (process.argv.includes('slow-summary') && text.startsWith('{"task":"summary"')) {
+        setTimeout(() => {
+          emit({ method: 'item/agentMessage/delta', params: { delta: reply } });
+          emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
+        }, 120);
+        continue;
+      }
       const bytes = Buffer.from(JSON.stringify({ method: 'item/agentMessage/delta', params: { delta: reply } }) + '\n');
       for (let offset = 0; offset < bytes.length; offset += 3) process.stdout.write(bytes.subarray(offset, offset + 3));
       emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
