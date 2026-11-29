@@ -1,0 +1,4 @@
+{"kind":"claude","status":"failed","error":"Claude 当前限流，请稍后重试"}
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: tsx ../../dev-artifacts/agent-collab-20261129/verify-native.mts claude

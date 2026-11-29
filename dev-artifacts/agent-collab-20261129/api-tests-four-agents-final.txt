@@ -1,0 +1,71 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/discussions.test.ts (8 tests) 1342ms
+   ✓ a requirement arriving during final summary is processed before the discussion is completed  393ms
+ ✓ test/mcp/mcp-reconnect.test.ts (1 test) 1210ms
+   ✓ reconnects after a network failure without replaying the call or changing the confirmed catalog  1209ms
+ ✓ test/mcp/mcp-sse.test.ts (1 test) 3161ms
+   ✓ injects static credentials into SSE GET and POST while preserving native media results  3160ms
+ ✓ test/mcp/mcp-cancellation.test.ts (1 test) 3172ms
+   ✓ attempts to propagate caller cancellation downstream without replaying the tool  3171ms
+ ✓ test/audit/audit-analytics.test.ts (7 tests) 751ms
+ ✓ test/mcp/mcp-timeout.test.ts (1 test) 4158ms
+   ✓ times out an issued tool call without automatically sending it again  4157ms
+ ✓ test/skills/publication.test.ts (11 tests) 728ms
+ ✓ test/auth/auth.test.ts (6 tests) 739ms
+ ✓ test/deployment/deployment.test.ts (1 test) 378ms
+   ✓ binds the production API to the deployment-configured host  378ms
+ ✓ test/agents/shutdown.test.ts (1 test) 450ms
+   ✓ production shutdown closes an open discussion event stream before destroying SQLite  449ms
+ ✓ test/skills/discovery.test.ts (10 tests) 662ms
+ ✓ test/skills/budgets.test.ts (6 tests) 614ms
+ ✓ test/agents/native-session.test.ts (14 tests) 431ms
+ ✓ test/audit/audit-query.test.ts (2 tests) 292ms
+ ✓ test/audit/audit-failure.test.ts (3 tests) 295ms
+ ✓ test/services/admin-counts.test.ts (2 tests) 254ms
+ ✓ test/agents/workspaces.test.ts (3 tests) 245ms
+ ✓ test/mcp/mcp-service-path.test.ts (1 test) 204ms
+ ✓ test/mcp/mcp-access-changes.test.ts (1 test) 208ms
+ ✓ test/skills/sources.test.ts (3 tests) 192ms
+ ✓ test/mcp/mcp-call.test.ts (1 test) 195ms
+ ✓ test/imports/curl/curl-import.test.ts (2 tests) 182ms
+ ✓ test/mcp/mcp-legacy.test.ts (2 tests) 182ms
+ ✓ test/services/tool-management.test.ts (1 test) 143ms
+ ✓ test/services/service-connection.test.ts (1 test) 134ms
+ ✓ test/agents/events.test.ts (1 test) 176ms
+ ✓ test/imports/openapi/openapi-legacy.test.ts (1 test) 141ms
+ ✓ test/mcp/mcp-tool-history.test.ts (1 test) 148ms
+ ✓ test/mcp/mcp-discovery-validation.test.ts (1 test) 137ms
+ ✓ test/mcp/mcp-lifecycle.test.ts (1 test) 161ms
+ ✓ test/imports/rest-reimport.test.ts (1 test) 145ms
+ ✓ test/mcp/mcp-inflight.test.ts (1 test) 141ms
+ ✓ test/rest/rest-responses.test.ts (1 test) 138ms
+ ✓ test/imports/openapi/openapi.test.ts (1 test) 142ms
+ ✓ test/skills/persistence.test.ts (1 test) 135ms
+ ✓ test/resources/capabilities.test.ts (1 test) 138ms
+ ✓ test/mcp/mcp-sync.test.ts (1 test) 127ms
+ ✓ test/rest/rest.test.ts (1 test) 128ms
+ ✓ test/mcp/mcp-sync-order.test.ts (1 test) 125ms
+ ✓ test/deployment/limits.test.ts (1 test) 120ms
+ ✓ test/mcp/mcp.test.ts (1 test) 104ms
+ ✓ test/imports/openapi/openapi-anchor.test.ts (1 test) 110ms
+ ✓ test/imports/openapi/openapi-inputs.test.ts (1 test) 107ms
+ ✓ test/imports/openapi/openapi-readonly.test.ts (1 test) 106ms
+ ✓ test/imports/openapi/openapi-parameters.test.ts (1 test) 99ms
+ ✓ test/imports/openapi/openapi-media.test.ts (1 test) 99ms
+ ✓ test/services/service-kind.test.ts (1 test) 86ms
+ ✓ test/rest/rest-path.test.ts (1 test) 91ms
+ ✓ test/mcp/mcp-origin.test.ts (1 test) 83ms
+ ✓ test/services/services.test.ts (1 test) 83ms
+ ✓ test/rest/rest-identity.test.ts (1 test) 98ms
+ ✓ test/imports/openapi/openapi-dialect.test.ts (1 test) 89ms
+ ✓ test/imports/curl/curl-rejection.test.ts (1 test) 83ms
+ ✓ test/services/tool-names.test.ts (1 test) 88ms
+ ✓ test/deployment/health.test.ts (1 test) 15ms
+
+ Test Files  55 passed (55)
+      Tests  120 passed (120)
+   Start at  15:44:44
+   Duration  10.22s (transform 464ms, setup 0ms, collect 10.97s, tests 23.76s, environment 4ms, prepare 1.41s)
+

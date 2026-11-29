@@ -1,0 +1,40 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (10 tests | 1 failed) 240ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 27ms
+   ✓ Claude accepts the next message in the same streaming conversation 23ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 24ms
+   ✓ Pi waits for a settled run and keeps its RPC conversation 23ms
+   ✓ an exited native process cannot publish partial output as a completed reply 24ms
+   ✓ closing an owned session cancels an active turn promptly 23ms
+   ✓ a delayed completion from another Codex turn does not finish the current reply 23ms
+   ✓ an invalid native event fails the turn without crashing the host process 23ms
+   ✓ Claude permission requests are visible failures instead of waiting indefinitely 23ms
+   × Claude can recover from a rate-limit retry notification and complete the same turn 26ms
+     → Claude 当前限流，请稍后重试
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > Claude can recover from a rate-limit retry notification and complete the same turn
+Error: Claude 当前限流，请稍后重试
+ ❯ JsonProcess.record src/modules/agents/session.ts:101:87
+     99|                 }
+    100|                 if (event.type === "result") finish(event.is_error ? n…
+    101|                 if (event.type === "system" && event.error === "rate_l…
+       |                                                                                       ^
+    102|               }
+    103|               if (kind === "pi") {
+ ❯ Socket.<anonymous> src/modules/agents/process.ts:42:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 passed (10)
+   Start at  15:17:10
+   Duration  456ms (transform 55ms, setup 0ms, collect 54ms, tests 240ms, environment 0ms, prepare 38ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/native-session.test.ts

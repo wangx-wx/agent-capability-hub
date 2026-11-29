@@ -1,5 +1,14 @@
 # 本地 Agent 协作验证记录
 
+## 最新复测：四种真实 Agent 已通过
+
+- Antigravity CLI 与 Claude Code 均通过连续两轮生产连接器验证，能够复述上一轮标记。
+- 后台四方真实讨论完成 13 条发言：4 条提案、4 条审阅、4 条修订及 1 条汇总，审阅/修订引用另外三位的意见。实际回应涵盖退款号唯一范围、组合键、渠道流水复用、返回语义和保留期；最终保留未决事项。
+- 证据：`native-antigravity-production.json`、`native-claude-production.json`、`native-claude-after-terminal-restart.txt`、`live-four-final.txt`、`live-codex-claude-antigravity-pi.json`。
+- 修复：Claude `api_retry` 是重试进度，应等待最终 `result` 或期限；原生 token 状态通知与可见正文分开限额，默认协议流 4 MiB、正文 256 KiB。诊断只保存事件类别及大小，不保存思考内容或凭证。
+- 最新后端 55 文件、120/120 测试通过；类型检查与构建通过。证据为 `api-tests-four-agents-final.txt`、`typecheck-recheck.txt`、`build-four-agents-final.txt`。既有浏览器 4/4 记录仍有效，浏览器测试使用协议夹具，真实四方验证走生产后台接口。
+- 以下初次受阻记录及中间失败日志保留作为历史，当前认证/环境问题已解除。CLI 使用本机配置的模型，软件名称不代表锁定厂商模型。
+
 ## 原生接口探测
 
 使用 `node dev-artifacts/agent-collab-20261129/probe-native.mjs`，在专用目录和新会话中发送两次无工具任务：记住标记，再复述标记。仅保存可见输出及协议事件名称，不读取供应商凭证。

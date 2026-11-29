@@ -1,0 +1,14 @@
+{"type":"system","subtype":"hook_started","keys":["type","subtype","hook_id","hook_name","hook_event","uuid","session_id"]}
+{"type":"system","subtype":"hook_started","keys":["type","subtype","hook_id","hook_name","hook_event","uuid","session_id"]}
+{"type":"system","subtype":"hook_response","keys":["type","subtype","hook_id","hook_name","hook_event","output","stdout","stderr","exit_code","outcome","uuid","session_id"]}
+{"type":"system","subtype":"hook_response","keys":["type","subtype","hook_id","hook_name","hook_event","output","stdout","stderr","exit_code","outcome","uuid","session_id"]}
+{"type":"system","subtype":"init","keys":["type","subtype","cwd","session_id","tools","mcp_servers","model","permissionMode","slash_commands","terminal_slash_commands","apiKeySource","claude_code_version","output_style","agents","skills","plugins","capabilities","analytics_disabled","product_feedback_disabled","uuid","memory_paths","original_cwd","additional_directories","messaging_socket_path","fast_mode_state","fast_mode_disabled_reason","per_turn_effort_active","ultrathink_available","ultrathink_typed_raises","view_mode"]}
+{"type":"system","subtype":"api_retry","error":"rate_limit","attempt":1,"maxRetries":10,"delayMs":554,"keys":["type","subtype","attempt","max_retries","retry_delay_ms","error_status","error","session_id","uuid"]}
+{"type":"system","subtype":"api_retry","error":"rate_limit","attempt":2,"maxRetries":10,"delayMs":1017,"keys":["type","subtype","attempt","max_retries","retry_delay_ms","error_status","error","session_id","uuid"]}
+{"type":"system","subtype":"api_retry","error":"rate_limit","attempt":3,"maxRetries":10,"delayMs":2234,"keys":["type","subtype","attempt","max_retries","retry_delay_ms","error_status","error","session_id","uuid"]}
+{"type":"system","subtype":"api_retry","error":"rate_limit","attempt":4,"maxRetries":10,"delayMs":4473,"keys":["type","subtype","attempt","max_retries","retry_delay_ms","error_status","error","session_id","uuid"]}
+{"type":"system","subtype":"api_retry","error":"rate_limit","attempt":5,"maxRetries":10,"delayMs":8893,"keys":["type","subtype","attempt","max_retries","retry_delay_ms","error_status","error","session_id","uuid"]}
+{"type":"system","subtype":"api_retry","error":"rate_limit","attempt":6,"maxRetries":10,"delayMs":18400,"keys":["type","subtype","attempt","max_retries","retry_delay_ms","error_status","error","session_id","uuid"]}
+{"type":"system","subtype":"api_retry","error":"rate_limit","attempt":7,"maxRetries":10,"delayMs":34971,"keys":["type","subtype","attempt","max_retries","retry_delay_ms","error_status","error","session_id","uuid"]}
+{"type":"system","subtype":"api_retry","error":"rate_limit","attempt":8,"maxRetries":10,"delayMs":33251,"keys":["type","subtype","attempt","max_retries","retry_delay_ms","error_status","error","session_id","uuid"]}
+90-second diagnostic deadline

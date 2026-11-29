@@ -60,3 +60,28 @@ it("Claude permission requests are visible failures instead of waiting indefinit
   session = await startAgent("claude", process.cwd(), { commands: { claude: commands.codex }, timeoutMs: 300 });
   await expect(session.run("Permission")).rejects.toThrow("额外权限");
 });
+
+it("Claude can recover from a rate-limit retry notification and complete the same turn", async () => {
+  session = await startAgent("claude", process.cwd(), { commands: { claude: commands.codex }, timeoutMs: 1000 });
+  expect(await session.run("Retry")).toBe("RECOVERED");
+});
+
+it("Claude terminal provider failures cannot be published as completed replies", async () => {
+  session = await startAgent("claude", process.cwd(), { commands: { claude: commands.codex } });
+  await expect(session.run("Fatal")).rejects.toThrow("quota_exhausted");
+});
+
+it("native token telemetry does not consume the visible reply budget", async () => {
+  session = await startAgent("claude", process.cwd(), { commands: { claude: commands.codex }, outputBytes: 32 });
+  expect(await session.run("Telemetry")).toBe("SMALL");
+});
+
+it("visible replies remain bounded independently of protocol telemetry", async () => {
+  session = await startAgent("claude", process.cwd(), { commands: { claude: commands.codex }, outputBytes: 32 });
+  await expect(session.run("LongReply")).rejects.toThrow("回答超过预算");
+});
+
+it("protocol traffic retains its own bounded budget", async () => {
+  session = await startAgent("claude", process.cwd(), { commands: { claude: commands.codex }, protocolBytes: 1024 });
+  await expect(session.run("Telemetry")).rejects.toThrow("协议输出超过预算");
+});

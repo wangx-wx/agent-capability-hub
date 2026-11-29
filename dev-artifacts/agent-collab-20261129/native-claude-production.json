@@ -1,5 +1,7 @@
 {
   "kind": "claude",
-  "status": "failed",
-  "error": "Claude 当前限流，请稍后重试"
+  "status": "passed",
+  "first": "ACK",
+  "second": "VERIFY-842",
+  "sessionId": "4abf5bdc-396d-47c9-ae89-af137a7f1c51"
 }

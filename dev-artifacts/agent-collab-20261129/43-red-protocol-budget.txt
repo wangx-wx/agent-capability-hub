@@ -1,0 +1,41 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (12 tests | 1 failed) 347ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 29ms
+   ✓ Claude accepts the next message in the same streaming conversation 26ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 27ms
+   ✓ Pi waits for a settled run and keeps its RPC conversation 27ms
+   ✓ an exited native process cannot publish partial output as a completed reply 27ms
+   ✓ closing an owned session cancels an active turn promptly 26ms
+   ✓ a delayed completion from another Codex turn does not finish the current reply 26ms
+   ✓ an invalid native event fails the turn without crashing the host process 25ms
+   ✓ Claude permission requests are visible failures instead of waiting indefinitely 25ms
+   ✓ Claude can recover from a rate-limit retry notification and complete the same turn 47ms
+   ✓ Claude terminal provider failures cannot be published as completed replies 30ms
+   × native token telemetry does not consume the visible reply budget 32ms
+     → Agent 输出超过预算
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > native token telemetry does not consume the visible reply budget
+Error: Agent 输出超过预算
+ ❯ Socket.<anonymous> src/modules/agents/process.ts:27:51
+     25|     this.child.stdout.on("data", (chunk: Buffer) => {
+     26|       this.bytes += chunk.length;
+     27|       if (this.bytes > this.maxBytes) { this.fail(new Error("Agent 输出超…
+       |                                                   ^
+     28|       this.buffer += this.decoder.write(chunk);
+     29|       let newline;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 11 passed (12)
+   Start at  15:38:26
+   Duration  643ms (transform 56ms, setup 0ms, collect 56ms, tests 347ms, environment 0ms, prepare 42ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/native-session.test.ts

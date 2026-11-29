@@ -6,7 +6,7 @@ for (const kind of process.argv.slice(2) as AgentKind[]) {
   let session;
   const result: Record<string, unknown> = { kind, status: "failed" };
   try {
-    session = await startAgent(kind, fileURLToPath(new URL("./", import.meta.url)), { timeoutMs: 20_000 });
+    session = await startAgent(kind, fileURLToPath(new URL("./", import.meta.url)), { timeoutMs: 90_000 });
     result.first = await session.run("Do not use tools. Remember the marker VERIFY-842. Reply only ACK.");
     result.second = await session.run("Do not use tools. Repeat the marker from the previous turn.");
     result.sessionId = session.id;

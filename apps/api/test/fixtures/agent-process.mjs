@@ -37,6 +37,26 @@ process.stdin.on('data', (chunk) => {
     }
     if (message.type === 'user') {
       const text = message.message.content;
+      if (text === 'Telemetry') {
+        for (let tokens = 0; tokens < 1800; tokens++) emit({ type: 'system', subtype: 'thinking_tokens', thinking_tokens: tokens, session_id: sessionId, uuid: randomUUID() });
+        emit({ type: 'assistant', session_id: sessionId, message: { content: [{ type: 'text', text: 'SMALL' }] } });
+        emit({ type: 'result', session_id: sessionId, subtype: 'success', is_error: false });
+        continue;
+      }
+      if (text === 'LongReply') {
+        emit({ type: 'assistant', session_id: sessionId, message: { content: [{ type: 'text', text: 'x'.repeat(100) }] } });
+        emit({ type: 'result', session_id: sessionId, subtype: 'success', is_error: false });
+        continue;
+      }
+      if (text === 'Fatal') { emit({ type: 'result', subtype: 'error_during_execution', is_error: true, result: 'quota_exhausted' }); continue; }
+      if (text === 'Retry') {
+        emit({ type: 'system', subtype: 'api_retry', error: 'rate_limit', attempt: 1, max_retries: 10, retry_delay_ms: 20 });
+        setTimeout(() => {
+          emit({ type: 'assistant', session_id: sessionId, message: { content: [{ type: 'text', text: 'RECOVERED' }] } });
+          emit({ type: 'result', session_id: sessionId, subtype: 'success', is_error: false });
+        }, 20);
+        continue;
+      }
       if (text === 'Permission') { emit({ type: 'control_request', request_id: 'permission-1', request: { subtype: 'can_use_tool', tool_name: 'Write' } }); continue; }
       emit({ type: 'assistant', session_id: sessionId, message: { content: [{ type: 'text', text: replyFor(text) }] } });
       emit({ type: 'result', session_id: sessionId, subtype: 'success', is_error: false });

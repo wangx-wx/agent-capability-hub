@@ -7,6 +7,7 @@ export interface AgentOptions {
   commands?: Partial<Record<AgentKind, AgentCommand>>;
   timeoutMs?: number;
   outputBytes?: number;
+  protocolBytes?: number;
   signal?: AbortSignal;
 }
 export interface AgentSession {
@@ -23,7 +24,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
     : kind === "pi" ? { executable: "pi", args: ["--mode", "rpc", "--session-id", id, "--tools", "read,grep,find,ls", "--no-extensions", "--no-mcp"] }
     : { executable: "claude", args: ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--session-id", id,
       "--tools", "Read,Grep,Glob", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--permission-mode", "plan"] };
-  const process = new JsonProcess(options.commands?.[kind] ?? command, cwd, timeoutMs, options.outputBytes ?? 262144, kind === "antigravity");
+  const process = new JsonProcess(options.commands?.[kind] ?? command, cwd, timeoutMs, options.protocolBytes ?? 4194304, kind === "antigravity");
   const abort = () => { void process.close(); };
   options.signal?.addEventListener("abort", abort, { once: true });
   if (options.signal?.aborted) abort();
@@ -52,6 +53,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
         try {
           return await new Promise<string>((resolve, reject) => {
             let text = "";
+            let textBytes = 0;
             let settled = false;
             let runError: Error | undefined;
             let turnId: string | undefined;
@@ -60,7 +62,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
               if (!turnId || settled) return;
               for (const delta of deltas.splice(0)) {
                 if (delta.turnId && delta.turnId !== turnId) continue;
-                text += delta.delta; onText?.(delta.delta);
+                append(delta.delta);
               }
             };
             const completions: RecordMessage[] = [];
@@ -75,6 +77,14 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
               if (error) reject(error); else resolve(text);
             };
             const failed = (error: Error) => finish(error);
+            const append = (delta: string) => {
+              if (settled) return;
+              textBytes += Buffer.byteLength(delta);
+              if (textBytes > (options.outputBytes ?? 262144)) {
+                finish(new Error("Agent 回答超过预算")); void process.close(); return;
+              }
+              text += delta; onText?.(delta);
+            };
             const record = (event: RecordMessage) => {
               if (event.method === "item/agentMessage/delta" && (!event.params.threadId || event.params.threadId === id)) { deltas.push(event.params); consumeDeltas(); }
               if (event.method === "turn/completed") { completions.push(event.params.turn); completeCodex(); }
@@ -82,7 +92,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
               if (kind === "antigravity") {
                 const update = event.params?.update;
                 if (event.method === "session/update" && update.sessionUpdate === "agent_message_chunk" && update.content.type === "text") {
-                  text += update.content.text; onText?.(update.content.text);
+                  append(update.content.text);
                 }
                 if (event.method === "session/request_permission") {
                   process.send({ jsonrpc: "2.0", id: event.id, result: { outcome: { outcome: "cancelled" } } });
@@ -95,14 +105,13 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
                   finish(new Error("Claude 请求额外权限，讨论模式已停止，请调整任务后重试")); void process.close();
                 }
                 if (event.type === "assistant") for (const part of event.message.content) {
-                  if (part.type === "text") { text += part.text; onText?.(part.text); }
+                  if (part.type === "text") append(part.text);
                 }
                 if (event.type === "result") finish(event.is_error ? new Error(event.result ?? event.subtype ?? "Claude 回合失败") : undefined);
-                if (event.type === "system" && event.error === "rate_limit") { finish(new Error("Claude 当前限流，请稍后重试")); void process.close(); }
               }
               if (kind === "pi") {
                 const update = event.assistantMessageEvent;
-                if (event.type === "message_update" && update?.type === "text_delta") { text += update.delta; onText?.(update.delta); }
+                if (event.type === "message_update" && update?.type === "text_delta") append(update.delta);
                 if (event.type === "message_end" && event.message?.errorMessage) runError = new Error(event.message.errorMessage);
                 if (event.type === "agent_settled") finish(runError);
               }

@@ -24,7 +24,7 @@ export class JsonProcess extends EventEmitter {
     this.child.stderr.on("data", (chunk: Buffer) => { this.stderr = (this.stderr + chunk.toString()).slice(-4000); });
     this.child.stdout.on("data", (chunk: Buffer) => {
       this.bytes += chunk.length;
-      if (this.bytes > this.maxBytes) { this.fail(new Error("Agent 输出超过预算")); void this.close(); return; }
+      if (this.bytes > this.maxBytes) { this.fail(new Error("Agent 协议输出超过预算")); void this.close(); return; }
       this.buffer += this.decoder.write(chunk);
       let newline;
       while ((newline = this.buffer.indexOf("\n")) !== -1) {
