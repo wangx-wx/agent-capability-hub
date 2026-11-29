@@ -11,7 +11,7 @@ await initializeDatabase(database, { adminUsername: "browser-admin", adminPasswo
 const source = await startMcpSource();
 const rest = await startRestSource();
 const github = await startGitHubSource({ "skills/browser-review/SKILL.md": skillMarkdown("browser-review", "审阅代码变更"), "skills/special-workflow/SKILL.md": skillMarkdown("special-workflow", "角色可见工作流") });
-const agent = { executable: process.execPath, args: [fileURLToPath(new URL("./agent-process.mjs", import.meta.url))] };
+const agent = { executable: process.execPath, args: [fileURLToPath(new URL("./team-process.mjs", import.meta.url))] };
 const app = createApp(database, { skills: { apiUrl: github.apiUrl, rawUrl: github.rawUrl }, agents: { commands: { codex: agent, claude: agent, antigravity: agent, pi: agent } } });
 app.get("/__fixture__/workspace", (_request, response) => response.json({ path: process.cwd() }));
 app.get("/__fixture__/targets", (_request, response) => response.json({ mcp: source.url, rest: rest.url, document: "http://127.0.0.1:3310/__fixture__/openapi" }));

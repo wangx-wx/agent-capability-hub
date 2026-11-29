@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "../lib/api";
-import type { AgentWorkspace, CodingAgent, Discussion, DiscussionDetail } from "../types/agents";
+import type { AgentWorkspace, CodingAgent, Discussion, DiscussionDetail, AgentRun, DiscussionMessage, AgentAssignment, RunDetail, RunEvent } from "../types/agents";
 
 export function useAgentDiscussions() {
   const [workspaces, setWorkspaces] = useState<AgentWorkspace[]>([]);
@@ -11,6 +11,7 @@ export function useAgentDiscussions() {
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [runDetail, setRunDetail] = useState<RunDetail | null>(null);
   const accept = useCallback((value: DiscussionDetail) => {
     setDetail(value);
     setTopics((list) => list.some((topic) => topic.id === value.discussion.id)
@@ -29,7 +30,7 @@ export function useAgentDiscussions() {
   // The remembered topic is checked only when this page mounts.
   }, []);
   useEffect(() => {
-    setDetail(null); setConnected(false);
+    setDetail(null); setRunDetail(null); setConnected(false);
     if (!selected) return;
     let active = true, received = false;
     const controller = new AbortController();
@@ -38,6 +39,40 @@ export function useAgentDiscussions() {
     stream.addEventListener("snapshot", (event) => {
       if (!active) return;
       received = true; accept(JSON.parse((event as MessageEvent).data)); setError("");
+    });
+    stream.addEventListener("run-event", event => {
+      if (!active) return;
+      const value = JSON.parse((event as MessageEvent).data) as RunEvent;
+      setRunDetail(current => current?.run.id === value.runId && !current.events.some(item => item.sequence === value.sequence)
+        ? { ...current, events: [...current.events, value] } : current);
+      setDetail(current => {
+        if (!current) return current;
+        const data = value.data;
+        let updated = current;
+        if (value.type === "task_status") updated = { ...current, discussion: { ...current.discussion, ...data } };
+        if (value.type === "assignments") updated = { ...current, assignments: data.assignments as AgentAssignment[], discussion: { ...current.discussion, stage: data.stage as number } };
+        if (value.type === "message") {
+          const message = data.message as DiscussionMessage;
+          updated = { ...current, messages: current.messages.some(item => item.id === message.id) ? current.messages : [...current.messages, message] };
+        }
+        if (value.type === "run_started") {
+          const run = data.run as AgentRun;
+          updated = { ...current, runs: current.runs.some(item => item.id === run.id) ? current.runs : [...current.runs, run],
+            members: current.members.map(member => member.id === data.memberId ? { ...member, status: "running", text: "" } : member) };
+        }
+        if (value.type === "text") {
+          const run = current.runs.find(item => item.id === value.runId);
+          updated = { ...current, runs: current.runs.map(item => item.id === value.runId ? { ...item, partialText: item.partialText + String(data.text ?? "") } : item),
+            members: current.members.map(member => member.kind === run?.kind ? { ...member, text: member.text + String(data.text ?? "") } : member) };
+        }
+        if (value.type === "run_completed") updated = { ...current,
+          runs: current.runs.map(run => run.id === value.runId ? { ...run, status: data.status as string, error: data.error as string ?? null, completedAt: value.createdAt } : run),
+          members: current.members.map(member => member.id === data.memberId ? { ...member, status: data.status === "failed" ? "failed" : "ready", text: "" } : member) };
+        if (value.type === "input_status") updated = { ...current, messages: current.messages.map(message => (data.ids as string[]).includes(message.id) ? { ...message, inputStatus: data.status as string } : message) };
+        if (value.type === "members_stopped") updated = { ...current, members: current.members.map(member => member.status === "failed" ? member : { ...member, status: "stopped", text: "" }) };
+        return updated;
+      });
+      if (value.type === "task_status") setTopics(list => list.map(topic => topic.id === selected ? { ...topic, ...value.data } : topic));
     });
     stream.onerror = () => {
       if (!active) return;
@@ -65,8 +100,9 @@ export function useAgentDiscussions() {
   const action = (name: "start" | "pause" | "cancel") => perform(async () => {
     accept(await api<DiscussionDetail>(`/api/admin/agent-discussions/${selected}/${name}`, { method: "POST" }));
   });
-  const send = (text: string) => perform(async () => {
-    accept(await api<DiscussionDetail>(`/api/admin/agent-discussions/${selected}/messages`, { method: "POST", body: JSON.stringify({ text }) }));
+  const send = (text: string, recipient?: string) => perform(async () => {
+    accept(await api<DiscussionDetail>(`/api/admin/agent-discussions/${selected}/messages`, { method: "POST", body: JSON.stringify({ text, recipient }) }));
   });
-  return { workspaces, agents, topics, detail, selected, select, error, connected, busy, saveWorkspace, create, action, send };
+  const viewRun = (id: string) => perform(async () => { setRunDetail(await api<RunDetail>(`/api/admin/agent-discussions/${selected}/runs/${id}`)); });
+  return { workspaces, agents, topics, detail, selected, select, error, connected, busy, saveWorkspace, create, action, send, runDetail, viewRun, closeRun: () => setRunDetail(null) };
 }

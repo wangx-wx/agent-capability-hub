@@ -8,11 +8,11 @@ import { startPlatform } from "../fixtures/platform.js";
 let platform: Awaited<ReturnType<typeof startPlatform>> | undefined;
 let directory: string | undefined;
 afterEach(async () => { await platform?.close(); platform = undefined; if (directory) rmSync(directory, { recursive: true, force: true }); directory = undefined; });
-const command = { executable: process.execPath, args: [resolve("test/fixtures/agent-process.mjs")] };
+const command = { executable: process.execPath, args: [resolve("test/fixtures/team-process.mjs")] };
 async function draft(path = process.cwd()) {
   const workspace = await platform!.admin.post("/api/admin/agent-workspaces").send({ name: "Project", path }).expect(201);
   return (await platform!.admin.post("/api/admin/agent-discussions").send({ workspaceId: workspace.body.workspace.id,
-    title: "Discussion", goal: "Design", participants: [{ kind: "codex", role: "Design" }, { kind: "pi", role: "Review" }] }).expect(201)).body.discussion.id as string;
+    title: "Discussion", goal: "设计退款状态机", participants: [{ kind: "codex", role: "Design" }, { kind: "pi", role: "Review" }] }).expect(201)).body.discussion.id as string;
 }
 
 async function waitFor(id: string, status: string) {
@@ -33,13 +33,12 @@ it("agents automatically read and respond to each other's proposals before publi
   const id = created.body.discussion.id;
   await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
   const detail = await waitFor(id, "completed");
-  expect(detail.messages).toHaveLength(7);
-  expect(detail.messages.filter((message: any) => message.stage === 2).map((message: any) => message.text)).toEqual(["回应提案：需要处理异步回调。", "回应提案：需要处理异步回调。"]);
-  expect(detail.messages.filter((message: any) => message.stage === 3).every((message: any) => message.text.includes("异步回调"))).toBe(true);
-  const review = detail.messages.find((message: any) => message.stage === 2);
-  const peerProposal = detail.messages.find((message: any) => message.stage === 1 && message.sender !== review.sender);
+  expect(detail.messages).toHaveLength(3);
+  const review = detail.messages.find((message: any) => message.sender === "pi");
+  expect(review.text).toContain("异步回调");
+  const peerProposal = detail.messages[0];
   expect(review.replyTo).toContain(peerProposal.id);
-  expect(detail.discussion.result).toBe("最终方案：状态机与幂等。风险：重复回调。实施计划：先验证状态转换。");
+  expect(detail.discussion.result).toContain("异步回调审查");
 });
 
 it("concurrent start requests cannot create duplicate agent runs", async () => {
@@ -48,7 +47,7 @@ it("concurrent start requests cannot create duplicate agent runs", async () => {
   const responses = await Promise.all([platform.admin.post(`/api/admin/agent-discussions/${id}/start`), platform.admin.post(`/api/admin/agent-discussions/${id}/start`)]);
   expect(responses.map((response) => response.status).sort()).toEqual([202, 409]);
   const detail = await waitFor(id, "completed");
-  expect(detail.messages).toHaveLength(7);
+  expect(detail.messages).toHaveLength(3);
 });
 
 it("administrator can cancel while a native agent is still starting", async () => {
@@ -94,9 +93,9 @@ it("malformed participants are rejected without starting a process", async () =>
   expect((await platform.admin.get("/api/admin/agent-discussions").expect(200)).body.discussions).toEqual([]);
 });
 
-it("retrying a failed stage restores each new agent's own earlier proposal and keeps successful peer replies", async () => {
+it("retrying a failed assignment restores public context without repeating the host's completed delegation", async () => {
   directory = mkdtempSync(resolve(tmpdir(), "ach-discussion-retry-"));
-  platform = await startPlatform({ agents: { commands: { codex: { ...command, args: [...command.args, "recover"] }, pi: command } } });
+  platform = await startPlatform({ agents: { commands: { codex: command, pi: { ...command, args: [...command.args, "recover"] } } } });
   const id = await draft(directory);
   await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
   await waitFor(id, "failed");
@@ -108,8 +107,9 @@ it("retrying a failed stage restores each new agent's own earlier proposal and k
   }
   await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
   const completed = await waitFor(id, "completed");
-  expect(completed.messages.filter((message: any) => message.stage === 2)).toHaveLength(2);
-  expect(completed.messages.find((message: any) => message.stage === 2 && message.sender === "codex").text).toBe("回应提案：需要处理异步回调。");
+  expect(completed.assignments).toHaveLength(1);
+  expect(completed.runs.filter((run: any) => run.role === "host")).toHaveLength(2);
+  expect(completed.messages.filter((message: any) => message.sender === "pi")).toHaveLength(1);
 });
 
 it("a requirement arriving during final summary is processed before the discussion is completed", async () => {
@@ -118,7 +118,8 @@ it("a requirement arriving during final summary is processed before the discussi
   await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
   for (let attempt = 0; attempt < 100; attempt++) {
     const detail = (await platform.admin.get(`/api/admin/agent-discussions/${id}`).expect(200)).body;
-    if (detail.discussion.stage === 4) break;
+    const hostRuns = detail.runs.filter((run: any) => run.role === "host");
+    if (hostRuns.length === 2 && hostRuns[1].status === "running") break;
     await new Promise((done) => setTimeout(done, 5));
   }
   await platform.admin.post(`/api/admin/agent-discussions/${id}/messages`).send({ text: "增加 REQUIRE-901" }).expect(201);

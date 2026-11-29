@@ -1,0 +1,14 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/discussions.test.ts (8 tests) 1474ms
+   ✓ a requirement arriving during final summary is processed before the discussion is completed  442ms
+ ✓ test/agents/team.test.ts (7 tests) 1702ms
+   ✓ a host waits for all invited reviewers and obtains confirmation after revising a disputed plan  321ms
+   ✓ a targeted addition waits for its worker's next turn and is answered before the host finishes  537ms
+
+ Test Files  2 passed (2)
+      Tests  15 passed (15)
+   Start at  20:18:09
+   Duration  2.39s (transform 288ms, setup 0ms, collect 1.06s, tests 3.18s, environment 0ms, prepare 83ms)
+

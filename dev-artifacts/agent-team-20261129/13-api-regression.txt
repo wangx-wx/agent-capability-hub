@@ -1,0 +1,215 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/team.test.ts (7 tests) 2273ms
+   ✓ a task waiting for a human decision continues after the user replies  312ms
+   ✓ a host delegates to one selected worker and continues with its actual report  312ms
+   ✓ a completed run preserves public analysis and tool inputs and outputs for later inspection  348ms
+   ✓ a host waits for all invited reviewers and obtains confirmation after revising a disputed plan  379ms
+   ✓ a targeted addition waits for its worker's next turn and is answered before the host finishes  551ms
+ ✓ test/mcp/mcp-cancellation.test.ts (1 test) 3262ms
+   ✓ attempts to propagate caller cancellation downstream without replaying the tool  3262ms
+ ✓ test/mcp/mcp-sse.test.ts (1 test) 3312ms
+   ✓ injects static credentials into SSE GET and POST while preserving native media results  3312ms
+ ✓ test/mcp/mcp-timeout.test.ts (1 test) 4253ms
+   ✓ times out an issued tool call without automatically sending it again  4252ms
+ ❯ test/agents/discussions.test.ts (8 tests | 6 failed) 1774ms
+   × agents automatically read and respond to each other's proposals before publishing a final plan 141ms
+     → 请输出唯一有效 JSON 动作，不要附加其他文本
+   × concurrent start requests cannot create duplicate agent runs 115ms
+     → 请输出唯一有效 JSON 动作，不要附加其他文本
+   ✓ administrator can cancel while a native agent is still starting 115ms
+   × paused discussions accept user input and resume automatic replies with the new requirement 130ms
+     → 请输出唯一有效 JSON 动作，不要附加其他文本
+   × a completed discussion and its references survive reopening SQLite 122ms
+     → 请输出唯一有效 JSON 动作，不要附加其他文本
+   ✓ malformed participants are rejected without starting a process 81ms
+   × retrying a failed stage restores each new agent's own earlier proposal and keeps successful peer replies 198ms
+     → Agent 进程结束 (1)：node:fs:440
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open '.fixture-session.json'
+    at readFileSync (node:fs:440:20)
+    at Socket.<anonymous> (file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/agent-process.mjs:79:32)
+    at Socket.emit (node:events:508:28)
+    at addChunk (node:internal/streams/readable:563:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)
+    at Readable.push (node:internal/streams/readable:394:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:189:23) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '.fixture-session.json'
+}
+
+Node.js v24.14.0
+
+   × a requirement arriving during final summary is processed before the discussion is completed 873ms
+     → 请输出唯一有效 JSON 动作，不要附加其他文本
+ ✓ test/agents/native-session.test.ts (20 tests) 1092ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  331ms
+ ✓ test/mcp/mcp-reconnect.test.ts (1 test) 1255ms
+   ✓ reconnects after a network failure without replaying the call or changing the confirmed catalog  1254ms
+ ✓ test/audit/audit-analytics.test.ts (7 tests) 1005ms
+ ✓ test/auth/auth.test.ts (6 tests) 974ms
+ ✓ test/skills/publication.test.ts (11 tests) 1056ms
+ ✓ test/skills/discovery.test.ts (10 tests) 905ms
+ ✓ test/agents/shutdown.test.ts (1 test) 698ms
+   ✓ production shutdown closes an open discussion event stream before destroying SQLite  698ms
+ ✓ test/deployment/deployment.test.ts (1 test) 575ms
+   ✓ binds the production API to the deployment-configured host  575ms
+ ✓ test/skills/budgets.test.ts (6 tests) 825ms
+ ✓ test/audit/audit-failure.test.ts (3 tests) 408ms
+ ✓ test/audit/audit-query.test.ts (2 tests) 430ms
+ ✓ test/agents/workspaces.test.ts (3 tests) 348ms
+ ✓ test/services/admin-counts.test.ts (2 tests) 374ms
+ ✓ test/mcp/mcp-access-changes.test.ts (1 test) 304ms
+   ✓ applies changed role grants and revoked keys to new formal calls while retaining user history  303ms
+ ✓ test/mcp/mcp-service-path.test.ts (1 test) 299ms
+ ✓ test/mcp/mcp-call.test.ts (1 test) 285ms
+ ✓ test/skills/sources.test.ts (3 tests) 289ms
+ ✓ test/mcp/mcp-legacy.test.ts (2 tests) 292ms
+ ✓ test/mcp/mcp-tool-history.test.ts (1 test) 226ms
+ ✓ test/mcp/mcp-lifecycle.test.ts (1 test) 248ms
+ ✓ test/imports/curl/curl-import.test.ts (2 tests) 292ms
+ ✓ test/agents/events.test.ts (1 test) 212ms
+ ✓ test/imports/openapi/openapi.test.ts (1 test) 221ms
+ ✓ test/services/tool-management.test.ts (1 test) 215ms
+ ✓ test/imports/rest-reimport.test.ts (1 test) 236ms
+ ✓ test/imports/openapi/openapi-legacy.test.ts (1 test) 229ms
+ ✓ test/rest/rest-responses.test.ts (1 test) 217ms
+ ✓ test/mcp/mcp-inflight.test.ts (1 test) 223ms
+ ✓ test/resources/capabilities.test.ts (1 test) 214ms
+ ✓ test/mcp/mcp-discovery-validation.test.ts (1 test) 206ms
+ ✓ test/services/service-connection.test.ts (1 test) 206ms
+ ✓ test/skills/persistence.test.ts (1 test) 226ms
+ ✓ test/rest/rest.test.ts (1 test) 231ms
+ ✓ test/mcp/mcp-sync.test.ts (1 test) 221ms
+ ✓ test/imports/openapi/openapi-anchor.test.ts (1 test) 172ms
+ ✓ test/deployment/limits.test.ts (1 test) 196ms
+ ✓ test/mcp/mcp-sync-order.test.ts (1 test) 195ms
+ ✓ test/imports/openapi/openapi-inputs.test.ts (1 test) 167ms
+ ✓ test/imports/openapi/openapi-readonly.test.ts (1 test) 154ms
+ ✓ test/mcp/mcp.test.ts (1 test) 158ms
+ ✓ test/imports/openapi/openapi-media.test.ts (1 test) 149ms
+ ✓ test/imports/openapi/openapi-parameters.test.ts (1 test) 143ms
+ ✓ test/rest/rest-identity.test.ts (1 test) 139ms
+ ✓ test/rest/rest-path.test.ts (1 test) 135ms
+ ✓ test/imports/openapi/openapi-dialect.test.ts (1 test) 129ms
+ ✓ test/services/tool-names.test.ts (1 test) 148ms
+ ✓ test/services/services.test.ts (1 test) 123ms
+ ✓ test/services/service-kind.test.ts (1 test) 129ms
+ ✓ test/imports/curl/curl-rejection.test.ts (1 test) 132ms
+ ✓ test/mcp/mcp-origin.test.ts (1 test) 99ms
+ ✓ test/deployment/health.test.ts (1 test) 20ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/discussions.test.ts > agents automatically read and respond to each other's proposals before publishing a final plan
+Error: 请输出唯一有效 JSON 动作，不要附加其他文本
+ ❯ waitFor test/agents/discussions.test.ts:22:61
+     20|     const response = await platform!.admin.get(`/api/admin/agent-discu…
+     21|     if (response.body.discussion.status === status) return response.bo…
+     22|     if (response.body.discussion.status === "failed") throw new Error(…
+       |                                                             ^
+     23|     await new Promise((done) => setTimeout(done, 20));
+     24|   }
+ ❯ test/agents/discussions.test.ts:35:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  test/agents/discussions.test.ts > concurrent start requests cannot create duplicate agent runs
+Error: 请输出唯一有效 JSON 动作，不要附加其他文本
+ ❯ waitFor test/agents/discussions.test.ts:22:61
+     20|     const response = await platform!.admin.get(`/api/admin/agent-discu…
+     21|     if (response.body.discussion.status === status) return response.bo…
+     22|     if (response.body.discussion.status === "failed") throw new Error(…
+       |                                                             ^
+     23|     await new Promise((done) => setTimeout(done, 20));
+     24|   }
+ ❯ test/agents/discussions.test.ts:50:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  test/agents/discussions.test.ts > paused discussions accept user input and resume automatic replies with the new requirement
+Error: 请输出唯一有效 JSON 动作，不要附加其他文本
+ ❯ waitFor test/agents/discussions.test.ts:22:61
+     20|     const response = await platform!.admin.get(`/api/admin/agent-discu…
+     21|     if (response.body.discussion.status === status) return response.bo…
+     22|     if (response.body.discussion.status === "failed") throw new Error(…
+       |                                                             ^
+     23|     await new Promise((done) => setTimeout(done, 20));
+     24|   }
+ ❯ test/agents/discussions.test.ts:73:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  test/agents/discussions.test.ts > a completed discussion and its references survive reopening SQLite
+Error: 请输出唯一有效 JSON 动作，不要附加其他文本
+ ❯ waitFor test/agents/discussions.test.ts:22:61
+     20|     const response = await platform!.admin.get(`/api/admin/agent-discu…
+     21|     if (response.body.discussion.status === status) return response.bo…
+     22|     if (response.body.discussion.status === "failed") throw new Error(…
+       |                                                             ^
+     23|     await new Promise((done) => setTimeout(done, 20));
+     24|   }
+ ❯ test/agents/discussions.test.ts:82:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  test/agents/discussions.test.ts > retrying a failed stage restores each new agent's own earlier proposal and keeps successful peer replies
+Error: Agent 进程结束 (1)：node:fs:440
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open '.fixture-session.json'
+    at readFileSync (node:fs:440:20)
+    at Socket.<anonymous> (file:///Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api/test/fixtures/agent-process.mjs:79:32)
+    at Socket.emit (node:events:508:28)
+    at addChunk (node:internal/streams/readable:563:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)
+    at Readable.push (node:internal/streams/readable:394:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:189:23) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '.fixture-session.json'
+}
+
+Node.js v24.14.0
+
+ ❯ Socket.<anonymous> test/fixtures/agent-process.mjs:79:32
+ ❯ waitFor test/agents/discussions.test.ts:22:61
+     20|     const response = await platform!.admin.get(`/api/admin/agent-discu…
+     21|     if (response.body.discussion.status === status) return response.bo…
+     22|     if (response.body.discussion.status === "failed") throw new Error(…
+       |                                                             ^
+     23|     await new Promise((done) => setTimeout(done, 20));
+     24|   }
+ ❯ test/agents/discussions.test.ts:110:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  test/agents/discussions.test.ts > a requirement arriving during final summary is processed before the discussion is completed
+Error: 请输出唯一有效 JSON 动作，不要附加其他文本
+ ❯ waitFor test/agents/discussions.test.ts:22:61
+     20|     const response = await platform!.admin.get(`/api/admin/agent-discu…
+     21|     if (response.body.discussion.status === status) return response.bo…
+     22|     if (response.body.discussion.status === "failed") throw new Error(…
+       |                                                             ^
+     23|     await new Promise((done) => setTimeout(done, 20));
+     24|   }
+ ❯ test/agents/discussions.test.ts:125:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed | 55 passed (56)
+      Tests  6 failed | 127 passed (133)
+   Start at  20:16:04
+   Duration  15.11s (transform 549ms, setup 0ms, collect 18.41s, tests 32.30s, environment 6ms, prepare 2.37s)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run '--maxWorkers=4'

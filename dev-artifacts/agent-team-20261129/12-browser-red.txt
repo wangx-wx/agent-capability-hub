@@ -1,0 +1,43 @@
+[WebServer] (node:41914) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41915) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41921) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41926) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41927) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:41942) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 test/agent-discussion-console.spec.ts:3:1 › administrator selects a host and inspects a delegated task's context and tool execution (30.0s)
+
+
+  1) test/agent-discussion-console.spec.ts:3:1 › administrator selects a host and inspects a delegated task's context and tool execution 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: '新建任务', exact: true })
+
+
+      12 |   await page.getByLabel("本机目录").fill((await workspace.json()).path);
+      13 |   await page.getByRole("button", { name: "保存工作区", exact: true }).click();
+    > 14 |   await page.getByRole("button", { name: "新建任务", exact: true }).click();
+         |                                                                 ^
+      15 |   await page.getByLabel("任务名称").fill("Refund architecture");
+      16 |   await page.getByLabel("任务目标").fill("设计退款架构");
+      17 |   await page.getByLabel("选择 Claude Code").check();
+        at /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/web/test/agent-discussion-console.spec.ts:14:65
+
+    Error Context: ../../dev-artifacts/mcp-browser-20261123/results/agent-discussion-console-a-aca2d--context-and-tool-execution/error-context.md
+
+  1 failed
+    test/agent-discussion-console.spec.ts:3:1 › administrator selects a host and inspects a delegated task's context and tool execution 
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/web:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: playwright test test/agent-discussion-console.spec.ts
