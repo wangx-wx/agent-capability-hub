@@ -1,0 +1,60 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (18 tests | 4 failed) 431ms
+   × codex exposes public analysis and correlated tool results through its native connector 26ms
+     → expected undefined to be '检查文件内容' // Object.is equality
+   × claude exposes public analysis and correlated tool results through its native connector 23ms
+     → expected undefined to be '检查文件内容' // Object.is equality
+   × pi exposes public analysis and correlated tool results through its native connector 23ms
+     → expected undefined to be '检查文件内容' // Object.is equality
+   × antigravity exposes public analysis and correlated tool results through its native connector 22ms
+     → expected undefined to be '检查文件内容' // Object.is equality
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 23ms
+   ✓ Claude accepts the next message in the same streaming conversation 22ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 23ms
+   ✓ Pi waits for a settled run and keeps its RPC conversation 23ms
+   ✓ an exited native process cannot publish partial output as a completed reply 22ms
+   ✓ closing an owned session cancels an active turn promptly 22ms
+   ✓ a delayed completion from another Codex turn does not finish the current reply 23ms
+   ✓ an invalid native event fails the turn without crashing the host process 22ms
+   ✓ Claude permission requests are visible failures instead of waiting indefinitely 22ms
+   ✓ Claude can recover from a rate-limit retry notification and complete the same turn 41ms
+   ✓ Claude terminal provider failures cannot be published as completed replies 22ms
+   ✓ native token telemetry does not consume the visible reply budget 25ms
+   ✓ visible replies remain bounded independently of protocol telemetry 22ms
+   ✓ protocol traffic retains its own bounded budget 24ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > codex exposes public analysis and correlated tool results through its native connector
+ FAIL  test/agents/native-session.test.ts > claude exposes public analysis and correlated tool results through its native connector
+ FAIL  test/agents/native-session.test.ts > pi exposes public analysis and correlated tool results through its native connector
+ FAIL  test/agents/native-session.test.ts > antigravity exposes public analysis and correlated tool results through its native connector
+AssertionError: expected undefined to be '检查文件内容' // Object.is equality
+
+- Expected: 
+"检查文件内容"
+
++ Received: 
+undefined
+
+ ❯ test/agents/native-session.test.ts:13:65
+     11|   const events: any[] = [];
+     12|   await session.run("Trace", undefined, event => events.push(event));
+     13|   expect(events.find(event => event.type === "thinking")?.text).toBe("…
+       |                                                                 ^
+     14|   const call = events.find(event => event.type === "tool_call");
+     15|   const result = events.find(event => event.type === "tool_result");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 14 passed (18)
+   Start at  19:46:49
+   Duration  566ms (transform 27ms, setup 0ms, collect 29ms, tests 431ms, environment 0ms, prepare 29ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/native-session.test.ts '--maxWorkers=4'

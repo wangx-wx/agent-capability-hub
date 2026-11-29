@@ -31,12 +31,21 @@ process.stdin.on('data', (chunk) => {
     if (message.type === 'get_state') emit({ id: message.id, type: 'response', success: true, data: { sessionId } });
     if (message.type === 'prompt') {
       emit({ id: message.id, type: 'response', success: true, data: { disposition: 'started' } });
+      if (message.message === 'Trace') {
+        emit({ type: 'message_update', assistantMessageEvent: { type: 'thinking_delta', delta: '检查文件内容' } });
+        emit({ type: 'tool_execution_start', toolCallId: 'call-1', toolName: 'read', args: { path: 'README.md' } });
+        emit({ type: 'tool_execution_end', toolCallId: 'call-1', toolName: 'read', result: { content: [{ type: 'text', text: 'FILE-CONTENT' }] } });
+      }
       emit({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: replyFor(message.message) } });
       emit({ type: 'agent_end' });
       emit({ type: 'agent_settled' });
     }
     if (message.type === 'user') {
       const text = message.message.content;
+      if (text === 'Trace') {
+        emit({ type: 'assistant', message: { content: [{ type: 'thinking', thinking: '检查文件内容' }, { type: 'tool_use', id: 'call-1', name: 'Read', input: { path: 'README.md' } }] } });
+        emit({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'call-1', content: 'FILE-CONTENT' }] } });
+      }
       if (text === 'Telemetry') {
         for (let tokens = 0; tokens < 1800; tokens++) emit({ type: 'system', subtype: 'thinking_tokens', thinking_tokens: tokens, session_id: sessionId, uuid: randomUUID() });
         emit({ type: 'assistant', session_id: sessionId, message: { content: [{ type: 'text', text: 'SMALL' }] } });
@@ -67,12 +76,22 @@ process.stdin.on('data', (chunk) => {
     if (message.method === 'session/set_mode') emit({ id: message.id, result: {} });
     if (message.method === 'session/prompt') {
       const text = message.params.prompt[0].text;
+      if (text === 'Trace') {
+        emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: '检查文件内容' } } } });
+        emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'tool_call', toolCallId: 'call-1', title: 'Read', rawInput: { path: 'README.md' } } } });
+        emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'tool_call_update', toolCallId: 'call-1', status: 'completed', rawOutput: 'FILE-CONTENT' } } });
+      }
       emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: replyFor(text) } } } });
       emit({ id: message.id, result: { stopReason: 'end_turn' } });
     }
     if (message.method === 'turn/start') {
       emit({ id: message.id, result: { turn: { id: 'fixture-turn' } } });
       const text = message.params.input[0].text;
+      if (text === 'Trace') {
+        emit({ method: 'item/reasoning/summaryTextDelta', params: { turnId: 'fixture-turn', delta: '检查文件内容' } });
+        emit({ method: 'item/started', params: { turnId: 'fixture-turn', item: { id: 'call-1', type: 'commandExecution', command: 'cat README.md' } } });
+        emit({ method: 'item/completed', params: { turnId: 'fixture-turn', item: { id: 'call-1', type: 'commandExecution', command: 'cat README.md', aggregatedOutput: 'FILE-CONTENT' } } });
+      }
       if (text === 'Stale') {
         emit({ method: 'turn/completed', params: { turn: { id: 'previous-turn', status: 'completed' } } });
         emit({ method: 'item/agentMessage/delta', params: { turnId: 'previous-turn', delta: 'OLD' } });

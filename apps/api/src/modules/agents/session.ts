@@ -1,5 +1,6 @@
 import { JsonProcess, type AgentCommand, type RecordMessage } from "./process.js";
 import { randomUUID } from "node:crypto";
+import { nativeEvents, type AgentEvent } from "./native-events.js";
 
 export const AGENT_KINDS = ["codex", "claude", "antigravity", "pi"] as const;
 export type AgentKind = typeof AGENT_KINDS[number];
@@ -12,7 +13,7 @@ export interface AgentOptions {
 }
 export interface AgentSession {
   readonly id: string;
-  run(prompt: string, onText?: (text: string) => void): Promise<string>;
+  run(prompt: string, onText?: (text: string) => void, onEvent?: (event: AgentEvent) => void): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -46,7 +47,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
     let busy = false;
     return {
       id,
-      async run(prompt, onText) {
+      async run(prompt, onText, onEvent) {
         if (busy) throw new Error("该 Agent 会话正在执行回合");
         if (process.failure) throw process.failure;
         busy = true; process.resetBudget();
@@ -66,6 +67,14 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
               }
             };
             const completions: RecordMessage[] = [];
+            const pendingEvents: RecordMessage[] = [];
+            const deliverEvents = () => {
+              if (!turnId || settled) return;
+              for (const event of pendingEvents.splice(0)) {
+                if (event.params?.turnId && event.params.turnId !== turnId) continue;
+                for (const value of nativeEvents(kind, event)) onEvent?.(value);
+              }
+            };
             const completeCodex = () => {
               const turn = completions.find((value) => value.id === turnId);
               if (turnId && turn) finish(turn.status === "completed" ? undefined : new Error(turn.error?.message ?? "Agent 回合未完成"));
@@ -83,9 +92,11 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
               if (textBytes > (options.outputBytes ?? 262144)) {
                 finish(new Error("Agent 回答超过预算")); void process.close(); return;
               }
-              text += delta; onText?.(delta);
+              text += delta; onText?.(delta); onEvent?.({ type: "text", text: delta });
             };
             const record = (event: RecordMessage) => {
+              if (kind === "codex" && (!event.params?.threadId || event.params.threadId === id)) { pendingEvents.push(event); deliverEvents(); }
+              if (kind !== "codex") for (const value of nativeEvents(kind, event)) onEvent?.(value);
               if (event.method === "item/agentMessage/delta" && (!event.params.threadId || event.params.threadId === id)) { deltas.push(event.params); consumeDeltas(); }
               if (event.method === "turn/completed") { completions.push(event.params.turn); completeCodex(); }
               if (event.id && event.method?.includes("requestApproval")) process.send({ id: event.id, result: { decision: "decline" } });
@@ -119,7 +130,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
             const timer = setTimeout(() => { finish(new Error("Agent 回合超时")); void process.close(); }, timeoutMs);
             process.on("record", record); process.on("failure", failed);
             if (kind === "codex") void process.request("turn/start", { threadId: id, input: [{ type: "text", text: prompt }] })
-              .then((result) => { turnId = result.turn.id; consumeDeltas(); completeCodex(); }).catch(failed);
+              .then((result) => { turnId = result.turn.id; deliverEvents(); consumeDeltas(); completeCodex(); }).catch(failed);
             else if (kind === "antigravity") void process.request("session/prompt", { sessionId: id, prompt: [{ type: "text", text: prompt }] })
               .then((result) => finish(result.stopReason === "end_turn" ? undefined : new Error(`Antigravity 回合结束：${result.stopReason}`)), failed);
             else if (kind === "pi") void process.request("prompt", { message: prompt }, false).then((result) => {

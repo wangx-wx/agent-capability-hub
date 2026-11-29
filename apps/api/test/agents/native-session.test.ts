@@ -6,6 +6,17 @@ let session: AgentSession | undefined;
 afterEach(async () => { await session?.close(); session = undefined; });
 const commands = { codex: { executable: process.execPath, args: [resolve("test/fixtures/agent-process.mjs")] } };
 
+it.each(["codex", "claude", "pi", "antigravity"] as const)("%s exposes public analysis and correlated tool results through its native connector", async kind => {
+  session = await startAgent(kind, process.cwd(), { commands: { [kind]: commands.codex } });
+  const events: any[] = [];
+  await session.run("Trace", undefined, event => events.push(event));
+  expect(events.find(event => event.type === "thinking")?.text).toBe("检查文件内容");
+  const call = events.find(event => event.type === "tool_call");
+  const result = events.find(event => event.type === "tool_result");
+  expect(call.callId).toBe("call-1");
+  expect(result).toMatchObject({ callId: "call-1", output: "FILE-CONTENT" });
+});
+
 it("Codex keeps a dedicated conversation and streams Unicode through the native process boundary", async () => {
   session = await startAgent("codex", process.cwd(), { commands });
   expect(await session.run("Remember 中文\u2028ORCHID-729")).toBe("ACK");
