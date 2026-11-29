@@ -1,5 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { resolve } from "node:path";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { startAgent, type AgentSession } from "../../src/modules/agents/session.js";
 
 let session: AgentSession | undefined;
@@ -100,4 +102,18 @@ it("protocol traffic retains its own bounded budget", async () => {
 it("an active ACP turn can outlive the short RPC startup timeout", async () => {
   session = await startAgent("antigravity", process.cwd(), { commands: { antigravity: commands.codex }, timeoutMs: 180, runTimeoutMs: 1200, idleTimeoutMs: 180 });
   expect(await session.run("Active")).toBe("step".repeat(6));
+});
+
+it("a recreated connector resumes its dedicated native conversation", async () => {
+  const directory = mkdtempSync(resolve(tmpdir(), "ach-native-resume-"));
+  const command = { ...commands.codex, args: [...commands.codex.args, "persist"] };
+  try {
+    session = await startAgent("codex", directory, { commands: { codex: command } });
+    await session.run("Remember RESUME-843");
+    const id = session.id; await session.close();
+    session = await startAgent("codex", directory, { commands: { codex: command }, resumeSessionId: id });
+    expect(await session.run("Recall")).toBe("RESUME-843");
+    expect(session.id).toBe(id);
+    expect(session.resumed).toBe(true);
+  } finally { await session?.close(); session = undefined; rmSync(directory, { recursive: true, force: true }); }
 });

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync, readFileSync } from 'node:fs';
 let buffer = '', marker = '', supplemental = false, proposed = false, revisionSeen = false;
-const sessionId = randomUUID();
+let sessionId = randomUUID();
 const replyFor = (text) => {
   if (text.startsWith('{"task":')) {
     const task = JSON.parse(text);
@@ -17,7 +17,10 @@ const replyFor = (text) => {
     if (task.task === 'revision') return task.messages.some(x => x.text.includes('异步回调')) ? '修订：状态机、幂等键、异步回调。' : 'ERROR: missing review';
     return revisionSeen ? '最终方案：状态机与幂等。风险：重复回调。实施计划：先验证状态转换。' + (supplemental ? ' 用户补充 REQUIRE-901 已纳入。' : '') : 'ERROR: missing revision';
   }
-  if (text.startsWith('Remember ')) marker = text.slice(9);
+  if (text.startsWith('Remember ')) {
+    marker = text.slice(9);
+    if (process.argv.includes('persist')) writeFileSync('.fixture-session.json', JSON.stringify({ sessionId, marker }));
+  }
   return text.startsWith('Remember ') ? 'ACK' : marker;
 };
 const emit = (message) => process.stdout.write(JSON.stringify(message) + '\n');
@@ -72,6 +75,11 @@ process.stdin.on('data', (chunk) => {
     }
     if (message.method === 'initialize' && !process.argv.includes('stall')) emit({ id: message.id, result: { protocolVersion: 1 } });
     if (message.method === 'thread/start') emit({ id: message.id, result: { thread: { id: sessionId } } });
+    if (message.method === 'thread/resume') {
+      const saved = JSON.parse(readFileSync('.fixture-session.json', 'utf8'));
+      sessionId = saved.sessionId; marker = saved.marker;
+      emit({ id: message.id, result: { thread: { id: sessionId } } });
+    }
     if (message.method === 'session/new') emit({ id: message.id, result: { sessionId, modes: { availableModes: [{ id: 'plan' }] } } });
     if (message.method === 'session/set_mode') emit({ id: message.id, result: {} });
     if (message.method === 'session/prompt') {

@@ -4,18 +4,22 @@ import { nativeEvents, type AgentEvent } from "./native-events.js";
 
 export const AGENT_KINDS = ["codex", "claude", "antigravity", "pi"] as const;
 export type AgentKind = typeof AGENT_KINDS[number];
+export type AgentMode = "readonly" | "workspace_write";
 export interface AgentOptions {
   commands?: Partial<Record<AgentKind, AgentCommand>>;
   timeoutMs?: number;
   runTimeoutMs?: number;
   idleTimeoutMs?: number;
   toolTimeoutMs?: number;
+  mode?: AgentMode;
+  resumeSessionId?: string;
   outputBytes?: number;
   protocolBytes?: number;
   signal?: AbortSignal;
 }
 export interface AgentSession {
   readonly id: string;
+  readonly resumed: boolean;
   run(prompt: string, onText?: (text: string) => void, onEvent?: (event: AgentEvent) => void): Promise<string>;
   close(): Promise<void>;
 }
@@ -25,6 +29,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
   const runTimeoutMs = options.runTimeoutMs ?? options.timeoutMs ?? 900_000;
   const idleTimeoutMs = options.idleTimeoutMs ?? options.timeoutMs ?? 90_000;
   let id = randomUUID() as string;
+  let resumed = false;
   const command = kind === "codex" ? { executable: "codex", args: ["app-server"] }
     : kind === "antigravity" ? { executable: "agy", args: ["acp", "--stdio"] }
     : kind === "pi" ? { executable: "pi", args: ["--mode", "rpc", "--session-id", id, "--tools", "read,grep,find,ls", "--no-extensions", "--no-mcp"] }
@@ -38,7 +43,12 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
     if (kind === "codex") {
     await process.request("initialize", { clientInfo: { name: "agent_capability_hub", version: "0.1.0" } });
     process.send({ method: "initialized", params: {} });
-    const result = await process.request("thread/start", { cwd, approvalPolicy: "never", sandbox: "read-only" });
+    const params = { cwd, approvalPolicy: "never", sandbox: options.mode === "workspace_write" ? "workspace-write" : "read-only" };
+    let result;
+    if (options.resumeSessionId) {
+      try { result = await process.request("thread/resume", { ...params, threadId: options.resumeSessionId }); resumed = true; }
+      catch { result = await process.request("thread/start", params); }
+    } else result = await process.request("thread/start", params);
     id = result.thread.id;
     }
     if (kind === "antigravity") {
@@ -52,6 +62,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
     let busy = false;
     return {
       id,
+      resumed,
       async run(prompt, onText, onEvent) {
         if (busy) throw new Error("该 Agent 会话正在执行回合");
         if (process.failure) throw process.failure;

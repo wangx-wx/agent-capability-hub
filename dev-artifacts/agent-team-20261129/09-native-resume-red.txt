@@ -1,0 +1,55 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (20 tests | 1 failed) 871ms
+   ✓ codex exposes public analysis and correlated tool results through its native connector 27ms
+   ✓ claude exposes public analysis and correlated tool results through its native connector 32ms
+   ✓ pi exposes public analysis and correlated tool results through its native connector 28ms
+   ✓ antigravity exposes public analysis and correlated tool results through its native connector 23ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 23ms
+   ✓ Claude accepts the next message in the same streaming conversation 23ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 22ms
+   ✓ Pi waits for a settled run and keeps its RPC conversation 23ms
+   ✓ an exited native process cannot publish partial output as a completed reply 23ms
+   ✓ closing an owned session cancels an active turn promptly 22ms
+   ✓ a delayed completion from another Codex turn does not finish the current reply 23ms
+   ✓ an invalid native event fails the turn without crashing the host process 23ms
+   ✓ Claude permission requests are visible failures instead of waiting indefinitely 23ms
+   ✓ Claude can recover from a rate-limit retry notification and complete the same turn 44ms
+   ✓ Claude terminal provider failures cannot be published as completed replies 24ms
+   ✓ native token telemetry does not consume the visible reply budget 25ms
+   ✓ visible replies remain bounded independently of protocol telemetry 22ms
+   ✓ protocol traffic retains its own bounded budget 25ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  330ms
+   × a recreated connector resumes its dedicated native conversation 87ms
+     → expected '' to be 'RESUME-843' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > a recreated connector resumes its dedicated native conversation
+AssertionError: expected '' to be 'RESUME-843' // Object.is equality
+
+- Expected
++ Received
+
+- RESUME-843
+
+ ❯ test/agents/native-session.test.ts:115:41
+    113|     const id = session.id; await session.close();
+    114|     session = await startAgent("codex", directory, { commands: { codex…
+    115|     expect(await session.run("Recall")).toBe("RESUME-843");
+       |                                         ^
+    116|     expect(session.id).toBe(id);
+    117|     expect(session.resumed).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  20:04:13
+   Duration  1.02s (transform 30ms, setup 0ms, collect 34ms, tests 871ms, environment 0ms, prepare 29ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/native-session.test.ts '--maxWorkers=4'
