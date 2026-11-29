@@ -7,6 +7,9 @@ export type AgentKind = typeof AGENT_KINDS[number];
 export interface AgentOptions {
   commands?: Partial<Record<AgentKind, AgentCommand>>;
   timeoutMs?: number;
+  runTimeoutMs?: number;
+  idleTimeoutMs?: number;
+  toolTimeoutMs?: number;
   outputBytes?: number;
   protocolBytes?: number;
   signal?: AbortSignal;
@@ -19,6 +22,8 @@ export interface AgentSession {
 
 export async function startAgent(kind: AgentKind, cwd: string, options: AgentOptions = {}): Promise<AgentSession> {
   const timeoutMs = options.timeoutMs ?? 90_000;
+  const runTimeoutMs = options.runTimeoutMs ?? options.timeoutMs ?? 900_000;
+  const idleTimeoutMs = options.idleTimeoutMs ?? options.timeoutMs ?? 90_000;
   let id = randomUUID() as string;
   const command = kind === "codex" ? { executable: "codex", args: ["app-server"] }
     : kind === "antigravity" ? { executable: "agy", args: ["acp", "--stdio"] }
@@ -58,6 +63,14 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
             let settled = false;
             let runError: Error | undefined;
             let turnId: string | undefined;
+            let activityAt = Date.now();
+            const tools = new Map<string, number>();
+            const notify = (event: AgentEvent) => {
+              if (event.type === "tool_call") tools.set(event.callId ?? event.tool ?? "tool", Date.now());
+              if (event.type === "tool_result") tools.delete(event.callId ?? event.tool ?? "tool");
+              if (event.type === "tool_call" || event.type === "tool_result" || event.text?.length) activityAt = Date.now();
+              onEvent?.(event);
+            };
             const deltas: Array<{ turnId?: string; delta: string }> = [];
             const consumeDeltas = () => {
               if (!turnId || settled) return;
@@ -72,7 +85,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
               if (!turnId || settled) return;
               for (const event of pendingEvents.splice(0)) {
                 if (event.params?.turnId && event.params.turnId !== turnId) continue;
-                for (const value of nativeEvents(kind, event)) onEvent?.(value);
+                for (const value of nativeEvents(kind, event)) notify(value);
               }
             };
             const completeCodex = () => {
@@ -82,7 +95,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
             const finish = (error?: Error) => {
               if (settled) return;
               settled = true;
-              clearTimeout(timer); process.off("record", record); process.off("failure", failed);
+              clearTimeout(timer); clearInterval(watchdog); process.off("record", record); process.off("failure", failed);
               if (error) reject(error); else resolve(text);
             };
             const failed = (error: Error) => finish(error);
@@ -92,11 +105,11 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
               if (textBytes > (options.outputBytes ?? 262144)) {
                 finish(new Error("Agent 回答超过预算")); void process.close(); return;
               }
-              text += delta; onText?.(delta); onEvent?.({ type: "text", text: delta });
+              text += delta; onText?.(delta); notify({ type: "text", text: delta });
             };
             const record = (event: RecordMessage) => {
               if (kind === "codex" && (!event.params?.threadId || event.params.threadId === id)) { pendingEvents.push(event); deliverEvents(); }
-              if (kind !== "codex") for (const value of nativeEvents(kind, event)) onEvent?.(value);
+              if (kind !== "codex") for (const value of nativeEvents(kind, event)) notify(value);
               if (event.method === "item/agentMessage/delta" && (!event.params.threadId || event.params.threadId === id)) { deltas.push(event.params); consumeDeltas(); }
               if (event.method === "turn/completed") { completions.push(event.params.turn); completeCodex(); }
               if (event.id && event.method?.includes("requestApproval")) process.send({ id: event.id, result: { decision: "decline" } });
@@ -127,11 +140,17 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
                 if (event.type === "agent_settled") finish(runError);
               }
             };
-            const timer = setTimeout(() => { finish(new Error("Agent 回合超时")); void process.close(); }, timeoutMs);
+            const timer = setTimeout(() => { finish(new Error("Agent 回合总时间超限")); void process.close(); }, runTimeoutMs);
+            const watchdog = setInterval(() => {
+              const toolExpired = [...tools.values()].some(started => Date.now() - started > (options.toolTimeoutMs ?? 600_000));
+              if (toolExpired || (!tools.size && Date.now() - activityAt > idleTimeoutMs)) {
+                finish(new Error(toolExpired ? "Agent 工具执行超时" : "Agent 空闲超时")); void process.close();
+              }
+            }, Math.min(1000, Math.max(20, idleTimeoutMs / 4)));
             process.on("record", record); process.on("failure", failed);
             if (kind === "codex") void process.request("turn/start", { threadId: id, input: [{ type: "text", text: prompt }] })
               .then((result) => { turnId = result.turn.id; deliverEvents(); consumeDeltas(); completeCodex(); }).catch(failed);
-            else if (kind === "antigravity") void process.request("session/prompt", { sessionId: id, prompt: [{ type: "text", text: prompt }] })
+            else if (kind === "antigravity") void process.request("session/prompt", { sessionId: id, prompt: [{ type: "text", text: prompt }] }, true, runTimeoutMs + 1000)
               .then((result) => finish(result.stopReason === "end_turn" ? undefined : new Error(`Antigravity 回合结束：${result.stopReason}`)), failed);
             else if (kind === "pi") void process.request("prompt", { message: prompt }, false).then((result) => {
               if (result.disposition === "handled") finish(new Error("Pi 未启动本轮任务"));

@@ -1,0 +1,11 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/native-session.test.ts (19 tests) 794ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  342ms
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  19:56:25
+   Duration  968ms (transform 30ms, setup 0ms, collect 34ms, tests 794ms, environment 0ms, prepare 26ms)
+

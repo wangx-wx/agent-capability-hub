@@ -96,3 +96,8 @@ it("protocol traffic retains its own bounded budget", async () => {
   session = await startAgent("claude", process.cwd(), { commands: { claude: commands.codex }, protocolBytes: 1024 });
   await expect(session.run("Telemetry")).rejects.toThrow("协议输出超过预算");
 });
+
+it("an active ACP turn can outlive the short RPC startup timeout", async () => {
+  session = await startAgent("antigravity", process.cwd(), { commands: { antigravity: commands.codex }, timeoutMs: 180, runTimeoutMs: 1200, idleTimeoutMs: 180 });
+  expect(await session.run("Active")).toBe("step".repeat(6));
+});

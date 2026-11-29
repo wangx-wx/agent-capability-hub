@@ -1,0 +1,48 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (19 tests | 1 failed) 638ms
+   ✓ codex exposes public analysis and correlated tool results through its native connector 25ms
+   ✓ claude exposes public analysis and correlated tool results through its native connector 22ms
+   ✓ pi exposes public analysis and correlated tool results through its native connector 22ms
+   ✓ antigravity exposes public analysis and correlated tool results through its native connector 22ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 23ms
+   ✓ Claude accepts the next message in the same streaming conversation 22ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 22ms
+   ✓ Pi waits for a settled run and keeps its RPC conversation 22ms
+   ✓ an exited native process cannot publish partial output as a completed reply 22ms
+   ✓ closing an owned session cancels an active turn promptly 22ms
+   ✓ a delayed completion from another Codex turn does not finish the current reply 22ms
+   ✓ an invalid native event fails the turn without crashing the host process 22ms
+   ✓ Claude permission requests are visible failures instead of waiting indefinitely 22ms
+   ✓ Claude can recover from a rate-limit retry notification and complete the same turn 42ms
+   ✓ Claude terminal provider failures cannot be published as completed replies 22ms
+   ✓ native token telemetry does not consume the visible reply budget 24ms
+   ✓ visible replies remain bounded independently of protocol telemetry 22ms
+   ✓ protocol traffic retains its own bounded budget 24ms
+   × an active ACP turn can outlive the short RPC startup timeout 211ms
+     → Agent 回合超时
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > an active ACP turn can outlive the short RPC startup timeout
+Error: Agent 回合超时
+ ❯ Timeout.<anonymous> src/modules/agents/session.ts:130:53
+    128|               }
+    129|             };
+    130|             const timer = setTimeout(() => { finish(new Error("Agent 回…
+       |                                                     ^
+    131|             process.on("record", record); process.on("failure", failed…
+    132|             if (kind === "codex") void process.request("turn/start", {…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 18 passed (19)
+   Start at  19:56:23
+   Duration  780ms (transform 28ms, setup 0ms, collect 31ms, tests 638ms, environment 0ms, prepare 29ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/native-session.test.ts '--maxWorkers=4'

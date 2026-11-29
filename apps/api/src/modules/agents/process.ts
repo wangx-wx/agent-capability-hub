@@ -51,11 +51,11 @@ export class JsonProcess extends EventEmitter {
     if (this.error) throw this.error;
     this.child.stdin.write(JSON.stringify(message) + "\n", (error) => { if (error) this.fail(error); });
   }
-  request(method: string, params: RecordMessage = {}, rpc = true): Promise<any> {
+  request(method: string, params: RecordMessage = {}, rpc = true, timeoutMs = this.timeoutMs): Promise<any> {
     if (this.error) return Promise.reject(this.error);
     const id = String(++this.sequence);
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error("Agent 请求超时")); }, this.timeoutMs);
+      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error("Agent 请求超时")); }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       try { this.send(rpc ? { ...(this.acp ? { jsonrpc: "2.0" } : {}), id, method, params } : { id, type: method, ...params }); }
       catch (error) { clearTimeout(timer); this.pending.delete(id); reject(error); }

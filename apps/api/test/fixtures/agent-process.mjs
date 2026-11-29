@@ -76,6 +76,13 @@ process.stdin.on('data', (chunk) => {
     if (message.method === 'session/set_mode') emit({ id: message.id, result: {} });
     if (message.method === 'session/prompt') {
       const text = message.params.prompt[0].text;
+      if (text === 'Active') {
+        for (let index = 1; index <= 6; index++) setTimeout(() => {
+          emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'step' } } } });
+          if (index === 6) emit({ id: message.id, result: { stopReason: 'end_turn' } });
+        }, index * 50);
+        continue;
+      }
       if (text === 'Trace') {
         emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: '检查文件内容' } } } });
         emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'tool_call', toolCallId: 'call-1', title: 'Read', rawInput: { path: 'README.md' } } } });
