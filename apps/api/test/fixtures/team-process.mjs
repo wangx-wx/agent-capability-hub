@@ -6,10 +6,16 @@ let turn = 0;
 function response(text) {
   const input = JSON.parse(text);
   if (input.role === 'host') {
+    if (process.argv.includes('review')) {
+      if (!input.reports.length) return JSON.stringify({ action: 'dispatch', plan: '退款状态机初稿', assignments: input.members.filter(member => member.kind !== input.kind).map(member => ({ agent: member.kind, task: '评审退款状态机', mode: 'readonly' })) });
+      if (input.reports.some(report => report.questions.length)) return JSON.stringify({ action: 'dispatch', plan: '退款状态机修订：补充异步回调幂等', assignments: [{ agent: 'claude', task: '确认异步回调疑问已解决', mode: 'readonly' }] });
+      return JSON.stringify({ action: 'finish', result: '全员确认异步回调疑问已解决', questions: [], uncertainties: [] });
+    }
     if (!input.reports.length) return JSON.stringify({ action: 'dispatch', plan: '先检查退款状态机，再根据评审修订。', assignments: [{ agent: 'claude', task: '检查异步回调和幂等约束', mode: 'readonly' }] });
     if (!input.reports.some(report => report.summary.includes('异步回调'))) throw new Error('Host did not receive worker report');
     return JSON.stringify({ action: 'finish', result: '已根据 Claude 的异步回调审查完成状态机方案。', questions: [], uncertainties: [] });
   }
+  if (process.argv.includes('review')) return JSON.stringify({ action: 'report', status: 'completed', summary: `${input.kind} 已评审退款状态机`, questions: input.kind === 'claude' && !input.task.startsWith('确认') ? ['异步回调如何幂等？'] : [], uncertainties: [] });
   if (!input.task.includes('异步回调') || !input.plan.includes('退款状态机') || !input.goal.includes('退款')) throw new Error('Worker context is incomplete');
   return JSON.stringify({ action: 'report', status: 'completed', summary: '异步回调需要幂等处理，状态机方案可行。', questions: [], uncertainties: [] });
 }
@@ -26,5 +32,13 @@ for await (const line of createInterface({ input: process.stdin })) {
   if (message.type === 'user') {
     emit({ type: 'assistant', message: { content: [{ type: 'text', text: response(message.message.content) }] } });
     emit({ type: 'result', is_error: false });
+  }
+  if (message.type === 'get_state') emit({ id: message.id, success: true, data: { sessionId: id } });
+  if (message.type === 'prompt') {
+    emit({ id: message.id, success: true, data: { disposition: 'started' } });
+    setTimeout(() => {
+      emit({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: response(message.message) } });
+      emit({ type: 'agent_settled' });
+    }, process.argv.includes('review') ? 180 : 0);
   }
 }

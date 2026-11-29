@@ -84,13 +84,14 @@ export class Discussions extends EventEmitter {
       job.sessions.set(kind, session);
     }
     const reports = await this.database.selectFrom("agent_runs").select(["kind", "action"]).where("discussionId", "=", discussion.id).where("role", "=", "worker").where("status", "=", "completed").orderBy("sequence").execute();
+    const latestReports = new Map(reports.map(value => [value.kind, { agent: value.kind, ...JSON.parse(value.action!) }]));
     const plan = assignment?.plan ?? detail.assignments.at(-1)?.plan ?? "";
     const instruction = role === "host"
       ? '输出唯一 JSON：dispatch 包含 plan 和 assignments[{agent,task,mode:"readonly"}]；finish 包含 result、questions:[]、uncertainties:[]。先邀请成员评审；收齐报告后再汇报。'
       : '输出唯一 JSON：{action:"report",status:"completed"或"blocked",summary:"结果与依据",questions:[],uncertainties:[]}。认真回应具体任务和相关意见。';
     const prompt = JSON.stringify({ protocol: "agent-team/v1", role, kind, instruction, goal: discussion.goal, background: discussion.background,
       task: assignment?.task ?? "分析任务，组织成员讨论并汇报", plan, members: detail.members.map(value => ({ kind: value.kind, role: value.role })),
-      reports: reports.map(value => ({ agent: value.kind, ...JSON.parse(value.action!) })), inputs: detail.messages.filter(value => value.sender === "user") });
+      reports: [...latestReports.values()], inputs: detail.messages.filter(value => value.sender === "user") });
     if (Buffer.byteLength(prompt) > (this.options.contextBytes ?? 65536)) throw new Error("上下文超过预算，请缩小任务范围");
     const runId = randomUUID();
     await this.database.insertInto("agent_runs").values({ id: runId, discussionId: discussion.id, assignmentId: assignment?.id ?? null, kind, role,

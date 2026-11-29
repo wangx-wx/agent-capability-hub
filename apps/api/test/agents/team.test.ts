@@ -28,3 +28,24 @@ it("a host delegates to one selected worker and continues with its actual report
   const worker = await platform.admin.get(`/api/admin/agent-discussions/${id}/runs/${detail.runs[1].id}`).expect(200);
   expect(JSON.parse(worker.body.run.prompt)).toMatchObject({ goal: "设计退款状态机", task: "检查异步回调和幂等约束", plan: "先检查退款状态机，再根据评审修订。" });
 });
+
+it("a host waits for all invited reviewers and obtains confirmation after revising a disputed plan", async () => {
+  const review = { ...command, args: [...command.args, "review"] };
+  platform = await startPlatform({ agents: { commands: { codex: review, claude: review, pi: review } } });
+  const workspace = await platform.admin.post("/api/admin/agent-workspaces").send({ name: "Project", path: process.cwd() }).expect(201);
+  const created = await platform.admin.post("/api/admin/agent-discussions").send({ workspaceId: workspace.body.workspace.id,
+    title: "退款设计", goal: "设计退款状态机", hostKind: "codex", participants: [{ kind: "codex", role: "主持" }, { kind: "claude", role: "后端" }, { kind: "pi", role: "评审" }] }).expect(201);
+  const id = created.body.discussion.id;
+  await platform.admin.post(`/api/admin/agent-discussions/${id}/start`).expect(202);
+  let detail: any;
+  for (let attempt = 0; attempt < 250; attempt++) {
+    detail = (await platform.admin.get(`/api/admin/agent-discussions/${id}`).expect(200)).body;
+    if (detail.runs.some((run: any) => run.kind === "pi" && run.status === "running")) expect(detail.runs.filter((run: any) => run.role === "host")).toHaveLength(1);
+    if (["completed", "failed"].includes(detail.discussion.status)) break;
+    await new Promise(done => setTimeout(done, 10));
+  }
+  expect(detail.discussion.status, detail.discussion.error).toBe("completed");
+  expect(detail.assignments).toHaveLength(3);
+  expect(detail.runs.filter((run: any) => run.role === "host")).toHaveLength(3);
+  expect(detail.discussion.result).toBe("全员确认异步回调疑问已解决");
+});
