@@ -12,23 +12,30 @@ const now = () => new Date().toISOString();
 
 export class Discussions extends EventEmitter {
   private jobs = new Map<string, Job>();
-  private live = new Map<string, string>();
   private closed = false;
   private journal: AgentJournal;
   constructor(private database: Kysely<DatabaseSchema>, private options: DiscussionOptions = {}) {
     super(); this.journal = new AgentJournal(database); this.journal.on("event", value => this.emit("event", value));
   }
 
-  async details(id: string) {
-    const discussion = await this.database.selectFrom("agent_discussions").selectAll().where("id", "=", id).executeTakeFirst();
+  async details(id: string, database = this.database) {
+    const discussion = await database.selectFrom("agent_discussions").selectAll().where("id", "=", id).executeTakeFirst();
     if (!discussion) return undefined;
-    const members = await this.database.selectFrom("agent_members").selectAll().where("discussionId", "=", id).orderBy("position").execute();
-    const messages = await this.database.selectFrom("agent_messages").selectAll().where("discussionId", "=", id).orderBy("sequence").execute();
-    const assignments = await this.database.selectFrom("agent_assignments").selectAll().where("discussionId", "=", id).orderBy("round").execute();
-    const runs = await this.database.selectFrom("agent_runs").select(["id", "sequence", "assignmentId", "kind", "role", "mode", "status", "sessionId", "error", "startedAt", "completedAt", "partialText"])
+    const members = await database.selectFrom("agent_members").selectAll().where("discussionId", "=", id).orderBy("position").execute();
+    const messages = await database.selectFrom("agent_messages").selectAll().where("discussionId", "=", id).orderBy("sequence").execute();
+    const assignments = await database.selectFrom("agent_assignments").selectAll().where("discussionId", "=", id).orderBy("round").execute();
+    const runs = await database.selectFrom("agent_runs").select(["id", "sequence", "assignmentId", "kind", "role", "mode", "status", "sessionId", "error", "startedAt", "completedAt", "partialText"])
       .where("discussionId", "=", id).orderBy("sequence").execute();
-    return { discussion, members: members.map(member => ({ ...member, text: this.live.get(member.id) ?? "" })),
+    return { discussion, members: members.map(member => ({ ...member, text: runs.filter(run => run.kind === member.kind && run.status === "running").at(-1)?.partialText ?? "" })),
       messages: messages.map(message => ({ ...message, replyTo: JSON.parse(message.replyTo) as string[] })), assignments, runs };
+  }
+  async snapshot(id: string) {
+    return this.database.transaction().execute(async transaction => ({ detail: await this.details(id, transaction),
+      cursor: (await transaction.selectFrom("agent_run_events").select("sequence").where("discussionId", "=", id).orderBy("sequence", "desc").executeTakeFirst())?.sequence ?? 0 }));
+  }
+  async eventsAfter(id: string, cursor: number) {
+    const events = await this.database.selectFrom("agent_run_events").selectAll().where("discussionId", "=", id).where("sequence", ">", cursor).orderBy("sequence").limit(100).execute();
+    return events.map(event => ({ ...event, data: JSON.parse(event.data) }));
   }
 
   async start(id: string) {
@@ -106,12 +113,12 @@ export class Discussions extends EventEmitter {
     await this.database.insertInto("agent_runs").values({ id: runId, discussionId: discussion.id, assignmentId: assignment?.id ?? null, kind, role,
       mode: assignment?.mode ?? "readonly", prompt, status: "running", output: null, action: null, sessionId: session.id, error: null, startedAt: now(), completedAt: null }).execute();
     await this.database.updateTable("agent_members").set({ status: "running", sessionId: session.id }).where("id", "=", member.id).execute();
-    this.live.set(member.id, ""); this.emit("change", discussion.id);
+    this.emit("change", discussion.id);
     const run = await this.database.selectFrom("agent_runs").selectAll().where("id", "=", runId).executeTakeFirstOrThrow();
     const { prompt: _prompt, output: _output, action: _action, ...runInfo } = run;
     await this.journal.write(discussion.id, "run_started", { run: runInfo, memberId: member.id }, runId);
     try {
-      const output = await session.run(prompt, delta => { this.live.set(member.id, (this.live.get(member.id) ?? "") + delta); }, event => this.journal.push(discussion.id, event.type, event, runId));
+      const output = await session.run(prompt, undefined, event => this.journal.push(discussion.id, event.type, event, runId));
       await this.journal.flush();
       job.controller.signal.throwIfAborted();
       const action = parseAction(output, role, detail.members.map(value => value.kind), discussion.hostKind, discussion.mode, [...latestReports.values()]);
@@ -129,7 +136,7 @@ export class Discussions extends EventEmitter {
       await this.journal.write(discussion.id, "run_completed", { status: "failed", memberId: member.id, error: error instanceof Error ? error.message : "运行失败" }, runId);
       if (error instanceof ActionError && !correction && !job.controller.signal.aborted) return this.invoke(discussion, job, kind, role, assignment, error.message);
       throw error;
-    } finally { this.live.delete(member.id); this.emit("change", discussion.id); }
+    } finally { this.emit("change", discussion.id); }
   }
   private async run(discussion: Selectable<AgentDiscussionTable>, job: Job) {
     const { id } = discussion;

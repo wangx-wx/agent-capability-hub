@@ -1,0 +1,13 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/shutdown.test.ts (1 test) 405ms
+   ✓ production shutdown closes an open discussion event stream before destroying SQLite  405ms
+ ✓ test/agents/events.test.ts (1 test) 147ms
+ ✓ test/agents/team.test.ts (5 tests) 735ms
+
+ Test Files  3 passed (3)
+      Tests  7 passed (7)
+   Start at  19:50:12
+   Duration  1.24s (transform 190ms, setup 0ms, collect 804ms, tests 1.29s, environment 0ms, prepare 78ms)
+

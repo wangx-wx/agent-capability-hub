@@ -23,6 +23,22 @@ it("a browser receives persisted discussion snapshots and user input through the
     expect(new TextDecoder().decode(first.value)).toContain('"status":"draft"');
     await platform.admin.post(`/api/admin/agent-discussions/${id}/messages`).send({ text: "New shared requirement" }).expect(201);
     const next = await reader.read();
-    expect(new TextDecoder().decode(next.value)).toContain("New shared requirement");
+    const increment = new TextDecoder().decode(next.value);
+    expect(increment).toContain("New shared requirement");
+    expect(increment).toContain("event: run-event");
+    expect(increment).not.toContain("event: snapshot");
+    const cursor = /id: (\d+)/.exec(increment)![1];
+    controller.abort(); await reader.cancel().catch(() => undefined);
+    await platform.admin.post(`/api/admin/agent-discussions/${id}/messages`).send({ text: "Only replay the later input" }).expect(201);
+    const replayController = new AbortController();
+    const replay = await fetch(new URL(`/api/admin/agent-discussions/${id}/events`, platform.url), {
+      headers: { Cookie: login.headers.get("set-cookie")!.split(";")[0], "Last-Event-ID": cursor }, signal: replayController.signal });
+    const replayReader = replay.body!.getReader();
+    try {
+      const text = new TextDecoder().decode((await replayReader.read()).value);
+      expect(text).toContain("Only replay the later input");
+      expect(text).not.toContain("New shared requirement");
+      expect(text).not.toContain("event: snapshot");
+    } finally { replayController.abort(); await replayReader.cancel().catch(() => undefined); }
   } finally { controller.abort(); await reader.cancel().catch(() => undefined); }
 });

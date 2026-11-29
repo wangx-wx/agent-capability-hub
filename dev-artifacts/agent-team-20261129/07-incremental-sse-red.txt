@@ -1,0 +1,41 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/events.test.ts (1 test | 1 failed) 155ms
+   × a browser receives persisted discussion snapshots and user input through the authenticated event stream 154ms
+     → expected 'id: 1\nevent: snapshot\ndata: {"discu…' to contain 'event: run-event'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/events.test.ts > a browser receives persisted discussion snapshots and user input through the authenticated event stream
+AssertionError: expected 'id: 1\nevent: snapshot\ndata: {"discu…' to contain 'event: run-event'
+
+- Expected
++ Received
+
+- event: run-event
++ id: 1
++ event: snapshot
++ data: {"discussion":{"id":"1be72b67-1b5c-4f5a-b257-7149a2b06155","workspaceId":"aa069f60-4025-4a66-8458-701ea5fa994a","title":"Events","goal":"Discuss","background":"","status":"draft","stage":0,"result":null,"error":null,"createdAt":"2026-11-29T11:50:11.644Z","updatedAt":"2026-11-29T11:50:11.644Z","hostKind":"codex","mode":"readonly"},"members":[{"id":"0fb056b9-27cf-4c91-b541-eea0da78dc2b","discussionId":"1be72b67-1b5c-4f5a-b257-7149a2b06155","kind":"codex","role":"Design","position":0,"sessionId":null,"status":"pending","error":null,"lastSequence":0,"text":""},{"id":"26a83fb8-4e84-445c-b25d-87354b5903ec","discussionId":"1be72b67-1b5c-4f5a-b257-7149a2b06155","kind":"pi","role":"Review","position":1,"sessionId":null,"status":"pending","error":null,"lastSequence":0,"text":""}],"messages":[{"sequence":1,"id":"c7bc971e-b1af-456f-b03f-48f6a9af42bc","discussionId":"1be72b67-1b5c-4f5a-b257-7149a2b06155","stage":0,"sender":"user","text":"New shared requirement","replyTo":[],"createdAt":"2026-11-29T11:50:11.672Z"}],"assignments":[],"runs":[]}
++
++
+
+ ❯ test/agents/events.test.ts:28:23
+     26|     const increment = new TextDecoder().decode(next.value);
+     27|     expect(increment).toContain("New shared requirement");
+     28|     expect(increment).toContain("event: run-event");
+       |                       ^
+     29|     expect(increment).not.toContain("event: snapshot");
+     30|     const cursor = /id: (\d+)/.exec(increment)![1];
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  19:50:11
+   Duration  656ms (transform 135ms, setup 0ms, collect 384ms, tests 155ms, environment 0ms, prepare 29ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/events.test.ts '--maxWorkers=4'
