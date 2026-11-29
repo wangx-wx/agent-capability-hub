@@ -58,5 +58,7 @@ export function transcriptRecord(kind: AgentKind, sessionId: string, record: Rec
     if (record.status === "ERROR" || record.error) add("error", record.error ?? record.content);
     if (record.truncated_fields?.length) for (const entry of entries) entry.truncated = true;
   }
-  return { key, entries };
+  const parent = kind === "pi" && record.type !== "session" ? record.parentId
+    : kind === "claude" && record.uuid && !record.isSidechain ? record.parentUuid : undefined;
+  return { key, parent, entries };
 }

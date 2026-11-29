@@ -1,0 +1,44 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/transcripts.test.ts (5 tests | 1 failed) 1150ms
+   ✓ a visitor reads the host's native input, reasoning, intermediate messages and tool results across resumed turns 246ms
+   ✓ a visitor reads Claude's native thinking, intermediate reply and paired tool result 234ms
+   ✓ a visitor reads Pi's native conversation and tool records 231ms
+   ✓ a visitor reads Antigravity's native thinking and execution steps 219ms
+   × Pi transcript replay follows the selected branch rather than displaying abandoned replies 219ms
+     → expected [ '共同输入', '已放弃的回答', '选中的回答' ] to deeply equal [ '共同输入', '选中的回答' ]
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/transcripts.test.ts > Pi transcript replay follows the selected branch rather than displaying abandoned replies
+AssertionError: expected [ '共同输入', '已放弃的回答', '选中的回答' ] to deeply equal [ '共同输入', '选中的回答' ]
+
+- Expected
++ Received
+
+  [
+    "共同输入",
++   "已放弃的回答",
+    "选中的回答",
+  ]
+
+ ❯ test/agents/transcripts.test.ts:82:58
+     80|   writeFileSync(session.path, records.map(record => JSON.stringify(rec…
+     81|   const replay = (await visitor.get(url).expect(200)).body;
+     82|   expect(replay.entries.map((entry: any) => entry.text)).toEqual(["共同输…
+       |                                                          ^
+     83| });
+     84| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  23:58:21
+   Duration  1.91s (transform 175ms, setup 0ms, collect 532ms, tests 1.15s, environment 0ms, prepare 33ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/transcripts.test.ts

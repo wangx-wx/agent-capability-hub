@@ -6,7 +6,7 @@ import { transcriptRecord, type TranscriptEntry, type TranscriptNode } from "./t
 
 export type SessionRoots = Partial<Record<AgentKind, string>>;
 type FileState = { inode: number; modified: number; offset: number; pending: Buffer; skipping: boolean; line: number;
-  nodes: Map<string, TranscriptNode>; generation: number };
+  nodes: Map<string, TranscriptNode>; generation: number; leaf?: string };
 
 export class TranscriptFiles {
   private files = new Map<string, FileState>();
@@ -64,7 +64,11 @@ export class TranscriptFiles {
               const record = JSON.parse(line.toString("utf8"));
               if (record && typeof record === "object") {
                 const node = transcriptRecord(kind, sessionId, record, state.line);
-                if (node.entries.length) state.nodes.set(node.key, node);
+                if (node.parent !== undefined) {
+                  if (!state.nodes.has(node.key) && state.leaf && node.parent !== state.leaf) state.generation++;
+                  state.leaf = node.key;
+                }
+                if (node.entries.length || node.parent !== undefined) state.nodes.set(node.key, node);
               }
             } catch { /* A malformed native record does not prevent reading later records. */ }
           }
@@ -75,6 +79,16 @@ export class TranscriptFiles {
       }
     } finally { await file.close(); }
     state.modified = info.mtimeMs;
-    return { path, generation: state.generation, entries: [...state.nodes.values()].flatMap(node => node.entries) };
+    let nodes = [...state.nodes.values()];
+    if (state.leaf) {
+      const branch: TranscriptNode[] = [], seen = new Set<string>();
+      let key: string | null | undefined = state.leaf;
+      while (key && !seen.has(key)) {
+        seen.add(key); const node = state.nodes.get(key); if (!node) break;
+        branch.push(node); key = node.parent;
+      }
+      nodes = branch.reverse();
+    }
+    return { path, generation: state.generation, entries: nodes.flatMap(node => node.entries) };
   }
 }

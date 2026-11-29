@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { tmpdir } from "node:os";
 import request from "supertest";
@@ -64,4 +64,20 @@ it("a visitor reads Antigravity's native thinking and execution steps", async ()
   expect(response.body.entries.find((entry: any) => entry.type === "thinking").text).toBe("页面需要呈现退款处理状态");
   expect(response.body.entries.find((entry: any) => entry.type === "activity").text).toContain("Antigravity 原生执行结果");
   expect(response.body.entries.filter((entry: any) => entry.type === "input")).toHaveLength(1);
+});
+
+it("Pi transcript replay follows the selected branch rather than displaying abandoned replies", async () => {
+  const { visitor, id } = await team("pi");
+  const url = `/api/agent-discussions/${id}/agents/pi/transcript`;
+  const first = (await visitor.get(url).expect(200)).body;
+  const session = first.sessions[0];
+  const records = [
+    { type: "session", id: session.id, version: 3 },
+    { type: "message", id: "common", parentId: null, message: { role: "user", content: "共同输入" } },
+    { type: "message", id: "abandoned", parentId: "common", message: { role: "assistant", content: [{ type: "text", text: "已放弃的回答" }] } },
+    { type: "message", id: "selected", parentId: "common", message: { role: "assistant", content: [{ type: "text", text: "选中的回答" }] } },
+  ];
+  writeFileSync(session.path, records.map(record => JSON.stringify(record)).join("\n") + "\n");
+  const replay = (await visitor.get(url).expect(200)).body;
+  expect(replay.entries.map((entry: any) => entry.text)).toEqual(["共同输入", "选中的回答"]);
 });
