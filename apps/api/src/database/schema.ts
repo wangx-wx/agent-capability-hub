@@ -91,6 +91,7 @@ export interface SkillSourceTable {
 export interface AgentDiscussionTable {
   id: string; workspaceId: string; title: string; goal: string; background: string;
   hostKind: Generated<string>; mode: Generated<string>;
+  collaborationMode: Generated<string>; relayCount: Generated<number>;
   status: string; stage: Generated<number>; result: string | null; error: string | null; createdAt: string; updatedAt: string;
 }
 export interface AgentAssignmentTable {
@@ -104,7 +105,7 @@ export interface AgentRunTable {
   startedAt: string; completedAt: string | null;
 }
 export interface AgentMemberTable {
-  id: string; discussionId: string; kind: string; role: string; position: number;
+  id: string; discussionId: string; kind: string; role: string; prompt: Generated<string>; position: number;
   sessionId: string | null; status: string; error: string | null; lastSequence: Generated<number>;
 }
 export interface AgentMessageTable {

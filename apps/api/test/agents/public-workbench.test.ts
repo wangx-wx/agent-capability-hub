@@ -19,10 +19,10 @@ it("a local visitor can create a project task and run its team without logging i
   let result;
   for (let i = 0; i < 200; i++) {
     result = (await visitor.get(`/api/agent-discussions/${id}`).expect(200)).body;
-    if (["completed", "failed"].includes(result.discussion.status)) break;
+    if (["waiting_user", "completed", "failed"].includes(result.discussion.status)) break;
     await new Promise(done => setTimeout(done, 10));
   }
-  expect(result.discussion.status, result.discussion.error).toBe("completed");
+  expect(result.discussion.status, result.discussion.error).toBe("waiting_user");
   expect(result.discussion.result).toContain("异步回调审查");
   expect((await visitor.get("/api/agent-workspaces").expect(200)).body.workspaces[0].id).toBe(project.body.workspace.id);
 });

@@ -4,8 +4,9 @@ import type { DatabaseSchema } from "../../database/schema.js";
 import { AGENT_KINDS, type AgentKind } from "./session.js";
 import { TranscriptFiles, type SessionRoots } from "./transcript-files.js";
 import type { TranscriptEntry } from "./transcript-records.js";
+import type { Discussions } from "./discussions.js";
 
-export function registerTranscripts(router: Router, database: Kysely<DatabaseSchema>, roots?: SessionRoots) {
+export function registerTranscripts(router: Router, database: Kysely<DatabaseSchema>, roots?: SessionRoots, discussions?: Discussions) {
   const files = new TranscriptFiles(roots);
   router.get("/agent-discussions/:id/agents/:kind/transcript", async (request, response) => {
     const { id, kind } = request.params;
@@ -27,17 +28,20 @@ export function registerTranscripts(router: Router, database: Kysely<DatabaseSch
       if (native) entries.push(...native.entries);
       const sessionRuns = runs.filter(value => value.sessionId === sessionId);
       for (const entry of native?.entries ?? []) runOrder.set(entry.id, sessionRuns[0].sequence);
+      const isRunning = sessionRuns.some(run => run.status === "running");
+      if (native && !isRunning) continue;
       for (const [runIndex, run] of sessionRuns.entries()) {
         const nativeEntries = native?.entries ?? [];
         let inputAt = -1;
-        nativeEntries.forEach((entry, index) => { if (entry.type === "input" && entry.text.includes(run.prompt)) inputAt = index; });
+        nativeEntries.forEach((entry, index) => { if (entry.type === "input" && run.prompt && entry.text.includes(run.prompt)) inputAt = index; });
         if (nativeEntries.length && run.status !== "running" && inputAt < 0) continue;
         const nextPrompt = sessionRuns[runIndex + 1]?.prompt;
         const end = nextPrompt ? nativeEntries.findIndex((entry, index) => index > inputAt && entry.type === "input" && entry.text.includes(nextPrompt)) : -1;
         const current = inputAt >= 0 ? nativeEntries.slice(inputAt, end >= 0 ? end : undefined) : [];
         for (const entry of current) runOrder.set(entry.id, run.sequence);
         const events = await database.selectFrom("agent_run_events").selectAll().where("runId", "=", run.id).orderBy("sequence").execute();
-        const live: TranscriptEntry[] = [{ id: `platform:${run.id}:input`, sessionId, type: "input", text: run.prompt, timestamp: run.startedAt, source: "platform" }];
+        const live: TranscriptEntry[] = [];
+        if (run.prompt) live.push({ id: `platform:${run.id}:input`, sessionId, type: "input", text: run.prompt, timestamp: run.startedAt, source: "platform" });
         for (const event of events) {
           const data = JSON.parse(event.data);
           const type = event.type === "text" ? "message" : event.type as TranscriptEntry["type"];
@@ -49,6 +53,11 @@ export function registerTranscripts(router: Router, database: Kysely<DatabaseSch
           const previous = live.at(-1);
           if (["message", "thinking"].includes(type) && previous?.type === type) previous.text += text;
           else live.push({ id: `platform:${event.sequence}`, sessionId, type, text, timestamp: event.createdAt, tool: data.tool, callId: data.callId, input: data.input, source: "platform" });
+        }
+        if (discussions) {
+          for (const entry of discussions.liveEntries(id, kind)) {
+            if (!live.some(item => item.id === entry.id)) live.push({ ...entry, sessionId });
+          }
         }
         if (run.output && !live.some(entry => entry.type === "message")) live.push({ id: `platform:${run.id}:output`, sessionId, type: "message", text: run.output, source: "platform" });
         if (run.error) live.push({ id: `platform:${run.id}:error`, sessionId, type: "error", text: run.error, source: "platform" });

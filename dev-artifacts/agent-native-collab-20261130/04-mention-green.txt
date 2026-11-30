@@ -1,0 +1,10 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/mention-collab.test.ts (6 tests) 1190ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  13:31:15
+   Duration  1.83s (transform 163ms, setup 0ms, collect 447ms, tests 1.19s, environment 0ms, prepare 36ms)
+

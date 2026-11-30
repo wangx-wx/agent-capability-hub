@@ -1,0 +1,38 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/shutdown.test.ts (1 test) 802ms
+   ✓ production shutdown closes an open discussion event stream before destroying SQLite  802ms
+ ✓ test/agents/events.test.ts (1 test) 527ms
+   ✓ a browser receives persisted discussion snapshots and user input through the authenticated event stream  527ms
+ ✓ test/agents/workspaces.test.ts (3 tests) 521ms
+ ✓ test/agents/public-workbench.test.ts (2 tests) 674ms
+   ✓ a local visitor can create a project task and run its team without logging in  458ms
+ ✓ test/agents/team.test.ts (3 tests) 1478ms
+   ✓ serializes multiple @mentions in order within the same workspace  495ms
+   ✓ allows agents to write files directly in the workspace without separate readonly/write mode split  452ms
+   ✓ routes a follow-up user message with @mention directly to the target agent  529ms
+ ✓ test/agents/mention-collab.test.ts (6 tests) 1840ms
+   ✓ allows a single agent to complete a task naturally without JSON protocol and writes zero agent_run_events  360ms
+   ✓ relays @mentions in leader mode with incremental final-only context and returns to leader  440ms
+   ✓ stops naturally in direct mode when member does not @mention anyone  469ms
+   ✓ pauses at 6 relay steps and resumes when user calls continue  364ms
+ ✓ test/agents/discussions.test.ts (8 tests) 2942ms
+   ✓ agents automatically read and respond to each other's proposals before publishing a final plan  379ms
+   ✓ concurrent start requests cannot create duplicate agent runs  497ms
+   ✓ paused discussions accept user input and resume automatic replies with the new requirement  393ms
+   ✓ retrying a failed member run resumes from the failed state and finishes cleanly  409ms
+   ✓ a requirement arriving during final summary is processed before the discussion settles  680ms
+ ✓ test/agents/transcripts.test.ts (10 tests) 3342ms
+   ✓ a visitor reads the host's native input, reasoning, intermediate messages and tool results across resumed turns  479ms
+   ✓ a visitor reads Claude's native thinking, intermediate reply and paired tool result  402ms
+   ✓ a visitor reads Pi's native conversation and tool records  519ms
+   ✓ oversized native records are identified explicitly and history responses keep a bounded page size  534ms
+ ✓ test/agents/native-session.test.ts (35 tests) 4122ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  365ms
+
+ Test Files  9 passed (9)
+      Tests  69 passed (69)
+   Start at  13:36:28
+   Duration  4.64s (transform 1.21s, setup 0ms, collect 6.77s, tests 16.25s, environment 1ms, prepare 675ms)
+

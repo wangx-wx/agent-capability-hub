@@ -1,0 +1,203 @@
+import { afterEach, expect, it } from "vitest";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { resolve } from "node:path";
+import request from "supertest";
+import { startPlatform } from "../fixtures/platform.js";
+import { createDatabase } from "../../src/database/client.js";
+import { parseMentions } from "../../src/modules/agents/mentions.js";
+
+const cleanups: Array<() => Promise<void>> = [];
+afterEach(async () => {
+  while (cleanups.length) await cleanups.pop()!();
+});
+
+const fixture = (kind: string, scenario: string) => ({
+  executable: process.execPath,
+  args: [resolve("test/fixtures/mention-process.mjs"), kind, scenario],
+});
+
+const waitFor = async (fn: () => Promise<any>, predicate: (value: any) => boolean, timeoutMs = 4000) => {
+  const started = Date.now();
+  let last: any;
+  while (Date.now() - started < timeoutMs) {
+    last = await fn();
+    if (predicate(last)) return last;
+    await new Promise(done => setTimeout(done, 25));
+  }
+  throw new Error(`Timed out waiting for condition. Last=${JSON.stringify(last?.discussion ?? last)}`);
+};
+
+it("parseMentions extracts valid member mentions while ignoring code blocks, emails, and self", () => {
+  const text = [
+    "先忽略代码里的 `@pi` 和 email@claude.com：",
+    "```ts",
+    "// @claude 不应触发",
+    "const x = '@pi';",
+    "```",
+    "请 @pi 先改一下，然后再让 @codex 和 @pi 复核，@antigravity 未加入。",
+  ].join("\n");
+  expect(parseMentions(text, ["codex", "pi", "claude"], "codex")).toEqual(["pi"]);
+  expect(parseMentions("交给 @PI，再给 @Claude。", ["codex", "pi", "claude"], "codex")).toEqual(["pi", "claude"]);
+});
+
+it("allows a single agent to complete a task naturally without JSON protocol and writes zero agent_run_events", async () => {
+  const workspaceDir = mkdtempSync(resolve(tmpdir(), "ach-mention-single-"));
+  const database = createDatabase(":memory:");
+  const platform = await startPlatform({
+    agents: { commands: { codex: fixture("codex", "single") }, timeoutMs: 3000 },
+  }, database);
+  cleanups.push(async () => { await platform.close(); rmSync(workspaceDir, { recursive: true, force: true }); });
+
+  const ws = await request(platform.app).post("/api/agent-workspaces").send({ name: "proj", path: workspaceDir }).expect(201);
+  const created = await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "单人任务",
+    goal: "写一个鳄鱼骑自行车 SVG",
+    participants: [{ kind: "codex", role: "全栈", prompt: "CUSTOM-PROMPT-SINGLE" }],
+    hostKind: "codex",
+    collaborationMode: "leader",
+  }).expect(201);
+
+  await request(platform.app).post(`/api/agent-discussions/${created.body.discussion.id}/start`).expect(202);
+  const detail = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${created.body.discussion.id}`).then(r => r.body),
+    (body) => body.discussion.status === "waiting_user" && body.messages.length >= 1,
+  );
+  expect(detail.messages[0].text).toContain("单人完成");
+  const seen = JSON.parse(readFileSync(resolve(workspaceDir, ".mention-seen-codex.json"), "utf8"));
+  expect(seen.seenPrompts[0]).toContain("CUSTOM-PROMPT-SINGLE");
+
+  const eventCount = await database.selectFrom("agent_run_events").select(({ fn }) => fn.countAll().as("c")).executeTakeFirstOrThrow();
+  expect(Number(eventCount.c)).toBe(0);
+});
+
+it("relays @mentions in leader mode with incremental final-only context and returns to leader", async () => {
+  const workspaceDir = mkdtempSync(resolve(tmpdir(), "ach-mention-leader-"));
+  const platform = await startPlatform({
+    agents: { commands: { codex: fixture("codex", "leader-relay"), pi: fixture("pi", "leader-relay") }, timeoutMs: 3000 },
+  });
+  cleanups.push(async () => { await platform.close(); rmSync(workspaceDir, { recursive: true, force: true }); });
+
+  const ws = await request(platform.app).post("/api/agent-workspaces").send({ name: "proj", path: workspaceDir }).expect(201);
+  const created = await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "队长接力",
+    goal: "实现鳄鱼骑自行车",
+    participants: [
+      { kind: "codex", role: "主理人", prompt: "你是主理人" },
+      { kind: "pi", role: "前端", prompt: "你是前端" },
+    ],
+    hostKind: "codex",
+    collaborationMode: "leader",
+  }).expect(201);
+
+  await request(platform.app).post(`/api/agent-discussions/${created.body.discussion.id}/start`).expect(202);
+  const detail = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${created.body.discussion.id}`).then(r => r.body),
+    (body) => body.discussion.status === "waiting_user" && body.messages.length === 3,
+  );
+  expect(detail.messages.map((m: any) => m.sender)).toEqual(["codex", "pi", "codex"]);
+
+  const piSeen = JSON.parse(readFileSync(resolve(workspaceDir, ".mention-seen-pi.json"), "utf8"));
+  expect(piSeen.seenPrompts[0]).toContain("请 @pi 实现动画模块");
+  expect(piSeen.seenPrompts[0]).not.toContain("SECRET-THINKING-CODEX");
+
+  const codexSeen = JSON.parse(readFileSync(resolve(workspaceDir, ".mention-seen-codex.json"), "utf8"));
+  expect(codexSeen.turnCount).toBe(2);
+  expect(codexSeen.seenPrompts[1]).toContain("Pi 已完成动画模块实现");
+  expect(codexSeen.seenPrompts[1]).not.toContain("SECRET-THINKING-PI");
+});
+
+it("stops naturally in direct mode when member does not @mention anyone", async () => {
+  const workspaceDir = mkdtempSync(resolve(tmpdir(), "ach-mention-direct-"));
+  const platform = await startPlatform({
+    agents: { commands: { codex: fixture("codex", "direct-stop"), pi: fixture("pi", "direct-stop") }, timeoutMs: 3000 },
+  });
+  cleanups.push(async () => { await platform.close(); rmSync(workspaceDir, { recursive: true, force: true }); });
+
+  const ws = await request(platform.app).post("/api/agent-workspaces").send({ name: "proj", path: workspaceDir }).expect(201);
+  const created = await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "自由接力",
+    goal: "做完就停",
+    participants: [{ kind: "codex", role: "主理人" }, { kind: "pi", role: "前端" }],
+    hostKind: "codex",
+    collaborationMode: "direct",
+  }).expect(201);
+
+  await request(platform.app).post(`/api/agent-discussions/${created.body.discussion.id}/start`).expect(202);
+  const detail = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${created.body.discussion.id}`).then(r => r.body),
+    (body) => body.discussion.status === "waiting_user" && body.messages.length === 2,
+  );
+  expect(detail.messages.map((m: any) => m.sender)).toEqual(["codex", "pi"]);
+});
+
+it("pauses at 6 relay steps and resumes when user calls continue", async () => {
+  const workspaceDir = mkdtempSync(resolve(tmpdir(), "ach-mention-limit-"));
+  const platform = await startPlatform({
+    agents: { commands: { codex: fixture("codex", "pingpong"), pi: fixture("pi", "pingpong") }, timeoutMs: 3000 },
+  });
+  cleanups.push(async () => { await platform.close(); rmSync(workspaceDir, { recursive: true, force: true }); });
+
+  const ws = await request(platform.app).post("/api/agent-workspaces").send({ name: "proj", path: workspaceDir }).expect(201);
+  const created = await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "接力上限",
+    goal: "测试6步暂停",
+    participants: [{ kind: "codex", role: "A" }, { kind: "pi", role: "B" }],
+    hostKind: "codex",
+    collaborationMode: "direct",
+  }).expect(201);
+
+  await request(platform.app).post(`/api/agent-discussions/${created.body.discussion.id}/start`).expect(202);
+  const paused = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${created.body.discussion.id}`).then(r => r.body),
+    (body) => body.discussion.status === "waiting_continue",
+  );
+  expect(paused.messages).toHaveLength(6);
+
+  await request(platform.app).post(`/api/agent-discussions/${created.body.discussion.id}/continue`).expect(202);
+  const pausedAgain = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${created.body.discussion.id}`).then(r => r.body),
+    (body) => body.discussion.status === "waiting_continue" && body.messages.length === 12,
+  );
+  expect(pausedAgain.messages).toHaveLength(12);
+});
+
+it("exposes native approval requests over API and resumes agent after user allows", async () => {
+  const workspaceDir = mkdtempSync(resolve(tmpdir(), "ach-mention-approval-"));
+  const platform = await startPlatform({
+    agents: { commands: { codex: fixture("codex", "approval") }, timeoutMs: 3000 },
+  });
+  cleanups.push(async () => { await platform.close(); rmSync(workspaceDir, { recursive: true, force: true }); });
+
+  const ws = await request(platform.app).post("/api/agent-workspaces").send({ name: "proj", path: workspaceDir }).expect(201);
+  const created = await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "权限审批",
+    goal: "测试工作区外审批",
+    participants: [{ kind: "codex", role: "执行者" }],
+    hostKind: "codex",
+  }).expect(201);
+
+  await request(platform.app).post(`/api/agent-discussions/${created.body.discussion.id}/start`).expect(202);
+  const waiting = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${created.body.discussion.id}`).then(r => r.body),
+    (body) => Array.isArray(body.approvals) && body.approvals.length === 1,
+  );
+  expect(waiting.approvals[0].command).toBe("ls /tmp");
+
+  await request(platform.app)
+    .post(`/api/agent-discussions/${created.body.discussion.id}/approvals/${waiting.approvals[0].id}`)
+    .send({ decision: "allow" })
+    .expect(200);
+
+  const finished = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${created.body.discussion.id}`).then(r => r.body),
+    (body) => body.discussion.status === "waiting_user" && body.messages.length === 1,
+  );
+  expect(finished.messages[0].text).toContain("审批后任务已完成");
+  expect(finished.approvals).toEqual([]);
+});

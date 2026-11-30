@@ -6,7 +6,7 @@ const tails = new Map();
 export function recordTranscript(root, sessionId, input, output, sequence) {
   const now = new Date().toISOString();
   const cwd = process.cwd();
-  const prompt = JSON.stringify(input);
+  const prompt = typeof input.prompt === 'string' ? input.prompt : JSON.stringify(input);
   let path, records;
   if (input.kind === 'codex') {
     path = join(root, 'codex', '2026/11/29', `rollout-2026-11-29-${sessionId}.jsonl`);

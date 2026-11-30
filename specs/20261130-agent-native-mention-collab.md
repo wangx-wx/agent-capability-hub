@@ -75,7 +75,7 @@
    - **暂停该 Run 的空闲超时计时**（避免用户思考审批期间误判 `Agent 空闲超时`）；
    - 通过内存 SSE 推送 `approval_required` 事件，任务/成员状态展示为「等待审批」。
 2. 前端在「协作主线」与对应「Agent 原生记录」中同步渲染内联审批卡片（显示 Agent、工具/命令/路径及「允许 / 拒绝」按钮）。
-3. 用户点击后调用 `POST /api/public/agent-discussions/:id/approvals/:approvalId`（`{ decision: "allow" | "deny" }`），后端按对应 CLI 的原生协议回传决策并恢复超时计时，进程继续运行。
+3. 用户点击后调用 `POST /api/agent-discussions/:id/approvals/:approvalId`（`{ decision: "allow" | "deny" }`），后端按对应 CLI 的原生协议回传决策并恢复超时计时，进程继续运行。
 4. 若用户取消/暂停任务，挂起的审批自动按拒绝/中止处理并释放进程。
 
 ### 3.3 Codex 超时与可观测性加固

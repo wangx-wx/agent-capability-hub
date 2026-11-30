@@ -20,6 +20,7 @@ import { agentTeamMigration } from "./migrations/015-agent-team.js";
 import { agentEventMigration } from "./migrations/016-agent-events.js";
 import { agentInputMigration } from "./migrations/017-agent-inputs.js";
 import { agentDeliveryMigration } from "./migrations/018-agent-delivery.js";
+import { agentNativeCollabMigration } from "./migrations/019-agent-native-collab.js";
 
 const migrationProvider: MigrationProvider = {
   getMigrations: async () => ({
@@ -41,6 +42,7 @@ const migrationProvider: MigrationProvider = {
     "016_agent_events": agentEventMigration,
     "017_agent_inputs": agentInputMigration,
     "018_agent_delivery": agentDeliveryMigration,
+    "019_agent_native_collab": agentNativeCollabMigration,
   }),
 };
 
@@ -59,8 +61,8 @@ export async function initializeDatabase(
   const migrator = new Migrator({ db: database, provider: migrationProvider });
   const migration = await migrator.migrateToLatest();
   if (migration.error) throw migration.error;
-  await database.updateTable("agent_discussions").set({ status: "interrupted", error: "应用重启，未完成回合已中断，请重试" }).where("status", "in", ["running", "paused"]).execute();
-  await database.updateTable("agent_members").set({ status: "stopped" }).where("status", "in", ["starting", "running", "ready"]).execute();
+  await database.updateTable("agent_discussions").set({ status: "interrupted", error: "应用重启，未完成回合已中断，请重试" }).where("status", "in", ["running", "paused", "waiting_approval"]).execute();
+  await database.updateTable("agent_members").set({ status: "stopped" }).where("status", "in", ["starting", "running", "ready", "waiting_approval"]).execute();
   await database.updateTable("agent_runs").set({ status: "interrupted", error: "应用重启，运行已中断" }).where("status", "=", "running").execute();
   await database.updateTable("agent_assignments").set({ status: "interrupted" }).where("status", "=", "running").execute();
   await database.updateTable("audit").set({ status: "unknown" }).where("status", "=", "running").execute();

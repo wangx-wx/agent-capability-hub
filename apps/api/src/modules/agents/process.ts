@@ -20,6 +20,7 @@ export class JsonProcess extends EventEmitter {
     super();
     this.child = spawn(command.executable, command.args ?? [], { cwd, stdio: ["pipe", "pipe", "pipe"], detached: process.platform !== "win32" });
     this.child.on("error", (error) => this.fail(error));
+    this.child.stdin.on("error", (error) => this.fail(error));
     this.child.on("close", (code) => this.fail(new Error(`Agent 进程结束 (${code ?? "signal"})${this.stderr ? `：${this.stderr}` : ""}`)));
     this.child.stderr.on("data", (chunk: Buffer) => { this.stderr = (this.stderr + chunk.toString()).slice(-4000); });
     this.child.stdout.on("data", (chunk: Buffer) => {
