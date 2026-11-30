@@ -10,6 +10,8 @@
 
 2026-11-29 更新：本地 Agent 小组协作已实现，支持工作区、四种原生 CLI、主持人分工、讨论评审、授权实施及上下文和工具链路查看，详见[小组实施记录](../20261129-agent-team-implementation.md)。[原规格](../20261129-local-agent-collaboration.md)保留为历史。
 
+2026-11-30 更新：Agent 协作调整为免登录的首页独立 Tab，首版同机运行；项目关联本地文件夹，任务归属项目，右侧查看对应 Agent 的原生会话记录。详见[项目工作台实施记录](../20261130-agent-project-implementation.md)。
+
 ## Problem Statement
 
 团队开始使用 MCP 工具、REST API 和 Agent Skills 后，能力来源分散在不同的 MCP 服务、API 文档和 GitHub 仓库中。管理员难以统一登记可用能力、控制成员能调用哪些工具，也难以追溯 MCP 工具的使用者。用户则需要自行寻找 Skills、辨认适用于哪些 Agent，并手工配置 MCP 连接。

@@ -18,3 +18,5 @@ Agent Capability Hub 设计为单实例自托管能力中台，部署时请注�
 2. **管理员强密码**：在 `.env` 中配置足够强度的 `ADMIN_PASSWORD`，切勿在生产环境使用示例默认密码。
 3. **反向代理与 HTTPS**：生产环境请通过 Nginx / Caddy 等反向代理对外提供 HTTPS，并同源代理 `/api` 与 `/mcp`，同时在 `.env` 中正确配置 `MCP_ALLOWED_ORIGINS`。
 4. **Skills 来源边界**：Skills 广场仅解析公开 GitHub 仓库的元数据，平台不 clone 仓库或代为执行安装命令；用户复制安装命令后在本机执行，请在执行前确认来源仓库可信。
+
+5. **本机 Agent 工作台**：首页 Agent 协作无需登录，其匿名 API 限制本机连接和本机页面来源。使用 `localhost` 或 `127.0.0.1` 访问；平台与浏览器同机运行，CLI 使用后端账号的原生登录和工作区权限。

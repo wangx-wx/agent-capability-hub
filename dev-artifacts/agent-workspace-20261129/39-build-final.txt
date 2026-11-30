@@ -1,0 +1,31 @@
+$ pnpm -r build
+Scope: 2 of 3 workspace projects
+apps/web build$ tsc --noEmit && vite build
+apps/api build$ tsc -p tsconfig.build.json
+apps/api build: Done
+apps/web build: vite v7.3.8 building client environment for production...
+apps/web build: transforming...
+apps/web build: ✓ 2067 modules transformed.
+apps/web build: rendering chunks...
+apps/web build: computing gzip size...
+apps/web build: dist/index.html                                                     1.19 kB │ gzip:   0.62 kB
+apps/web build: dist/assets/jetbrains-mono-vietnamese-wght-normal-Bt-aOZkq.woff2    7.50 kB
+apps/web build: dist/assets/jetbrains-mono-greek-wght-normal-Bw9x6K1M.woff2         9.00 kB
+apps/web build: dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2            10.25 kB
+apps/web build: dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2             11.23 kB
+apps/web build: dist/assets/jetbrains-mono-cyrillic-wght-normal-D73BlboJ.woff2     12.11 kB
+apps/web build: dist/assets/jetbrains-mono-latin-ext-wght-normal-DBQx-q_a.woff2    15.20 kB
+apps/web build: dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2              18.75 kB
+apps/web build: dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2                 19.00 kB
+apps/web build: dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2          25.96 kB
+apps/web build: dist/assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2        40.40 kB
+apps/web build: dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2                 48.26 kB
+apps/web build: dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2             85.07 kB
+apps/web build: dist/assets/index-BQhE44RY.css                                     60.07 kB │ gzip:  13.37 kB
+apps/web build: dist/assets/index-D6-LKoj5.js                                     817.08 kB │ gzip: 244.46 kB
+apps/web build: ✓ built in 4.56s
+apps/web build: (!) Some chunks are larger than 500 kB after minification. Consider:
+apps/web build: - Using dynamic import() to code-split the application
+apps/web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+apps/web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+apps/web build: Done

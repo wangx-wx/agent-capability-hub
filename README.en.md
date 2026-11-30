@@ -29,7 +29,7 @@
 
 ## Key Features
 
-- **Local Agent Discussions**: Admins select a local workspace and launch dedicated Codex, Claude Code, Antigravity CLI, and Pi sessions. The platform routes proposals, peer reviews, revisions, and a final summary, with live output, user input, pause/resume, cancellation, retries, and Markdown export. CLIs must be installed and authenticated. A live backend discussion with all four coding agents has passed; models follow local CLI configuration.
+- **Local Agent Project Workbench**: Open the public Agent collaboration home tab, select a local project folder, and create tasks organized by a host agent. Codex, Claude Code, Antigravity CLI, and Pi collaborate through dedicated sessions. Select an agent to read native inputs, public reasoning, execution records, and results, with targeted supplements, pause/resume, cancellation, retries, and Markdown export.
 - **Public Skills Plaza Homepage**: Visitors land directly on `/` without logging in to browse published skills, filter by repository, pick a target Agent (`antigravity`, `codex`, `claude-code`, `gemini-cli`, `cline`, `opencode`, and 7 more), and copy ready-to-run `npx skills` install commands.
 - **GitHub Skill Source Discovery**: Admins register public GitHub repositories or subpaths, parse `SKILL.md` metadata, and selectively publish skills with `public` or role-gated `restricted` visibility while preserving choices across refreshes.
 - **Unified MCP & REST Integration**: Connect native MCP servers (Streamable HTTP / SSE) with diff-preview tool sync, or map REST APIs into MCP tools via manual definition, OpenAPI specs, or cURL commands—complete with an inline test runner.
@@ -88,7 +88,7 @@ pnpm dev
 
 ## Environment Variables
 
-The discussion workspace is available at `http://localhost:5173/#/agent-discussions` for administrators. Workspace paths and CLI installations belong to the backend machine and OS account. Antigravity uses `agy acp`; run `agy acp --login` for initial authentication. Sessions use native discussion permission restrictions and do not attach to existing terminals or IDE conversations. See the [implementation record](./specs/20261129-agent-collaboration-implementation.md) for interfaces, budgets, and verification limits.
+The Agent workbench is available at `http://localhost:5173/#/agent-discussions` without login. Anonymous Agent APIs accept local connections only; the browser, backend, and CLIs run on the same machine. On macOS, select a project folder through the system picker or enter its absolute path. CLIs must be installed and authenticated under the backend OS account; Antigravity uses `agy acp --login` for initial authentication. See the [project workbench implementation record](./specs/20261130-agent-project-implementation.md) for native records and verification limits.
 
 See [`.env.example`](./.env.example) for the full template:
 

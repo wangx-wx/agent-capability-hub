@@ -1,0 +1,34 @@
+[WebServer] (node:18239) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18257) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18264) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18283) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:18292) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 17 tests using 1 worker
+
+(node:18328) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 test/agent-discussion-console.spec.ts:3:1 › administrator selects a host and inspects a delegated task's context and tool execution (2.8s)
+  ✓   2 test/agent-project-console.spec.ts:3:1 › a visitor opens Agent collaboration from the public home tabs without logging in (524ms)
+  ✓   3 test/agent-project-console.spec.ts:12:1 › projects own their tasks and a visitor reads one agent's native conversation and supplements the host (2.6s)
+  ✓   4 test/audit-analytics-console.spec.ts:3:1 › audit queries update full-result metrics and trends independently of pagination (2.4s)
+  ✓   5 test/audit-analytics-console.spec.ts:62:1 › custom audit ranges validate dates, update hourly trends, and reset all query conditions (1.8s)
+  ✓   6 test/import-console.spec.ts:3:1 › administrator reviews editable REST imports and confirms only supported operations (1.9s)
+  ✓   7 test/import-inputs-console.spec.ts:3:1 › administrator uploads a document, imports a URL and reviews a pasted cURL (3.3s)
+  ✓   8 test/mcp-console.spec.ts:3:1 › administrator registers and confirms MCP tools through the console (2.4s)
+  ✓   9 test/multi-import-console.spec.ts:3:1 › administrator can inspect and call each service created by a multi-target import (2.5s)
+  ✓  10 test/service-reimport-console.spec.ts:3:1 › administrator imports into the selected REST service while retaining tools and grants (2.8s)
+  ✓  11 test/sidebar-collapse-console.spec.ts:3:1 › administrator can collapse and expand the desktop sidebar (1.5s)
+  ✓  12 test/skills-console.spec.ts:3:1 › anonymous visitors land on the Skills plaza at root and can open login (263ms)
+  ✓  13 test/skills-console.spec.ts:12:1 › administrator registers a source and publishes a selected skill for anonymous browsing (1.9s)
+  ✓  14 test/ui-layout-refresh-console.spec.ts:11:1 › refreshed roles top-bar + tabs, skill sources drawer, and skills plaza render cleanly (2.1s)
+  ✓  15 test/ui-polish-console.spec.ts:27:1 › v4 hash routing, guard dialogs, audit filters, tool alignment, and 4 viewports hold (6.8s)
+  ✓  16 test/unified-services-console.spec.ts:3:1 › administrator manages native MCP and manual REST tools through one service menu (3.7s)
+  ✓  17 test/usage-console.spec.ts:3:1 › role grants, user keys, formal calls and private usage statistics form a complete browser loop (3.5s)
+
+  17 passed (47.5s)

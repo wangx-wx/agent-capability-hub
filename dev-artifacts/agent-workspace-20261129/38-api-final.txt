@@ -1,0 +1,141 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/mcp/mcp-reconnect.test.ts (1 test) 1460ms
+   ✓ reconnects after a network failure without replaying the call or changing the confirmed catalog  1459ms
+ ✓ test/audit/audit-analytics.test.ts (7 tests) 1608ms
+   ✓ combines independent audit filters with an inclusive start and exclusive end across time zones  381ms
+ ✓ test/agents/native-session.test.ts (27 tests) 3076ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  348ms
+   ✓ a recreated codex connector resumes its dedicated native conversation  308ms
+ ✓ test/agents/discussions.test.ts (8 tests) 3050ms
+   ✓ agents automatically read and respond to each other's proposals before publishing a final plan  495ms
+   ✓ concurrent start requests cannot create duplicate agent runs  313ms
+   ✓ a completed discussion and its references survive reopening SQLite  361ms
+   ✓ retrying a failed assignment restores public context without repeating the host's completed delegation  686ms
+   ✓ a requirement arriving during final summary is processed before the discussion is completed  630ms
+ ✓ test/mcp/mcp-cancellation.test.ts (1 test) 3368ms
+   ✓ attempts to propagate caller cancellation downstream without replaying the tool  3368ms
+ ✓ test/mcp/mcp-sse.test.ts (1 test) 3432ms
+   ✓ injects static credentials into SSE GET and POST while preserving native media results  3431ms
+ ✓ test/skills/budgets.test.ts (6 tests) 1479ms
+   ✓ marks 'rest_budget' exhaustion as incomplete without publishing a false empty snapshot  322ms
+ ✓ test/mcp/mcp-timeout.test.ts (1 test) 4353ms
+   ✓ times out an issued tool call without automatically sending it again  4351ms
+ ✓ test/skills/publication.test.ts (11 tests) 2232ms
+   ✓ does not leak unpublished or missing managed skills through existing API Key capabilities  391ms
+ ✓ test/agents/shutdown.test.ts (1 test) 1020ms
+   ✓ production shutdown closes an open discussion event stream before destroying SQLite  1019ms
+ ✓ test/auth/auth.test.ts (6 tests) 2112ms
+   ✓ account login > revokes every web session when a user changes their password  637ms
+   ✓ account login > blocks a disabled user immediately and allows the account to be re-enabled  384ms
+   ✓ account login > lets an administrator reset a user's password and revokes the user's sessions  506ms
+ ✓ test/deployment/deployment.test.ts (1 test) 1011ms
+   ✓ binds the production API to the deployment-configured host  982ms
+ ✓ test/agents/transcripts.test.ts (10 tests) 4922ms
+   ✓ a visitor reads the host's native input, reasoning, intermediate messages and tool results across resumed turns  521ms
+   ✓ a visitor reads Claude's native thinking, intermediate reply and paired tool result  334ms
+   ✓ a visitor reads Pi's native conversation and tool records  326ms
+   ✓ Pi transcript replay follows the selected branch rather than displaying abandoned replies  368ms
+   ✓ a missing native file falls back to the task's persisted input, analysis and tool results  431ms
+   ✓ native replay pages older records and reads appended UTF-8 lines once, ignoring a partial final line  475ms
+   ✓ public reasoning missing from a native file remains visible after completion without duplicating tools or answers  362ms
+   ✓ native history interleaves review, implementation and verification in actual task order  538ms
+   ✓ oversized native records are identified explicitly and history responses keep a bounded page size  1276ms
+ ✓ test/skills/discovery.test.ts (10 tests) 1795ms
+ ✓ test/skills/sources.test.ts (3 tests) 599ms
+ ✓ test/agents/public-workbench.test.ts (2 tests) 1005ms
+   ✓ a local visitor can create a project task and run its team without logging in  442ms
+   ✓ a local visitor chooses a project folder through the system picker and can cancel without creating a project  562ms
+ ✓ test/mcp/mcp-call.test.ts (1 test) 756ms
+   ✓ executes an authorized tool with service credentials and records only formal attempts  756ms
+ ✓ test/mcp/mcp-legacy.test.ts (2 tests) 651ms
+   ✓ serves legacy SDK clients without creating an upstream session  304ms
+   ✓ rejects new requests immediately after revoking a connected client's key  345ms
+ ✓ test/agents/team.test.ts (11 tests) 6492ms
+   ✓ a task waiting for a human decision continues after the user replies  504ms
+   ✓ a reply arriving before the host publishes its question cannot leave the task waiting forever  459ms
+   ✓ an invalid host action is corrected in the same native session without dispatching twice  306ms
+   ✓ a host delegates to one selected worker and continues with its actual report  300ms
+   ✓ a completed run preserves public analysis and tool inputs and outputs for later inspection  356ms
+   ✓ a host waits for all invited reviewers and obtains confirmation after revising a disputed plan  629ms
+   ✓ an authorized task reviews first then uses a separate write session and records its delivery  600ms
+   ✓ a targeted addition waits for its worker's next turn and is answered before the host finishes  831ms
+   ✓ a supported native turn receives targeted guidance without creating another worker run  709ms
+   ✓ a failed implementation preserves user changes and records its Git baseline and resulting files  785ms
+   ✓ implementation runs from two tasks cannot overwrite each other's updates in a shared workspace  1014ms
+ ✓ test/mcp/mcp-service-path.test.ts (1 test) 959ms
+   ✓ scopes namespace endpoints and user service catalogs to assigned tools  958ms
+ ✓ test/audit/audit-failure.test.ts (3 tests) 1181ms
+   ✓ does not send a tool call when SQLite cannot establish its audit record  602ms
+   ✓ records malformed tool arguments rejected by the SDK without sending them downstream  310ms
+ ✓ test/audit/audit-query.test.ts (2 tests) 1220ms
+   ✓ records non-negative durationMs on finished calls and keeps null on running/unknown calls  639ms
+   ✓ filters audit records by status and q, clamps limit, and returns total and hasMore  581ms
+ ✓ test/imports/curl/curl-import.test.ts (2 tests) 593ms
+   ✓ previews cURL parameters and service credentials without publishing until administrator confirmation  441ms
+ ✓ test/rest/rest-responses.test.ts (1 test) 494ms
+   ✓ preserves text, empty and error bodies without applying examples or schema defaults  494ms
+ ✓ test/services/service-connection.test.ts (1 test) 453ms
+   ✓ reports SSE authentication failure and lets the administrator correct and test the saved configuration  452ms
+ ✓ test/imports/openapi/openapi.test.ts (1 test) 498ms
+   ✓ groups OpenAPI targets and preserves recursive schemas while excluding unsupported operations  496ms
+ ✓ test/imports/openapi/openapi-anchor.test.ts (1 test) 434ms
+   ✓ retains recursive internal anchors as self-contained references in imported tool schemas  434ms
+ ✓ test/services/admin-counts.test.ts (2 tests) 889ms
+   ✓ returns confirmed toolCount on admin service endpoints  529ms
+   ✓ returns userCount and grantCount on admin roles list  359ms
+ ✓ test/mcp/mcp-lifecycle.test.ts (1 test) 658ms
+   ✓ renames public tools immediately while preserving IDs, grants and historical names  658ms
+ ✓ test/imports/rest-reimport.test.ts (1 test) 512ms
+   ✓ matches reimports by HTTP method and path while preserving grants and unselected tools  511ms
+ ✓ test/agents/workspaces.test.ts (3 tests) 709ms
+   ✓ anonymous visitors and ordinary members cannot access local workspaces or launch agents  347ms
+ ✓ test/mcp/mcp-sync.test.ts (1 test) 395ms
+   ✓ publishes all discovered pages only after administrator confirmation  388ms
+ ✓ test/skills/persistence.test.ts (1 test) 298ms
+ ✓ test/mcp/mcp-access-changes.test.ts (1 test) 552ms
+   ✓ applies changed role grants and revoked keys to new formal calls while retaining user history  551ms
+ ✓ test/mcp/mcp-sync-order.test.ts (1 test) 399ms
+   ✓ invalidates older previews and rejects discovery that arrives after a newer preview  399ms
+ ✓ test/mcp/mcp-discovery-validation.test.ts (1 test) 449ms
+   ✓ does not interpret SDK-excluded invalid tools as administrator-confirmed deletions  449ms
+ ✓ test/imports/openapi/openapi-readonly.test.ts (1 test) 345ms
+   ✓ applies request-direction readOnly across allOf without weakening unrelated required fields  345ms
+ ✓ test/deployment/limits.test.ts (1 test) 397ms
+   ✓ enforces deployment request, streamed response and schema budgets before further work  397ms
+ ✓ test/mcp/mcp-inflight.test.ts (1 test) 470ms
+   ✓ lets an issued call finish after disabling its service while rejecting new calls  470ms
+ ✓ test/imports/openapi/openapi-media.test.ts (1 test) 271ms
+ ✓ test/imports/openapi/openapi-legacy.test.ts (1 test) 407ms
+   ✓ preserves OpenAPI 3.0 nullable, enum, exclusive bounds and request-only required semantics  407ms
+ ✓ test/imports/openapi/openapi-inputs.test.ts (1 test) 266ms
+ ✓ test/mcp/mcp-tool-history.test.ts (1 test) 419ms
+   ✓ preserves grants on schema updates but assigns a fresh unauthorized ID when a deleted tool reappears  419ms
+ ✓ test/mcp/mcp.test.ts (1 test) 288ms
+ ✓ test/services/tool-management.test.ts (1 test) 410ms
+   ✓ edits a REST tool without losing grants and explicitly deletes it without losing history  409ms
+ ✓ test/rest/rest.test.ts (1 test) 438ms
+   ✓ executes confirmed REST mappings with grouped inputs and protected service headers  437ms
+ ✓ test/rest/rest-identity.test.ts (1 test) 378ms
+   ✓ prevents ambiguous HTTP method and path identities during manual creation and editing  377ms
+ ✓ test/rest/rest-path.test.ts (1 test) 358ms
+   ✓ rejects dot path segments that URL normalization would silently route elsewhere  353ms
+ ✓ test/imports/openapi/openapi-parameters.test.ts (1 test) 310ms
+   ✓ previews referenced and composed parameter serialization without discarding their constraints  308ms
+ ✓ test/services/services.test.ts (1 test) 154ms
+ ✓ test/services/service-kind.test.ts (1 test) 189ms
+ ✓ test/mcp/mcp-origin.test.ts (1 test) 174ms
+ ✓ test/imports/openapi/openapi-dialect.test.ts (1 test) 182ms
+ ✓ test/imports/curl/curl-rejection.test.ts (1 test) 187ms
+ ✓ test/resources/capabilities.test.ts (1 test) 289ms
+ ✓ test/agents/events.test.ts (1 test) 332ms
+   ✓ a browser receives persisted discussion snapshots and user input through the authenticated event stream  331ms
+ ✓ test/deployment/health.test.ts (1 test) 18ms
+ ✓ test/services/tool-names.test.ts (1 test) 174ms
+
+ Test Files  58 passed (58)
+      Tests  156 passed (156)
+   Start at  09:52:48
+   Duration  13.14s (transform 1.18s, setup 0ms, collect 39.29s, tests 61.57s, environment 7ms, prepare 4.13s)
+
