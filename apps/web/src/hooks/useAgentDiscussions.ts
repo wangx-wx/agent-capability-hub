@@ -12,6 +12,7 @@ export function useAgentDiscussions() {
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
   const [runDetail, setRunDetail] = useState<RunDetail | null>(null);
+  const [recordRevision, setRecordRevision] = useState(0);
   const accept = useCallback((value: DiscussionDetail) => {
     setDetail(value);
     setTopics((list) => list.some((topic) => topic.id === value.discussion.id)
@@ -43,6 +44,7 @@ export function useAgentDiscussions() {
     stream.addEventListener("run-event", event => {
       if (!active) return;
       const value = JSON.parse((event as MessageEvent).data) as RunEvent;
+      setRecordRevision(current => current + 1);
       setRunDetail(current => current?.run.id === value.runId && !current.events.some(item => item.sequence === value.sequence)
         ? { ...current, run: value.type === "run_completed" ? { ...current.run, status: value.data.status as string, error: value.data.error as string ?? null }
           : value.type === "changes" ? { ...current.run, changes: JSON.stringify(value.data) } : current.run, events: [...current.events, value] } : current);
@@ -110,5 +112,6 @@ export function useAgentDiscussions() {
     accept(await api<DiscussionDetail>(`/api/agent-discussions/${selected}/messages`, { method: "POST", body: JSON.stringify({ text, recipient }) }));
   });
   const viewRun = (id: string) => perform(async () => { setRunDetail(await api<RunDetail>(`/api/agent-discussions/${selected}/runs/${id}`)); });
-  return { workspaces, agents, topics, detail, selected, select, error, connected, busy, saveWorkspace, create, action, send, runDetail, viewRun, closeRun: () => setRunDetail(null) };
+  const chooseFolder = () => perform(async () => (await api<{ path: string | null }>("/api/agent-workspaces/select-folder", { method: "POST" })).path);
+  return { workspaces, agents, topics, detail, selected, select, error, connected, busy, saveWorkspace, create, action, send, runDetail, viewRun, chooseFolder, recordRevision, closeRun: () => setRunDetail(null) };
 }

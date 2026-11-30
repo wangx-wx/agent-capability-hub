@@ -13,6 +13,9 @@ export interface AgentRun { id: string; sequence: number; assignmentId: string |
 export interface RunEvent { sequence: number; runId: string | null; type: string; createdAt: string; data: Record<string, unknown> }
 export interface RunDetail { run: AgentRun & { prompt: string; output: string | null; changes: string | null }; events: RunEvent[] }
 export interface DiscussionDetail { discussion: Discussion; members: DiscussionMember[]; messages: DiscussionMessage[]; assignments: AgentAssignment[]; runs: AgentRun[] }
+export interface TranscriptEntry { id: string; sessionId: string; order: number; type: "input" | "message" | "thinking" | "tool_call" | "tool_result" | "activity" | "error";
+  text: string; source: "native" | "platform"; timestamp?: string; tool?: string; callId?: string; input?: unknown; channel?: string; truncated?: boolean }
+export interface TranscriptPage { entries: TranscriptEntry[]; sessions: Array<{ id: string; source: string; path?: string }>; previousCursor: string | null; total: number; generation: string }
 export const AGENT_NAMES: Record<string, string> = { codex: "Codex", claude: "Claude Code", antigravity: "Antigravity CLI", pi: "Pi", user: "你" };
 export const STAGE_NAMES = ["等待开始", "独立提案", "相互审阅", "修订方案", "汇总结果"];
 export const STATUS_NAMES: Record<string, string> = { draft: "待开始", running: "进行中", paused: "已暂停", waiting_user: "等待你的决定", completed: "任务已完成", cancelled: "已取消", failed: "执行失败", interrupted: "执行中断", pending: "尚未派工", queued: "等待执行", starting: "正在启动", ready: "等待下一轮", stopped: "已停止", responded: "已回应", delivered: "已投递" };
