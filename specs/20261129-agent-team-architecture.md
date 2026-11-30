@@ -1,5 +1,7 @@
 # Agent 小组技术规格
 
+> 2026-11-30 取代说明：本文中的 `agent-team/v1` 强 JSON 动作协议、`readonly / workspace_write` 权限二分、禁止主持人自执行及 `agent_run_events` 过程落库，已被 [Agent 原生协作、`@` 接力与会话渲染重构规格](20261130-agent-native-mention-collab.md) 取代；原文保留用于追溯。
+
 2026-11-30 入口与记录更新：已交付免登录同机项目工作台及原生会话记录，见[最新实施记录](20261130-agent-project-implementation.md)。本文原入口、布局和记录说明保留为历史，对应现行要求以新记录为准。
 
 2026-11-29，用户授权开始开发。沿用 `dev_agent_collab_261129` 和已确认的三类 TDD 公共边界；每个行为完成即提交，整体交付后等待用户确认再合并，不推送。
