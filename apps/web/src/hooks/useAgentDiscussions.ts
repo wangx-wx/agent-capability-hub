@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "../lib/api";
-import type { AgentWorkspace, CodingAgent, Discussion, DiscussionDetail, AgentRun, DiscussionMessage, AgentAssignment, RunDetail, RunEvent } from "../types/agents";
+import type { AgentWorkspace, CodingAgent, Discussion, DiscussionDetail, AgentRun, DiscussionMessage, AgentAssignment, PendingApproval, RunDetail, RunEvent } from "../types/agents";
 
 export function useAgentDiscussions() {
   const [workspaces, setWorkspaces] = useState<AgentWorkspace[]>([]);
@@ -74,6 +74,16 @@ export function useAgentDiscussions() {
         if (value.type === "input_status") updated = { ...current, messages: current.messages.map(message => (data.ids as string[]).includes(message.id) ? { ...message, inputStatus: data.status as string } : message) };
         if (value.type === "member_status") updated = { ...current, members: current.members.map(member => member.id === data.id ? { ...member, status: data.status as string, error: data.error as string ?? null } : member) };
         if (value.type === "members_stopped") updated = { ...current, members: current.members.map(member => ({ ...member, status: (data.members as Array<{ id: string; status: string }>).find(item => item.id === member.id)?.status ?? member.status, text: "" })) };
+        if (value.type === "approval_required") {
+          const approval = data.approval as PendingApproval;
+          const list = current.approvals ?? [];
+          updated = { ...current, approvals: list.some(item => item.id === approval.id) ? list : [...list, approval],
+            members: current.members.map(member => member.kind === approval.kind ? { ...member, status: "waiting_approval" } : member) };
+        }
+        if (value.type === "approval_resolved") {
+          updated = { ...current, approvals: (current.approvals ?? []).filter(item => item.id !== data.id),
+            members: current.members.map(member => member.kind === data.kind ? { ...member, status: "running" } : member) };
+        }
         if (value.type === "run_completed") {
           const run = current.runs.find(item => item.id === value.runId);
           updated = { ...updated, assignments: current.assignments.map(assignment => assignment.id === run?.assignmentId ? { ...assignment, status: data.status as string } : assignment) };
@@ -105,13 +115,16 @@ export function useAgentDiscussions() {
     const value = await api<DiscussionDetail>("/api/agent-discussions", { method: "POST", body: JSON.stringify(input) });
     select(value.discussion.id); accept(value);
   });
-  const action = (name: "start" | "pause" | "cancel") => perform(async () => {
+  const action = (name: "start" | "pause" | "cancel" | "continue") => perform(async () => {
     accept(await api<DiscussionDetail>(`/api/agent-discussions/${selected}/${name}`, { method: "POST" }));
+  });
+  const resolveApproval = (approvalId: string, decision: "allow" | "deny") => perform(async () => {
+    accept(await api<DiscussionDetail>(`/api/agent-discussions/${selected}/approvals/${approvalId}`, { method: "POST", body: JSON.stringify({ decision }) }));
   });
   const send = (text: string, recipient?: string) => perform(async () => {
     accept(await api<DiscussionDetail>(`/api/agent-discussions/${selected}/messages`, { method: "POST", body: JSON.stringify({ text, recipient }) }));
   });
   const viewRun = (id: string) => perform(async () => { setRunDetail(await api<RunDetail>(`/api/agent-discussions/${selected}/runs/${id}`)); });
   const chooseFolder = () => perform(async () => (await api<{ path: string | null }>("/api/agent-workspaces/select-folder", { method: "POST" })).path);
-  return { workspaces, agents, topics, detail, selected, select, error, connected, busy, saveWorkspace, create, action, send, runDetail, viewRun, chooseFolder, recordRevision, closeRun: () => setRunDetail(null) };
+  return { workspaces, agents, topics, detail, selected, select, error, connected, busy, saveWorkspace, create, action, resolveApproval, send, runDetail, viewRun, chooseFolder, recordRevision, closeRun: () => setRunDetail(null) };
 }

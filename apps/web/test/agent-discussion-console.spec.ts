@@ -1,41 +1,39 @@
 import { expect, test } from "@playwright/test";
 
-test("administrator selects a host and inspects a delegated task's context and tool execution", async ({ page }) => {
+test("administrator runs a multi-agent @mention task and switches between timeline and native transcript", async ({ page }) => {
   await page.goto("/#/overview");
   await page.getByLabel("账号").fill("browser-admin");
   await page.getByLabel("密码", { exact: true }).fill("browser-test-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();
   await page.getByRole("button", { name: "Skills 广场", exact: true }).click();
   await page.getByRole("tab", { name: "Agent 协作", exact: true }).click();
+
   await page.getByRole("button", { name: "添加项目", exact: true }).click();
   await page.getByLabel("项目名称").fill("Local project");
   const workspace = await page.request.get("http://127.0.0.1:3310/__fixture__/workspace");
   await page.getByLabel("项目目录").fill((await workspace.json()).legacyPath);
   await page.getByRole("button", { name: "保存项目", exact: true }).click();
+
   await page.getByRole("button", { name: "新建任务", exact: true }).click();
   await page.getByLabel("任务名称").fill("Refund architecture");
   await page.getByLabel("任务目标").fill("设计退款架构");
   await page.getByLabel("选择 Claude Code").check();
   await page.getByLabel("选择 Antigravity CLI").check();
   await page.getByRole("button", { name: "创建任务", exact: true }).click();
+
   await page.getByLabel("补充要求").fill("增加 REQUIRE-901");
-  await page.getByRole("button", { name: "发送补充", exact: true }).click();
-  await page.getByRole("button", { name: "开始任务", exact: true }).click();
-  await expect(page.getByRole("status", { name: "任务状态" })).toContainText("任务已完成");
-  await expect(page.getByLabel("最终方案")).toContainText("用户补充 REQUIRE-901 已纳入");
-  await page.getByText("任务目标、分工与上下文", { exact: true }).click();
-  await expect(page.getByLabel("分工记录")).toContainText("检查异步回调和幂等约束");
-  await page.getByRole("button", { name: "查看 Claude Code 运行" }).click();
-  await expect(page.getByRole("region", { name: "运行详情" })).toContainText("核对接口和文件");
-  await page.getByText("实际发送的上下文", { exact: true }).click();
-  await expect(page.getByRole("region", { name: "运行详情" })).toContainText("先检查退款状态机");
-  await page.getByText("Read · read-1", { exact: true }).click();
-  await expect(page.getByRole("region", { name: "运行详情" })).toContainText("仓库说明");
-  await page.getByRole("button", { name: "关闭运行详情" }).click();
+  await page.getByRole("button", { name: "发送", exact: true }).click();
+  await expect(page.getByRole("status", { name: "任务状态" })).toContainText("等待你的指令");
+
+  const timeline = page.getByRole("region", { name: "协作主线", exact: true });
+  await expect(timeline).toContainText("用户补充 REQUIRE-901 已纳入");
+  await expect(timeline).toContainText("异步回调需要幂等处理");
+
+  await page.getByText("任务目标与成员提示词", { exact: true }).click();
+  await expect(page.getByText("设计退款架构")).toBeVisible();
+
   await page.reload();
-  await expect(page.getByLabel("最终方案")).toContainText("异步回调审查");
-  await page.screenshot({ path: "../../dev-artifacts/agent-workspace-20261129/context-desktop.png", fullPage: true });
+  await expect(page.getByRole("region", { name: "协作主线", exact: true })).toContainText("异步回调审查");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: "../../dev-artifacts/agent-workspace-20261129/context-mobile.png", fullPage: true });
 });

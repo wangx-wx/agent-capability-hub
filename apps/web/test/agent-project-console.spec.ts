@@ -9,7 +9,7 @@ test("a visitor opens Agent collaboration from the public home tabs without logg
   await expect(page.getByRole("heading", { name: "Skills 广场", exact: true })).toBeVisible();
 });
 
-test("projects own their tasks and a visitor reads one agent's native conversation and supplements the host", async ({ page }) => {
+test("projects own their tasks with dual timeline and collapsible native transcript views", async ({ page }) => {
   await page.goto("/#/agent-discussions");
   await page.getByRole("button", { name: "添加项目", exact: true }).click();
   await page.getByLabel("项目名称").fill("Project Alpha");
@@ -18,27 +18,42 @@ test("projects own their tasks and a visitor reads one agent's native conversati
   const directories = await workspace.json();
   await expect(page.getByLabel("项目目录")).toHaveValue(directories.path);
   await page.getByRole("button", { name: "保存项目", exact: true }).click();
+
   await page.getByRole("button", { name: "为 Project Alpha 新建任务" }).click();
   await page.getByLabel("任务名称").fill("Refund architecture");
   await page.getByLabel("任务目标").fill("设计退款状态机");
   await page.getByLabel("选择 Claude Code").check();
+  await page.getByText("编辑 Codex 协作提示词").click();
+  await page.getByLabel("Codex 协作提示词").fill("请先分析并与 @claude 协作完成退款设计。");
   await page.getByRole("button", { name: "创建任务", exact: true }).click();
   await expect(page.getByRole("region", { name: "项目 Project Alpha", exact: true })).toContainText("Refund architecture");
+
   await page.getByLabel("补充要求").fill("增加 REQUIRE-901");
-  await page.getByRole("button", { name: "发送补充", exact: true }).click();
-  await page.getByRole("button", { name: "开始任务", exact: true }).click();
-  await expect(page.getByRole("status", { name: "任务状态" })).toContainText("任务已完成");
-  await expect(page.getByLabel("最终方案")).toContainText("REQUIRE-901 已纳入");
+  await page.getByRole("button", { name: "发送", exact: true }).click();
+  await expect(page.getByRole("status", { name: "任务状态" })).toContainText("等待你的指令");
+
+  const timeline = page.getByRole("region", { name: "协作主线", exact: true });
+  await expect(timeline).toContainText("REQUIRE-901 已纳入");
+  await page.screenshot({ path: "../../dev-artifacts/agent-native-collab-20261130/timeline-desktop.png", fullPage: true });
+
   await page.getByRole("tab", { name: "Claude Code", exact: true }).click();
   const transcript = page.getByRole("region", { name: "Agent 会话记录", exact: true });
-  await expect(transcript).toContainText("后端需要检查幂等约束");
-  await expect(transcript).toContainText("我正在检查后端接口。");
-  await expect(transcript).toContainText("原生文件中的仓库说明");
   await expect(transcript).toContainText("原生会话记录");
+  await expect(transcript).toContainText("我正在检查后端接口。");
+  await expect(transcript).toContainText("思考过程");
+  await page.getByRole("button", { name: "展开过程", exact: true }).click();
+  await expect(transcript).toContainText("后端需要检查幂等约束");
+  await expect(transcript).toContainText("原生文件中的仓库说明");
+
   await page.reload();
   await expect(page.getByRole("tab", { name: "Claude Code", exact: true })).toHaveAttribute("aria-selected", "true");
-  await expect(transcript).toContainText("原生文件中的仓库说明");
-  await page.screenshot({ path: "../../dev-artifacts/agent-workspace-20261129/projects-desktop.png", fullPage: true });
+  await expect(transcript).toContainText("我正在检查后端接口。");
+
+  await page.getByLabel("补充要求").fill("@cl");
+  await expect(page.getByRole("listbox", { name: "成员 @ 补全" })).toContainText("@claude");
+  await page.getByRole("listbox", { name: "成员 @ 补全" }).getByText("@claude").click();
+  await expect(page.getByLabel("补充要求")).toHaveValue("@claude ");
+
   await page.getByRole("button", { name: "添加项目", exact: true }).click();
   await page.getByLabel("项目名称").fill("Project Beta");
   await page.getByLabel("项目目录").fill(directories.secondaryPath);
@@ -46,7 +61,8 @@ test("projects own their tasks and a visitor reads one agent's native conversati
   await expect(page.getByRole("region", { name: "项目 Project Beta", exact: true })).not.toContainText("Refund architecture");
   await page.getByRole("region", { name: "项目 Project Alpha", exact: true }).getByRole("button", { name: "任务 Refund architecture", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Refund architecture", exact: true })).toBeVisible();
+
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: "../../dev-artifacts/agent-workspace-20261129/projects-mobile.png", fullPage: true });
+  await page.screenshot({ path: "../../dev-artifacts/agent-native-collab-20261130/transcript-mobile.png", fullPage: true });
 });
