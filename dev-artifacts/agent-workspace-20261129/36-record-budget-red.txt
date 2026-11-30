@@ -1,0 +1,39 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/transcripts.test.ts (10 tests | 1 failed) 2306ms
+   ✓ a visitor reads the host's native input, reasoning, intermediate messages and tool results across resumed turns 254ms
+   ✓ a visitor reads Claude's native thinking, intermediate reply and paired tool result 218ms
+   ✓ a visitor reads Pi's native conversation and tool records 212ms
+   ✓ a visitor reads Antigravity's native thinking and execution steps 210ms
+   ✓ Pi transcript replay follows the selected branch rather than displaying abandoned replies 209ms
+   ✓ a missing native file falls back to the task's persisted input, analysis and tool results 215ms
+   ✓ native replay pages older records and reads appended UTF-8 lines once, ignoring a partial final line 214ms
+   ✓ public reasoning missing from a native file remains visible after completion without duplicating tools or answers 208ms
+   ✓ native history interleaves review, implementation and verification in actual task order 256ms
+   × oversized native records are identified explicitly and history responses keep a bounded page size 310ms
+     → expected 9445715 to be less than 2097152
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/transcripts.test.ts > oversized native records are identified explicitly and history responses keep a bounded page size
+AssertionError: expected 9445715 to be less than 2097152
+ ❯ test/agents/transcripts.test.ts:142:42
+    140|   appendFileSync(first.sessions[0].path, Array.from({ length: 12 }, ()…
+    141|   const replay = await visitor.get(`${url}?limit=100`).expect(200);
+    142|   expect(Buffer.byteLength(replay.text)).toBeLessThan(2_097_152);
+       |                                          ^
+    143|   expect(replay.body.previousCursor).not.toBe(null);
+    144|   const older = (await visitor.get(`${url}?limit=100&before=${encodeUR…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 passed (10)
+   Start at  09:50:11
+   Duration  2.96s (transform 190ms, setup 0ms, collect 459ms, tests 2.31s, environment 0ms, prepare 35ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/transcripts.test.ts

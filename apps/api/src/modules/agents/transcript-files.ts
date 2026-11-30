@@ -71,6 +71,10 @@ export class TranscriptFiles {
                 if (node.entries.length || node.parent !== undefined) state.nodes.set(node.key, node);
               }
             } catch { /* A malformed native record does not prevent reading later records. */ }
+          } else {
+            const key = `oversized:${state.line}`;
+            state.nodes.set(key, { key, entries: [{ id: `${sessionId}:${key}`, sessionId, source: "native", type: "activity",
+              text: "原生记录过长（超过 2 MiB），此条内容已跳过。", truncated: true }] });
           }
           state.skipping = false; remaining = remaining.subarray(end + 1);
         }
@@ -87,7 +91,7 @@ export class TranscriptFiles {
         seen.add(key); const node = state.nodes.get(key); if (!node) break;
         branch.push(node); key = node.parent;
       }
-      nodes = branch.reverse();
+      nodes = [...branch.reverse(), ...nodes.filter(node => node.key.startsWith("oversized:"))];
     }
     return { path, generation: state.generation, entries: nodes.flatMap(node => node.entries) };
   }

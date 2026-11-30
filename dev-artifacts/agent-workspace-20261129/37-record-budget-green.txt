@@ -1,0 +1,11 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/transcripts.test.ts (10 tests) 2541ms
+   ✓ oversized native records are identified explicitly and history responses keep a bounded page size  513ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  09:51:20
+   Duration  3.19s (transform 183ms, setup 0ms, collect 466ms, tests 2.54s, environment 0ms, prepare 39ms)
+

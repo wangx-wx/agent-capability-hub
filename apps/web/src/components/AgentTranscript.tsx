@@ -26,7 +26,7 @@ function Entry({ entry }: { entry: TranscriptEntry }) {
   if (entry.type === "thinking") return <details open className="border-l-2 border-[var(--accent-border)] pl-4"><summary className="cursor-pointer flex gap-2 items-center text-xs text-[var(--text-tertiary)]"><Brain size={14} />思考记录</summary><div className="text-[var(--text-secondary)]"><RichText text={entry.text} /></div></details>;
   if (entry.type === "tool_call") return <details open className="rounded-lg border border-[var(--border-subtle)] p-3"><summary className="cursor-pointer flex gap-2 items-center text-xs font-mono"><Terminal size={14} />{entry.tool ?? entry.text}<span className="text-[var(--text-tertiary)]">{entry.callId}</span></summary><pre className={code}>{typeof entry.input === "string" ? entry.input : JSON.stringify(entry.input, null, 2)}</pre></details>;
   if (entry.type === "tool_result" || entry.type === "activity") return <details open className="rounded-lg border border-[var(--border-subtle)] p-3"><summary className="cursor-pointer text-xs font-medium text-[var(--text-secondary)]">{entry.type === "tool_result" ? "执行结果" : "执行记录"}{entry.tool && ` · ${entry.tool}`}</summary><pre className={code}>{entry.text.split("\n").map((line, index) => <span key={index} className={cn("block", line.startsWith("+") && "text-[var(--status-ok)]", line.startsWith("-") && "text-[var(--status-err)]")}>{line || " "}</span>)}</pre></details>;
-  return <div className={entry.type === "error" ? "text-[var(--status-err)]" : "text-[var(--text-primary)]"}><Message text={entry.text} />{entry.truncated && <p className="text-xs text-[var(--text-tertiary)]">此记录内容已截断。</p>}</div>;
+  return <div className={entry.type === "error" ? "text-[var(--status-err)]" : "text-[var(--text-primary)]"}><Message text={entry.text} /></div>;
 }
 
 export function AgentTranscript({ taskId, kind, revision }: { taskId: string; kind: AgentKind; revision: number }) {
@@ -46,7 +46,7 @@ export function AgentTranscript({ taskId, kind, revision }: { taskId: string; ki
         {state.error && <p role="alert" className="text-[13px] text-[var(--status-err)]">{state.error}</p>}
         {state.page?.previousCursor && <Button size="sm" loading={state.loadingOlder} onClick={() => { follow.current = false; setFollowing(false); void state.older(); }}>加载更早记录</Button>}
         {!state.page?.entries.length && <div className="py-12 text-center text-[13px] text-[var(--text-tertiary)]"><Terminal size={28} className="mx-auto mb-3" />{state.page ? "此 Agent 尚无执行记录，收到分工后会在这里显示。" : "正在读取会话记录…"}</div>}
-        {state.page?.entries.map(entry => <article key={entry.id} aria-label={`${entry.type} 记录`} className="min-w-0"><Entry entry={entry} /></article>)}
+        {state.page?.entries.map(entry => <article key={entry.id} aria-label={`${entry.type} 记录`} className="min-w-0"><Entry entry={entry} />{entry.truncated && <p className="mt-2 text-xs text-[var(--text-tertiary)]">此记录内容已截断或跳过。</p>}</article>)}
         {state.page?.sessions.length ? <details className="text-xs text-[var(--text-tertiary)]"><summary className="cursor-pointer">会话来源</summary>{state.page.sessions.map(session => <div key={session.id} className="mt-2 break-all">{session.id}<br />{session.path ?? "原生文件未找到，显示平台已保存的执行记录。"}</div>)}</details> : null}
       </div>
     </div>

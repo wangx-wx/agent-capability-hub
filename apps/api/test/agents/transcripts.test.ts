@@ -130,3 +130,23 @@ it("native history interleaves review, implementation and verification in actual
   const reports = replay.entries.filter((entry: any) => entry.type === "message" && entry.text.startsWith('{"action":"report"')).map((entry: any) => JSON.parse(entry.text).summary);
   expect(reports).toEqual(["异步回调需要幂等处理，状态机方案可行。", "已写入 delivery.md，异步回调设计已验证。", "已验收异步回调的实现。"]);
 });
+
+it("oversized native records are identified explicitly and history responses keep a bounded page size", async () => {
+  const { visitor, id } = await team();
+  const url = `/api/agent-discussions/${id}/agents/codex/transcript`;
+  const first = (await visitor.get(url).expect(200)).body;
+  appendFileSync(first.sessions[0].path, JSON.stringify({ type: "response_item", payload: { type: "message", role: "assistant", content: [{ type: "output_text", text: "x".repeat(2_200_000) }] } }) + "\n");
+  const record = JSON.stringify({ type: "response_item", payload: { type: "message", role: "assistant", content: [{ type: "output_text", text: "正文".repeat(150000) }] } });
+  appendFileSync(first.sessions[0].path, Array.from({ length: 12 }, () => record).join("\n") + "\n");
+  const replay = await visitor.get(`${url}?limit=100`).expect(200);
+  expect(Buffer.byteLength(replay.text)).toBeLessThan(2_097_152);
+  expect(replay.body.previousCursor).not.toBe(null);
+  const collected = [...replay.body.entries];
+  let cursor = replay.body.previousCursor;
+  for (let i = 0; cursor && i < 20; i++) {
+    const older = await visitor.get(`${url}?limit=100&before=${encodeURIComponent(cursor)}`).expect(200);
+    expect(Buffer.byteLength(older.text)).toBeLessThan(2_097_152);
+    collected.push(...older.body.entries); cursor = older.body.previousCursor;
+  }
+  expect(collected.some((entry: any) => entry.truncated && entry.text.includes("原生记录过长"))).toBe(true);
+});

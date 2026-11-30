@@ -63,9 +63,15 @@ export function registerTranscripts(router: Router, database: Kysely<DatabaseSch
       }
     }
     entries.sort((a, b) => (runOrder.get(a.id) ?? 0) - (runOrder.get(b.id) ?? 0));
+    for (const entry of entries) {
+      if (entry.text.length > 262144) { entry.text = entry.text.slice(0, 262144); entry.truncated = true; }
+      const input = entry.input === undefined ? "" : JSON.stringify(entry.input);
+      if (input.length > 262144) { entry.input = input.slice(0, 262144); entry.truncated = true; }
+    }
     const at = before === undefined ? entries.length : entries.findIndex(entry => entry.id === before);
     const end = at < 0 ? entries.length : at;
-    const start = Math.max(0, end - limit);
+    let start = Math.max(0, end - limit);
+    while (start < end - 1 && Buffer.byteLength(JSON.stringify(entries.slice(start, end))) > 1_900_000) start++;
     response.json({ entries: entries.slice(start, end).map((entry, index) => ({ ...entry, order: start + index })), sessions,
       previousCursor: start > 0 ? entries[start].id : null, total: entries.length, generation: sessions.map(session => `${session.id}:${session.generation}`).join(",") });
   });
