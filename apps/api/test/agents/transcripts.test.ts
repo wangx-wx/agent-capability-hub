@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, appendFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { tmpdir } from "node:os";
 import request from "supertest";
@@ -110,4 +110,16 @@ it("native replay pages older records and reads appended UTF-8 lines once, ignor
   expect(updated.total).toBe(initial.total + 1);
   expect((await visitor.get(url).expect(200)).body.total).toBe(updated.total);
   await visitor.get(`/api/agent-discussions/${id}/agents/pi/transcript`).expect(404);
+});
+
+it("public reasoning missing from a native file remains visible after completion without duplicating tools or answers", async () => {
+  const { visitor, id } = await team();
+  const url = `/api/agent-discussions/${id}/agents/claude/transcript`;
+  const first = (await visitor.get(url).expect(200)).body;
+  const path = first.sessions[0].path;
+  writeFileSync(path, readFileSync(path, "utf8").replace("后端需要检查幂等约束", ""));
+  const replay = (await visitor.get(url).expect(200)).body;
+  expect(replay.entries.find((entry: any) => entry.type === "thinking").text).toBe("核对接口和文件");
+  expect(replay.entries.filter((entry: any) => entry.type === "tool_call")).toHaveLength(1);
+  expect(replay.entries.filter((entry: any) => entry.type === "message" && entry.text.includes('"action":"report"'))).toHaveLength(1);
 });

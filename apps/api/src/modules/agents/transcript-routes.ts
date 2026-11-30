@@ -24,8 +24,15 @@ export function registerTranscripts(router: Router, database: Kysely<DatabaseSch
       const native = await files.read(kind as AgentKind, sessionId);
       sessions.push({ id: sessionId, source: native ? "native" : "platform", path: native?.path, generation: native?.generation ?? 0 });
       if (native) entries.push(...native.entries);
-      for (const run of runs.filter(value => value.sessionId === sessionId)) {
-        if (native?.entries.length && run.status !== "running") continue;
+      const sessionRuns = runs.filter(value => value.sessionId === sessionId);
+      for (const [runIndex, run] of sessionRuns.entries()) {
+        const nativeEntries = native?.entries ?? [];
+        let inputAt = -1;
+        nativeEntries.forEach((entry, index) => { if (entry.type === "input" && entry.text.includes(run.prompt)) inputAt = index; });
+        if (nativeEntries.length && run.status !== "running" && inputAt < 0) continue;
+        const nextPrompt = sessionRuns[runIndex + 1]?.prompt;
+        const end = nextPrompt ? nativeEntries.findIndex((entry, index) => index > inputAt && entry.type === "input" && entry.text.includes(nextPrompt)) : -1;
+        const current = inputAt >= 0 ? nativeEntries.slice(inputAt, end >= 0 ? end : undefined) : [];
         const events = await database.selectFrom("agent_run_events").selectAll().where("runId", "=", run.id).orderBy("sequence").execute();
         const live: TranscriptEntry[] = [{ id: `platform:${run.id}:input`, sessionId, type: "input", text: run.prompt, timestamp: run.startedAt, source: "platform" }];
         for (const event of events) {
@@ -42,11 +49,13 @@ export function registerTranscripts(router: Router, database: Kysely<DatabaseSch
         }
         if (run.output && !live.some(entry => entry.type === "message")) live.push({ id: `platform:${run.id}:output`, sessionId, type: "message", text: run.output, source: "platform" });
         if (run.error) live.push({ id: `platform:${run.id}:error`, sessionId, type: "error", text: run.error, source: "platform" });
-        const nativeEntries = native?.entries ?? [];
-        const inputAt = nativeEntries.findLastIndex(entry => entry.type === "input" && entry.text.includes(run.prompt));
-        const current = inputAt >= 0 ? nativeEntries.slice(inputAt) : [];
-        for (const entry of live) if (!current.some(item => item.type === entry.type &&
-          (entry.callId ? item.callId === entry.callId : item.text === entry.text || item.text.startsWith(entry.text)))) entries.push(entry);
+        const same = (item: TranscriptEntry, entry: TranscriptEntry) => item.type === entry.type &&
+          (entry.callId ? item.callId === entry.callId : item.text === entry.text || item.text.startsWith(entry.text));
+        for (const [index, entry] of live.entries()) {
+          if (current.some(item => same(item, entry)) || (["message", "thinking"].includes(entry.type) && current.filter(item => item.type === entry.type).map(item => item.text).join("").includes(entry.text))) continue;
+          const following = live.slice(index + 1).map(value => current.find(item => same(item, value))).find(Boolean);
+          if (following) entries.splice(entries.indexOf(following), 0, entry); else entries.push(entry);
+        }
       }
     }
     const at = before === undefined ? entries.length : entries.findIndex(entry => entry.id === before);

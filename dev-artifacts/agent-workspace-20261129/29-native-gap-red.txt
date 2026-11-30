@@ -1,0 +1,37 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/transcripts.test.ts (8 tests | 1 failed) 1768ms
+   ✓ a visitor reads the host's native input, reasoning, intermediate messages and tool results across resumed turns 251ms
+   ✓ a visitor reads Claude's native thinking, intermediate reply and paired tool result 212ms
+   ✓ a visitor reads Pi's native conversation and tool records 209ms
+   ✓ a visitor reads Antigravity's native thinking and execution steps 206ms
+   ✓ Pi transcript replay follows the selected branch rather than displaying abandoned replies 234ms
+   ✓ a missing native file falls back to the task's persisted input, analysis and tool results 219ms
+   ✓ native replay pages older records and reads appended UTF-8 lines once, ignoring a partial final line 213ms
+   × public reasoning missing from a native file remains visible after completion without duplicating tools or answers 223ms
+     → Cannot read properties of undefined (reading 'text')
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/transcripts.test.ts > public reasoning missing from a native file remains visible after completion without duplicating tools or answers
+TypeError: Cannot read properties of undefined (reading 'text')
+ ❯ test/agents/transcripts.test.ts:122:71
+    120|   writeFileSync(path, readFileSync(path, "utf8").replace("后端需要检查幂等约束",…
+    121|   const replay = (await visitor.get(url).expect(200)).body;
+    122|   expect(replay.entries.find((entry: any) => entry.type === "thinking"…
+       |                                                                       ^
+    123|   expect(replay.entries.filter((entry: any) => entry.type === "tool_ca…
+    124|   expect(replay.entries.filter((entry: any) => entry.type === "message…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  09:40:53
+   Duration  2.38s (transform 188ms, setup 0ms, collect 449ms, tests 1.77s, environment 0ms, prepare 37ms)
+
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/agents/transcripts.test.ts

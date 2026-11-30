@@ -1,0 +1,10 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/transcripts.test.ts (8 tests) 1816ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  09:42:26
+   Duration  2.48s (transform 192ms, setup 0ms, collect 479ms, tests 1.82s, environment 0ms, prepare 38ms)
+
