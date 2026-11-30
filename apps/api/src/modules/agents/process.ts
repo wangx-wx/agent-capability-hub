@@ -47,6 +47,7 @@ export class JsonProcess extends EventEmitter {
 
   resetBudget() { this.bytes = 0; }
   get failure() { return this.error; }
+  get stderrTail() { return this.stderr.trim(); }
   send(message: RecordMessage) {
     if (this.error) throw this.error;
     this.child.stdin.write(JSON.stringify(message) + "\n", (error) => { if (error) this.fail(error); });

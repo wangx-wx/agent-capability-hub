@@ -4,6 +4,7 @@ let buffer = '', marker = '', supplemental = false, proposed = false, revisionSe
 let sessionId = randomUUID();
 let selectedMode = 'plan';
 let threadReady = false;
+let pendingAgyPromptId = null;
 const resumeIndex = process.argv.indexOf('--resume') >= 0 ? process.argv.indexOf('--resume') : process.argv.indexOf('--session-id');
 if (process.argv.includes('persist') && resumeIndex >= 0 && existsSync('.fixture-session.json')) {
   const saved = JSON.parse(readFileSync('.fixture-session.json', 'utf8'));
@@ -76,8 +77,13 @@ process.stdin.on('data', (chunk) => {
         }, 20);
         continue;
       }
-      if (text === 'Permission') { emit({ type: 'control_request', request_id: 'permission-1', request: { subtype: 'can_use_tool', tool_name: 'Write' } }); continue; }
+      if (text === 'Permission') { emit({ type: 'control_request', request_id: 'permission-1', request: { subtype: 'can_use_tool', tool_name: 'Write', input: { file_path: '/tmp/outside.txt' } } }); continue; }
       emit({ type: 'assistant', session_id: sessionId, message: { content: [{ type: 'text', text: replyFor(text) }] } });
+      emit({ type: 'result', session_id: sessionId, subtype: 'success', is_error: false });
+    }
+    if (message.type === 'control_response' && message.response?.request_id === 'permission-1') {
+      const allowed = message.response?.response?.behavior === 'allow';
+      emit({ type: 'assistant', session_id: sessionId, message: { content: [{ type: 'text', text: allowed ? 'APPROVED' : 'DECLINED' }] } });
       emit({ type: 'result', session_id: sessionId, subtype: 'success', is_error: false });
     }
     if (message.method === 'initialize' && !process.argv.includes('stall')) {
@@ -106,8 +112,23 @@ process.stdin.on('data', (chunk) => {
       emit({ id: message.id, result: { modes: { availableModes: [{ id: 'plan' }, { id: 'auto' }] } } });
     }
     if (message.method === 'session/set_mode') { selectedMode = message.params.modeId; emit({ id: message.id, result: {} }); }
+    if (message.id === 'codex-perm-1' && message.result?.decision) {
+      const allowed = message.result.decision === 'accept';
+      emit({ method: 'item/agentMessage/delta', params: { turnId: 'fixture-turn', delta: allowed ? 'APPROVED' : 'DECLINED' } });
+      emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
+    }
+    if (message.id === 'agy-perm-1' && message.result?.outcome) {
+      const allowed = message.result.outcome.outcome === 'selected';
+      emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: allowed ? 'APPROVED' : 'DECLINED' } } } });
+      emit({ id: pendingAgyPromptId, result: { stopReason: 'end_turn' } });
+    }
     if (message.method === 'session/prompt') {
+      pendingAgyPromptId = message.id;
       const text = message.params.prompt[0].text;
+      if (text === 'Permission') {
+        emit({ jsonrpc: '2.0', method: 'session/request_permission', id: 'agy-perm-1', params: { toolCall: { title: 'Write /tmp/outside.txt' }, options: [{ kind: 'allow_once', optionId: 'allow' }] } });
+        continue;
+      }
       if (text === 'WriteNative') {
         if (selectedMode !== 'auto') { emit({ method: 'session/request_permission', id: 'write-permission', params: { options: [{ kind: 'allow_once', optionId: 'allow' }] } }); continue; }
         writeFileSync('native-delivery.md', 'AGY-WRITE-942\n');
@@ -143,6 +164,14 @@ process.stdin.on('data', (chunk) => {
         emit({ method: 'item/agentMessage/delta', params: { turnId: 'previous-turn', delta: 'OLD' } });
         emit({ method: 'item/agentMessage/delta', params: { delta: 'CURRENT' } });
         emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
+        continue;
+      }
+      if (text === 'Permission') {
+        emit({ id: 'codex-perm-1', method: 'item/commandExecution/requestApproval', params: { command: 'rm /tmp/outside.txt', cwd: '/tmp' } });
+        continue;
+      }
+      if (text === 'StderrTimeout') {
+        process.stderr.write('waiting on upstream mcp\n');
         continue;
       }
       if (text === 'Wait') continue;

@@ -1,0 +1,13 @@
+ WARN  Issue while reading "/Users/wangx/.npmrc". EPERM: operation not permitted, open '/Users/wangx/.npmrc'
+[WARN] Issue while reading "/Users/wangx/.npmrc". EPERM: operation not permitted, open '/Users/wangx/.npmrc'
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/native-session.test.ts (35 tests) 3643ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  332ms
+
+ Test Files  1 passed (1)
+      Tests  35 passed (35)
+   Start at  13:01:19
+   Duration  3.89s (transform 37ms, setup 0ms, collect 45ms, tests 3.64s, environment 0ms, prepare 40ms)
+

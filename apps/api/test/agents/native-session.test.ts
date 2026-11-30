@@ -2,7 +2,7 @@ import { afterEach, expect, it } from "vitest";
 import { resolve } from "node:path";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { startAgent, type AgentSession } from "../../src/modules/agents/session.js";
+import { startAgent, defaultAgentCommand, type AgentSession } from "../../src/modules/agents/session.js";
 
 let session: AgentSession | undefined;
 afterEach(async () => { await session?.close(); session = undefined; });
@@ -149,4 +149,47 @@ it("Codex negotiates the native server capabilities before starting a conversati
 it("Codex waits for native thread startup rather than treating its creation response as ready", async () => {
   session = await startAgent("codex", process.cwd(), { commands: { codex: { ...commands.codex, args: [...commands.codex.args, "startup-late"] } } });
   expect(await session.run("Remember READY-THREAD-914")).toBe("ACK");
+});
+
+it("default CLI commands preserve native tools, extensions, and MCP without artificial restrictions", () => {
+  const pi = defaultAgentCommand("pi", "sess-1");
+  expect(pi.args).not.toContain("--tools");
+  expect(pi.args).not.toContain("--no-extensions");
+  expect(pi.args).not.toContain("--no-mcp");
+  const claude = defaultAgentCommand("claude", "sess-1");
+  expect(claude.args).not.toContain("--tools");
+  expect(claude.args).not.toContain("--strict-mcp-config");
+  expect(claude.args).not.toContain("--mcp-config");
+  expect(claude.args).toContain("--permission-mode");
+  expect(claude.args).toContain("acceptEdits");
+});
+
+it.each(["codex", "claude", "antigravity"] as const)("%s forwards native permission approval without idle-timeout expiry", async kind => {
+  const seen: any[] = [];
+  session = await startAgent(kind, process.cwd(), {
+    commands: { [kind]: commands.codex },
+    idleTimeoutMs: 80,
+    runTimeoutMs: 2000,
+    onApproval: async (request) => {
+      seen.push(request);
+      await new Promise(done => setTimeout(done, 140));
+      return "allow";
+    },
+  });
+  expect(await session.run("Permission")).toBe("APPROVED");
+  expect(seen).toHaveLength(1);
+  expect(seen[0].kind).toBe(kind);
+});
+
+it.each(["codex", "claude", "antigravity"] as const)("%s forwards native permission denial cleanly", async kind => {
+  session = await startAgent(kind, process.cwd(), {
+    commands: { [kind]: commands.codex },
+    onApproval: async () => "deny",
+  });
+  expect(await session.run("Permission")).toBe("DECLINED");
+});
+
+it("idle timeout error includes captured stderr diagnostics", async () => {
+  session = await startAgent("codex", process.cwd(), { commands, idleTimeoutMs: 80, runTimeoutMs: 1000 });
+  await expect(session.run("StderrTimeout")).rejects.toThrow("waiting on upstream mcp");
 });

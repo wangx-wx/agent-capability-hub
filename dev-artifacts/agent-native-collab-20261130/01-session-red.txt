@@ -1,0 +1,124 @@
+ WARN  Issue while reading "/Users/wangx/.npmrc". EPERM: operation not permitted, open '/Users/wangx/.npmrc'
+[WARN] Issue while reading "/Users/wangx/.npmrc". EPERM: operation not permitted, open '/Users/wangx/.npmrc'
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (35 tests | 7 failed) 3179ms
+   ✓ codex exposes public analysis and correlated tool results through its native connector 132ms
+   ✓ claude exposes public analysis and correlated tool results through its native connector 32ms
+   ✓ pi exposes public analysis and correlated tool results through its native connector 28ms
+   ✓ antigravity exposes public analysis and correlated tool results through its native connector 26ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 131ms
+   ✓ Claude accepts the next message in the same streaming conversation 34ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 29ms
+   ✓ Pi waits for a settled run and keeps its RPC conversation 27ms
+   ✓ an exited native process cannot publish partial output as a completed reply 130ms
+   ✓ closing an owned session cancels an active turn promptly 138ms
+   ✓ a delayed completion from another Codex turn does not finish the current reply 142ms
+   ✓ an invalid native event fails the turn without crashing the host process 143ms
+   ✓ Claude permission requests are visible failures instead of waiting indefinitely 39ms
+   ✓ Claude can recover from a rate-limit retry notification and complete the same turn 50ms
+   ✓ Claude terminal provider failures cannot be published as completed replies 29ms
+   ✓ native token telemetry does not consume the visible reply budget 30ms
+   ✓ visible replies remain bounded independently of protocol telemetry 27ms
+   ✓ protocol traffic retains its own bounded budget 30ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  341ms
+   ✓ a recreated codex connector resumes its dedicated native conversation 278ms
+   ✓ a recreated claude connector resumes its dedicated native conversation 91ms
+   ✓ a recreated pi connector resumes its dedicated native conversation 53ms
+   ✓ a recreated antigravity connector resumes its dedicated native conversation 53ms
+   ✓ Codex additional input targets its active native turn 133ms
+   ✓ Antigravity uses its native workspace edit mode for an authorized implementation 35ms
+   ✓ Codex negotiates the native server capabilities before starting a conversation 134ms
+   ✓ Codex waits for native thread startup rather than treating its creation response as ready 221ms
+   × default CLI commands preserve native tools, extensions, and MCP without artificial restrictions 4ms
+     → (0 , defaultAgentCommand) is not a function
+   × codex forwards native permission approval without idle-timeout expiry 147ms
+     → expected 'DECLINED' to be 'APPROVED' // Object.is equality
+   × claude forwards native permission approval without idle-timeout expiry 40ms
+     → Claude 请求额外权限，讨论模式已停止，请调整任务后重试
+   × antigravity forwards native permission approval without idle-timeout expiry 30ms
+     → Agent 请求超出当前执行模式的额外权限，请调整任务或原生配置后重试
+   ✓ codex forwards native permission denial cleanly 133ms
+   × claude forwards native permission denial cleanly 36ms
+     → Claude 请求额外权限，讨论模式已停止，请调整任务后重试
+   × antigravity forwards native permission denial cleanly 29ms
+     → Agent 请求超出当前执行模式的额外权限，请调整任务或原生配置后重试
+   × idle timeout error includes captured stderr diagnostics 224ms
+     → expected [Function] to throw error including 'waiting on upstream mcp' but got 'Agent 空闲超时'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > default CLI commands preserve native tools, extensions, and MCP without artificial restrictions
+TypeError: (0 , defaultAgentCommand) is not a function
+ ❯ test/agents/native-session.test.ts:155:14
+    153| 
+    154| it("default CLI commands preserve native tools, extensions, and MCP wi…
+    155|   const pi = defaultAgentCommand("pi", "sess-1");
+       |              ^
+    156|   expect(pi.args).not.toContain("--tools");
+    157|   expect(pi.args).not.toContain("--no-extensions");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  test/agents/native-session.test.ts > codex forwards native permission approval without idle-timeout expiry
+AssertionError: expected 'DECLINED' to be 'APPROVED' // Object.is equality
+
+Expected: "APPROVED"
+Received: "DECLINED"
+
+ ❯ test/agents/native-session.test.ts:179:43
+    177|     },
+    178|   });
+    179|   expect(await session.run("Permission")).toBe("APPROVED");
+       |                                           ^
+    180|   expect(seen).toHaveLength(1);
+    181|   expect(seen[0].kind).toBe(kind);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  test/agents/native-session.test.ts > claude forwards native permission approval without idle-timeout expiry
+ FAIL  test/agents/native-session.test.ts > claude forwards native permission denial cleanly
+Error: Claude 请求额外权限，讨论模式已停止，请调整任务后重试
+ ❯ JsonProcess.record src/modules/agents/session.ts:168:26
+    166|                 if (event.session_id) { id = event.session_id; resumed…
+    167|                 if (event.type === "control_request" && event.request?…
+    168|                   finish(new Error("Claude 请求额外权限，讨论模式已停止，请调整任务后重试"));…
+       |                          ^
+    169|                 }
+    170|                 if (event.type === "assistant") for (const part of eve…
+ ❯ Socket.<anonymous> src/modules/agents/process.ts:42:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  test/agents/native-session.test.ts > antigravity forwards native permission approval without idle-timeout expiry
+ FAIL  test/agents/native-session.test.ts > antigravity forwards native permission denial cleanly
+Error: Agent 请求超出当前执行模式的额外权限，请调整任务或原生配置后重试
+ ❯ JsonProcess.record src/modules/agents/session.ts:161:26
+
+ ❯ Socket.<anonymous> src/modules/agents/process.ts:42:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  test/agents/native-session.test.ts > idle timeout error includes captured stderr diagnostics
+AssertionError: expected [Function] to throw error including 'waiting on upstream mcp' but got 'Agent 空闲超时'
+
+Expected: "waiting on upstream mcp"
+Received: "Agent 空闲超时"
+
+ ❯ test/agents/native-session.test.ts:194:3
+    192| it("idle timeout error includes captured stderr diagnostics", async ()…
+    193|   session = await startAgent("codex", process.cwd(), { commands, idleT…
+    194|   await expect(session.run("StderrTimeout")).rejects.toThrow("waiting …
+       |   ^
+    195| });
+    196| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 28 passed (35)
+   Start at  13:00:24
+   Duration  3.45s (transform 64ms, setup 0ms, collect 68ms, tests 3.18s, environment 0ms, prepare 41ms)
+
