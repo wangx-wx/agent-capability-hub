@@ -29,8 +29,12 @@ test("administrator runs a multi-agent @mention task and switches between timeli
   await expect(timeline).toContainText("用户补充 REQUIRE-901 已纳入");
   await expect(timeline).toContainText("异步回调需要幂等处理");
 
-  await page.getByText("任务目标与成员提示词", { exact: true }).click();
-  await expect(page.getByText("设计退款架构")).toBeVisible();
+  const inspector = page.getByRole("complementary", { name: "任务详情面板", exact: true });
+  await expect(inspector).toContainText("设计退款架构");
+  await page.getByRole("button", { name: "收起任务详情", exact: true }).click();
+  await expect(inspector).not.toContainText("设计退款架构");
+  await page.getByRole("button", { name: "展开任务详情", exact: true }).click();
+  await expect(inspector).toContainText("设计退款架构");
 
   await page.reload();
   await expect(page.getByRole("region", { name: "协作主线", exact: true })).toContainText("异步回调审查");

@@ -208,7 +208,7 @@ export function AgentTranscript({
         }}
         className="flex-1 min-h-0 overflow-y-auto px-5 py-5"
       >
-        <div className="max-w-[920px] mx-auto space-y-3">
+        <div className="max-w-[780px] mx-auto space-y-3">
           {state.error && <p role="alert" className="text-[13px] text-[var(--status-err)]">{state.error}</p>}
           {state.page?.previousCursor && (
             <Button size="sm" loading={state.loadingOlder} onClick={() => { follow.current = false; setFollowing(false); void state.older(); }}>

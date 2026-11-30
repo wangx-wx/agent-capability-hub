@@ -1,15 +1,24 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Bot, ChevronRight, FolderOpen, MessageSquare, MessagesSquare, Play, Plus, ShieldAlert, Square } from "lucide-react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { ArrowUp, FolderOpen, MessageSquare, MessagesSquare, PanelRightClose, PanelRightOpen, Play, Plus } from "lucide-react";
 import { useAgentDiscussions } from "../hooks/useAgentDiscussions";
-import { AGENT_NAMES, STATUS_NAMES, type AgentKind, type CollaborationMode } from "../types/agents";
+import { AGENT_NAMES, type AgentKind, type CollaborationMode } from "../types/agents";
 import { AgentRunPanel } from "../components/AgentRunPanel";
+import { AgentTaskInspector } from "../components/AgentTaskInspector";
 import { AgentTimeline } from "../components/AgentTimeline";
 import { AgentTranscript } from "../components/AgentTranscript";
 import { PublicHeader } from "../components/layout/PublicHeader";
-import { Badge, Button, Drawer, Field, Input, Modal, Select, Textarea, CopyButton, cn } from "../components/ui";
+import { Button, Drawer, Field, Input, Modal, Select, Textarea, cn } from "../components/ui";
 import type { SessionUser } from "../types";
 
 type ActiveView = "timeline" | AgentKind;
+
+const statusDot = (status: string) => {
+  if (status === "running" || status === "starting") return "bg-[var(--primary)] animate-pulse";
+  if (status === "waiting_approval" || status === "waiting_continue") return "bg-amber-500";
+  if (status === "failed") return "bg-[var(--status-err)]";
+  if (status === "ready" || status === "completed") return "bg-[var(--status-ok)]";
+  return "bg-[var(--text-tertiary)]/40";
+};
 
 function buildDefaultPrompt(kind: AgentKind, role: string, isHost: boolean, chosen: AgentKind[], mode: CollaborationMode): string {
   const others = chosen.filter(item => item !== kind).map(item => `@${item}`);
@@ -26,6 +35,8 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [inspectorDrawerOpen, setInspectorDrawerOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(() => localStorage.getItem("ach.inspector") !== "closed");
   const [projectId, setProjectId] = useState(() => localStorage.getItem("ach.project") ?? "");
   const [name, setName] = useState("");
   const [path, setPath] = useState("");
@@ -43,7 +54,7 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const { detail } = state;
   const topic = detail?.discussion;
   const ended = topic && topic.status === "cancelled";
-  const project = state.workspaces.find(item => item.id === projectId);
+  const project = state.workspaces.find(item => item.id === (topic?.workspaceId ?? projectId));
   const approvals = detail?.approvals ?? [];
   const attempt = (work: Promise<unknown>) => { void work.catch(() => undefined); };
 
@@ -66,6 +77,14 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
     if (chosen.length && !chosen.includes(hostKind)) setHostKind(chosen[0]);
   }, [chosen, hostKind]);
 
+  const toggleInspector = () => {
+    setInspectorOpen(prev => {
+      const next = !prev;
+      localStorage.setItem("ach.inspector", next ? "open" : "closed");
+      return next;
+    });
+  };
+
   const openCreate = (id: string) => { setWorkspaceId(id); setPrompts({}); setCreateOpen(true); setMobileOpen(false); };
   const selectView = (view: ActiveView) => { setActiveView(view); if (topic) localStorage.setItem(`ach.view.${topic.id}`, view); };
 
@@ -83,18 +102,22 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const create = (event: FormEvent) => {
     event.preventDefault();
     attempt(state.create({
-      workspaceId,
-      title,
-      goal,
-      background,
-      hostKind,
-      collaborationMode,
+      workspaceId, title, goal, background, hostKind, collaborationMode,
       participants: chosen.map(kind => ({
-        kind,
-        role: roles[kind],
+        kind, role: roles[kind],
         prompt: prompts[kind] ?? buildDefaultPrompt(kind, roles[kind], kind === hostKind, chosen, collaborationMode),
       })),
     }).then(() => { setCreateOpen(false); setTitle(""); setGoal(""); setBackground(""); setPrompts({}); }));
+  };
+
+  const submitMessage = () => {
+    if (!input.trim() || state.busy) return;
+    const recipient = activeView === "timeline" ? undefined : activeView;
+    attempt(state.send(input, recipient).then(() => setInput("")));
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") { event.preventDefault(); submitMessage(); }
   };
 
   const download = () => {
@@ -104,160 +127,236 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   };
 
   const mentionMatch = /(?:^|\s)@([a-z]*)$/i.exec(input);
-  const mentionCandidates = mentionMatch && detail
-    ? detail.members.filter(item => item.kind.startsWith(mentionMatch[1].toLowerCase()))
-    : [];
+  const mentionCandidates = mentionMatch && detail ? detail.members.filter(item => item.kind.startsWith(mentionMatch[1].toLowerCase())) : [];
+  const insertMention = (kind: AgentKind) => setInput(current => current.replace(/@([a-z]*)$/i, `@${kind} `));
 
-  const insertMention = (kind: AgentKind) => {
-    setInput(current => current.replace(/@([a-z]*)$/i, `@${kind} `));
-  };
-
-  const projects = <div className="h-full flex flex-col">
-    <div className="flex items-center justify-between gap-2 p-4 border-b border-[var(--border-subtle)]">
-      <h2 className="font-semibold text-sm">项目</h2><Button size="sm" onClick={() => { setWorkspaceOpen(true); setMobileOpen(false); }}><Plus size={14} />添加项目</Button>
+  const projects = (
+    <div className="h-full flex flex-col">
+      <div className="h-12 px-4 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] shrink-0">
+        <h1 className="font-semibold text-[13px] tracking-tight">Agent 协作</h1>
+        <Button size="sm" variant="ghost" onClick={() => { setWorkspaceOpen(true); setMobileOpen(false); }}><Plus size={14} />添加项目</Button>
+      </div>
+      <nav aria-label="项目列表" className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
+        {!state.workspaces.length && <p className="p-3 text-xs leading-6 text-[var(--text-tertiary)]">选择本机项目文件夹，然后创建任务。</p>}
+        {state.workspaces.map(item => (
+          <section key={item.id} aria-label={`项目 ${item.name}`} className="min-w-0">
+            <div className={cn("rounded-lg flex items-center gap-1 px-2 py-1.5 transition-colors", projectId === item.id ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--bg-subtle)]")}>
+              <button className="flex-1 flex items-center gap-2 min-w-0 text-left text-[13px] font-medium cursor-pointer" onClick={() => {
+                setProjectId(item.id); localStorage.setItem("ach.project", item.id); if (topic?.workspaceId !== item.id) state.select("");
+              }}><FolderOpen size={15} className="shrink-0 text-[var(--primary)]" /><span className="truncate">{item.name}</span></button>
+              <Button size="sm" variant="ghost" aria-label={`为 ${item.name} 新建任务`} onClick={() => openCreate(item.id)}><Plus size={13} /></Button>
+            </div>
+            <div className="ml-3.5 mt-1 border-l border-[var(--border-subtle)] pl-2 space-y-0.5">
+              {state.topics.filter(task => task.workspaceId === item.id).map(task => (
+                <button key={task.id} aria-label={`任务 ${task.title}`} aria-current={state.selected === task.id ? "page" : undefined}
+                  onClick={() => { state.select(task.id); setMobileOpen(false); }}
+                  className={cn("w-full text-left rounded-lg px-2.5 py-1.5 text-xs cursor-pointer flex items-center gap-2 transition-colors",
+                    state.selected === task.id ? "bg-[var(--bg-hover)] text-[var(--text-primary)] font-medium" : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]")}>
+                  <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", statusDot(task.status))} />
+                  <span className="truncate flex-1">{task.title}</span>
+                </button>
+              ))}
+              {!state.topics.some(task => task.workspaceId === item.id) && <p className="px-2.5 py-1 text-[11px] text-[var(--text-tertiary)]">尚无任务</p>}
+            </div>
+          </section>
+        ))}
+      </nav>
     </div>
-    <nav aria-label="项目列表" className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
-      {!state.workspaces.length && <p className="p-3 text-[13px] leading-6 text-[var(--text-tertiary)]">选择本机项目文件夹，然后创建任务。</p>}
-      {state.workspaces.map(item => <section key={item.id} aria-label={`项目 ${item.name}`} className="min-w-0">
-        <div className={cn("rounded-lg flex items-center gap-1 p-2", projectId === item.id && "bg-[var(--accent-soft)]")}>
-          <button className="flex-1 flex items-center gap-2 min-w-0 text-left text-[13px] font-medium cursor-pointer" onClick={() => {
-            setProjectId(item.id); localStorage.setItem("ach.project", item.id); if (topic?.workspaceId !== item.id) state.select("");
-          }}><FolderOpen size={16} className="shrink-0 text-[var(--primary)]" /><span className="truncate">{item.name}</span></button>
-          <Button size="sm" variant="ghost" aria-label={`为 ${item.name} 新建任务`} onClick={() => openCreate(item.id)}><Plus size={14} /></Button>
-        </div>
-        <div className="ml-4 mt-1 border-l border-[var(--border-subtle)] pl-2 space-y-1">
-          {state.topics.filter(task => task.workspaceId === item.id).map(task => <button key={task.id} aria-label={`任务 ${task.title}`} aria-current={state.selected === task.id ? "page" : undefined}
-            onClick={() => { state.select(task.id); setMobileOpen(false); }} className={cn("w-full text-left rounded-lg p-2 text-[12px] cursor-pointer", state.selected === task.id ? "bg-[var(--bg-hover)] text-[var(--text-primary)]" : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]")}>
-            <span className="block truncate">{task.title}</span><span className="block mt-1 text-[11px] text-[var(--text-tertiary)]">{STATUS_NAMES[task.status] ?? task.status}</span>
-          </button>)}
-          {!state.topics.some(task => task.workspaceId === item.id) && <p className="p-2 text-[11px] text-[var(--text-tertiary)]">尚无任务</p>}
-        </div>
-      </section>)}
-    </nav>
-  </div>;
+  );
 
-  return <div className="h-[100dvh] flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden">
-    <PublicHeader active="agent-discussions" user={user} onWorkspace={onWorkspace} />
-    <div className="flex flex-1 min-h-0">
-      <aside className="hidden min-[769px]:block w-[260px] shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)]">{projects}</aside>
-      <Drawer open={mobileOpen} onOpenChange={setMobileOpen} title="项目与任务" side="left" size="sm">{projects}</Drawer>
-      <main className="flex-1 flex flex-col min-w-0 min-h-0">
-        <div className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] shrink-0">
-          <div className="flex items-center gap-3 min-w-0"><Button size="sm" className="min-[769px]:hidden" onClick={() => setMobileOpen(true)}><FolderOpen size={14} />项目</Button>
-            <h1 className="font-semibold text-[15px]">Agent 协作</h1>{project && <span className="text-[12px] text-[var(--text-tertiary)] flex items-center gap-2 min-w-0"><ChevronRight size={13} /><span className="truncate">{project.name}</span></span>}</div>
-          {project && <Button size="sm" variant="primary" onClick={() => openCreate(project.id)}><Plus size={14} />新建任务</Button>}
-        </div>
-        {state.error && <p role="alert" className="px-5 py-2 text-[13px] text-[var(--status-err)]">{state.error}</p>}
-        {!topic || !detail ? <div className="flex-1 grid place-items-center p-6"><div className="text-center max-w-sm"><MessageSquare className="mx-auto mb-4 text-[var(--primary)]" size={32} />
-          <h2 className="text-lg font-semibold">{project ? "给 Agent 一个任务" : "从一个项目开始"}</h2><p className="mt-3 text-[13px] leading-6 text-[var(--text-tertiary)]">{project ? "选择已有任务，或创建新任务，支持单 Agent 直接完成或多 Agent 通过 @ 接力协作。" : "添加本机项目文件夹，任务和 Agent 的原生执行记录会保留在项目下。"}</p>
-          <Button className="mt-5" variant="primary" onClick={() => project ? openCreate(project.id) : setWorkspaceOpen(true)}><Plus size={14} />{project ? "创建新任务" : "添加第一个项目"}</Button>
-        </div></div> : <>
-          <div className="px-5 py-3 border-b border-[var(--border-subtle)] shrink-0 space-y-2.5">
-            <div className="flex flex-wrap justify-between items-center gap-3">
-              <h2 className="text-[16px] font-semibold break-words">{topic.title}</h2>
-              <div className="flex items-center gap-2" role="status" aria-label="任务状态">
-                {approvals.length > 0 && <Badge tone="warn"><ShieldAlert size={12} className="inline mr-1" />待审批 {approvals.length}</Badge>}
-                <Badge tone={topic.status === "failed" ? "err" : topic.status === "completed" ? "ok" : "info"}>{STATUS_NAMES[topic.status] ?? topic.status}</Badge>
-              </div>
+  const inspectorNode = topic && detail ? (
+    <AgentTaskInspector
+      detail={detail}
+      project={project}
+      connected={state.connected}
+      busy={state.busy}
+      onAction={name => attempt(state.action(name))}
+      onSelectAgent={kind => { selectView(kind); setInspectorDrawerOpen(false); }}
+      onDownload={download}
+    />
+  ) : null;
+
+  return (
+    <div className="h-[100dvh] flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden">
+      <PublicHeader active="agent-discussions" user={user} onWorkspace={onWorkspace} />
+      <div className="flex flex-1 min-h-0">
+        <aside className="hidden min-[769px]:block w-[236px] shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)]">{projects}</aside>
+        <Drawer open={mobileOpen} onOpenChange={setMobileOpen} title="项目与任务" side="left" size="sm">{projects}</Drawer>
+
+        <main className="flex-1 flex flex-col min-w-0 min-h-0">
+          <header className="h-12 px-4 flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 backdrop-blur shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <Button size="sm" variant="ghost" className="min-[769px]:hidden" onClick={() => setMobileOpen(true)}><FolderOpen size={14} /></Button>
+              {topic ? (
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className={cn("w-2 h-2 rounded-full shrink-0", statusDot(topic.status))} />
+                  <h2 className="font-semibold text-[14px] truncate">{topic.title}</h2>
+                </div>
+              ) : (
+                <span className="text-[13px] text-[var(--text-tertiary)] truncate">{project ? project.name : "选择项目与任务"}</span>
+              )}
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              {["draft", "paused", "failed", "interrupted"].includes(topic.status) && <Button size="sm" variant="primary" loading={state.busy} onClick={() => attempt(state.action("start"))}><Play size={13} />{topic.status === "draft" ? "开始任务" : topic.status === "paused" ? "继续任务" : "重试任务"}</Button>}
-              {topic.status === "waiting_continue" && <Button size="sm" variant="primary" loading={state.busy} onClick={() => attempt(state.action("continue"))}><Play size={13} />继续下一轮</Button>}
-              {topic.status === "running" && <Button size="sm" disabled={state.busy} onClick={() => attempt(state.action("pause"))}>暂停任务</Button>}
-              {!ended && topic.status !== "draft" && <Button size="sm" disabled={state.busy} onClick={() => attempt(state.action("cancel"))}><Square size={13} />结束任务</Button>}
-              <span className="text-[var(--text-tertiary)]">主理人 {AGENT_NAMES[topic.hostKind]} · {topic.collaborationMode === "direct" ? "自由接力" : "队长协调"} · {state.connected ? "实时同步" : "连接中"}</span>
-              {topic.result && <span className="ml-auto flex items-center gap-2"><CopyButton value={topic.result} label="复制最新结果" /><Button size="sm" variant="ghost" onClick={download}>导出 Markdown</Button></span>}
-            </div>
-            <details className="text-[12px]"><summary className="cursor-pointer text-[var(--text-secondary)]">任务目标与成员提示词</summary>
-              <p className="mt-2 whitespace-pre-wrap">{topic.goal}</p>{topic.background && <p className="mt-1 whitespace-pre-wrap text-[var(--text-secondary)]">{topic.background}</p>}
-              <div className="mt-2 space-y-1 text-[var(--text-tertiary)]">
-                {detail.members.map(item => <p key={item.id}>@{item.kind}（{item.role || "成员"}）{item.prompt ? `：${item.prompt}` : ""}</p>)}
-              </div>
-            </details>
-            {topic.error && <p role="alert" className="text-[13px] text-[var(--status-err)]">{topic.error}</p>}
-          </div>
 
-          <div role="tablist" aria-label="协作视图" className="px-4 pt-2 flex gap-1 overflow-x-auto border-b border-[var(--border-subtle)] shrink-0">
-            <button role="tab" aria-label="协作主线" aria-selected={activeView === "timeline"} onClick={() => selectView("timeline")} className={cn("shrink-0 px-3 py-2 border-b-2 cursor-pointer text-left", activeView === "timeline" ? "border-[var(--primary)]" : "border-transparent text-[var(--text-secondary)]")}>
-              <span className="flex items-center gap-2 text-[13px] font-medium"><MessagesSquare size={14} />协作主线</span>
-              <span className="block mt-1 text-[10px] text-[var(--text-tertiary)]">{detail.messages.length} 条结果</span>
-            </button>
-            {detail.members.map(item => <button key={item.id} role="tab" aria-label={AGENT_NAMES[item.kind]} aria-selected={activeView === item.kind} onClick={() => selectView(item.kind)} className={cn("shrink-0 px-3 py-2 border-b-2 cursor-pointer text-left", activeView === item.kind ? "border-[var(--primary)]" : "border-transparent text-[var(--text-secondary)]")}>
-              <span className="flex items-center gap-2 text-[13px] font-medium"><Bot size={14} />{AGENT_NAMES[item.kind]}{item.kind === topic.hostKind && <span className="text-[10px] text-[var(--primary)]">主理</span>}</span>
-              <span className="block mt-1 text-[10px] text-[var(--text-tertiary)]">{STATUS_NAMES[item.status] ?? item.status}</span>
-            </button>)}
-          </div>
-
-          {activeView === "timeline"
-            ? <AgentTimeline detail={detail} busy={state.busy} onContinue={() => attempt(state.action("continue"))} onResolveApproval={(id, decision) => attempt(state.resolveApproval(id, decision))} onSelectAgent={kind => selectView(kind as AgentKind)} />
-            : <AgentTranscript taskId={topic.id} kind={activeView} revision={state.recordRevision} approvals={approvals.filter(item => item.kind === activeView)} busy={state.busy} onResolveApproval={(id, decision) => attempt(state.resolveApproval(id, decision))} />}
-
-          {!ended && <form className="shrink-0 p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-2 relative" onSubmit={event => {
-            event.preventDefault();
-            const recipient = activeView === "timeline" ? undefined : activeView;
-            attempt(state.send(input, recipient).then(() => setInput("")));
-          }}>
-            {mentionCandidates.length > 0 && (
-              <div role="listbox" aria-label="成员 @ 补全" className="absolute bottom-full left-4 mb-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-lg p-1 flex flex-wrap gap-1 z-10">
-                {mentionCandidates.map(item => (
-                  <button key={item.id} type="button" onClick={() => insertMention(item.kind)} className="px-2.5 py-1 rounded-md text-xs hover:bg-[var(--bg-hover)] cursor-pointer flex items-center gap-1.5">
-                    <span className="font-mono text-[var(--primary)]">@{item.kind}</span>
-                    <span className="text-[var(--text-tertiary)]">{AGENT_NAMES[item.kind]}</span>
+            {topic && detail && (
+              <div role="tablist" aria-label="协作视图" className="hidden sm:flex items-center gap-0.5 rounded-lg bg-[var(--bg-subtle)] p-0.5 overflow-x-auto max-w-[50%]">
+                <button role="tab" aria-label="协作主线" aria-selected={activeView === "timeline"} onClick={() => selectView("timeline")}
+                  className={cn("shrink-0 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer flex items-center gap-1.5 transition-colors",
+                    activeView === "timeline" ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]")}>
+                  <MessagesSquare size={13} />协作主线
+                </button>
+                {detail.members.map(item => (
+                  <button key={item.id} role="tab" aria-label={AGENT_NAMES[item.kind]} aria-selected={activeView === item.kind} onClick={() => selectView(item.kind)}
+                    className={cn("shrink-0 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer flex items-center gap-1.5 transition-colors",
+                      activeView === item.kind ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]")}>
+                    <span className={cn("w-1.5 h-1.5 rounded-full", statusDot(item.status))} />
+                    {AGENT_NAMES[item.kind]}
                   </button>
                 ))}
               </div>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
-              <span>{activeView === "timeline" ? `发送消息（输入 @ 可指定成员，默认交给 ${AGENT_NAMES[topic.hostKind]}）` : `发送给 ${AGENT_NAMES[activeView]}`}</span>
-              <span className="text-[var(--text-tertiary)]">当前工作区内完整权限，工作区外需审批</span>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {project && !topic && <Button size="sm" variant="primary" onClick={() => openCreate(project.id)}><Plus size={13} />新建任务</Button>}
+              {topic && ["draft", "waiting_continue"].includes(topic.status) && (
+                <Button size="sm" variant="primary" loading={state.busy} onClick={() => attempt(state.action(topic.status === "waiting_continue" ? "continue" : "start"))}>
+                  <Play size={12} />{topic.status === "waiting_continue" ? "继续" : "开始"}
+                </Button>
+              )}
+              {topic && (
+                <>
+                  <Button size="sm" variant="ghost" aria-label={inspectorOpen ? "收起任务详情" : "展开任务详情"} className="hidden min-[1180px]:inline-flex relative" onClick={toggleInspector}>
+                    {inspectorOpen ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}
+                    {!inspectorOpen && approvals.length > 0 && <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500" />}
+                  </Button>
+                  <Button size="sm" variant="ghost" aria-label="打开任务详情" className="min-[1180px]:hidden relative" onClick={() => setInspectorDrawerOpen(true)}>
+                    <PanelRightOpen size={15} />
+                    {approvals.length > 0 && <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500" />}
+                  </Button>
+                </>
+              )}
             </div>
-            <Textarea aria-label="补充要求" value={input} onChange={event => setInput(event.target.value)} placeholder={activeView === "timeline" ? "输入要求，或用 @pi / @codex 指定某位成员继续…" : `给 ${AGENT_NAMES[activeView]} 发送消息…`} className="min-h-[60px] max-h-[160px]" />
-            <div className="flex justify-end"><Button size="sm" type="submit" variant="primary" disabled={!input.trim() || state.busy}>发送</Button></div>
-          </form>}
-        </>}
-      </main>
+          </header>
+
+          {topic && detail && (
+            <div role="tablist" aria-label="移动端协作视图" className="sm:hidden px-3 py-1.5 flex gap-1 overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] shrink-0">
+              <button role="tab" aria-selected={activeView === "timeline"} onClick={() => selectView("timeline")} className={cn("shrink-0 px-2.5 py-1 rounded-md text-xs cursor-pointer", activeView === "timeline" ? "bg-[var(--accent-soft)] text-[var(--primary)] font-medium" : "text-[var(--text-secondary)]")}>协作主线</button>
+              {detail.members.map(item => (
+                <button key={item.id} role="tab" aria-selected={activeView === item.kind} onClick={() => selectView(item.kind)} className={cn("shrink-0 px-2.5 py-1 rounded-md text-xs cursor-pointer flex items-center gap-1.5", activeView === item.kind ? "bg-[var(--accent-soft)] text-[var(--primary)] font-medium" : "text-[var(--text-secondary)]")}>
+                  <span className={cn("w-1.5 h-1.5 rounded-full", statusDot(item.status))} />{AGENT_NAMES[item.kind]}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {state.error && <p role="alert" className="px-5 py-2 text-xs text-[var(--status-err)] bg-[var(--status-err)]/5 border-b border-[var(--border-subtle)]">{state.error}</p>}
+
+          {!topic || !detail ? (
+            <div className="flex-1 grid place-items-center p-6">
+              <div className="text-center max-w-sm">
+                <MessageSquare className="mx-auto mb-4 text-[var(--primary)]" size={32} />
+                <h2 className="text-lg font-semibold">{project ? "给 Agent 一个任务" : "从一个项目开始"}</h2>
+                <p className="mt-2.5 text-[13px] leading-6 text-[var(--text-tertiary)]">
+                  {project ? "选择左侧已有任务，或创建新任务，支持单 Agent 直接完成或多 Agent 通过 @ 接力协作。" : "添加本机项目文件夹，任务和 Agent 的原生执行记录会保留在项目下。"}
+                </p>
+                <Button className="mt-5" variant="primary" onClick={() => project ? openCreate(project.id) : setWorkspaceOpen(true)}>
+                  <Plus size={14} />{project ? "创建新任务" : "添加第一个项目"}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {activeView === "timeline"
+                ? <AgentTimeline detail={detail} busy={state.busy} onContinue={() => attempt(state.action("continue"))} onResolveApproval={(id, decision) => attempt(state.resolveApproval(id, decision))} onSelectAgent={kind => selectView(kind as AgentKind)} />
+                : <AgentTranscript taskId={topic.id} kind={activeView} revision={state.recordRevision} approvals={approvals.filter(item => item.kind === activeView)} busy={state.busy} onResolveApproval={(id, decision) => attempt(state.resolveApproval(id, decision))} />}
+
+              {!ended && (
+                <div className="shrink-0 px-4 pb-4 pt-2 bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)] to-transparent">
+                  <form className="max-w-[780px] mx-auto relative" onSubmit={event => { event.preventDefault(); submitMessage(); }}>
+                    {mentionCandidates.length > 0 && (
+                      <div role="listbox" aria-label="成员 @ 补全" className="absolute bottom-full left-0 mb-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-lg p-1 flex flex-wrap gap-1 z-10">
+                        {mentionCandidates.map(item => (
+                          <button key={item.id} type="button" onClick={() => insertMention(item.kind)} className="px-2.5 py-1 rounded-lg text-xs hover:bg-[var(--bg-hover)] cursor-pointer flex items-center gap-1.5">
+                            <span className="font-mono text-[var(--primary)]">@{item.kind}</span>
+                            <span className="text-[var(--text-tertiary)]">{AGENT_NAMES[item.kind]}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm focus-within:border-[var(--primary)]/60 transition-colors p-2 pl-3.5 flex items-end gap-2">
+                      <Textarea
+                        aria-label="补充要求"
+                        value={input}
+                        onChange={event => setInput(event.target.value)}
+                        onKeyDown={handleKeyDown}
+                        placeholder={activeView === "timeline" ? `输入要求或 @成员（默认交给 ${AGENT_NAMES[topic.hostKind]}，⌘↵ 发送）…` : `给 ${AGENT_NAMES[activeView]} 发送消息（⌘↵ 发送）…`}
+                        className="border-0 bg-transparent shadow-none focus:ring-0 p-1 min-h-[40px] max-h-[140px] resize-none flex-1 text-[13px]"
+                      />
+                      <Button size="sm" type="submit" variant="primary" aria-label="发送" disabled={!input.trim() || state.busy} className="rounded-xl shrink-0">
+                        <ArrowUp size={15} />发送
+                      </Button>
+                    </div>
+                  </form>
+                </div>
+              )}
+            </>
+          )}
+        </main>
+
+        {topic && detail && (
+          <aside
+            aria-label="任务详情面板"
+            className={cn(
+              "hidden min-[1180px]:block shrink-0 border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-[width] duration-200 overflow-hidden",
+              inspectorOpen ? "w-[296px]" : "w-0 border-l-0",
+            )}
+          >
+            {inspectorOpen && inspectorNode}
+          </aside>
+        )}
+        <Drawer open={inspectorDrawerOpen} onOpenChange={setInspectorDrawerOpen} title="任务详情" side="right" size="sm">{inspectorNode}</Drawer>
+      </div>
+
+      <Modal open={workspaceOpen} onOpenChange={setWorkspaceOpen} title="添加项目" description="选择这台机器上的项目文件夹。">
+        <form onSubmit={saveWorkspace} className="space-y-4">
+          <Field label="项目名称" htmlFor="agent-project-name"><Input id="agent-project-name" value={name} onChange={event => setName(event.target.value)} required /></Field>
+          <Field label="项目目录" htmlFor="agent-project-path"><Input id="agent-project-path" value={path} onChange={event => setPath(event.target.value)} placeholder="/Users/you/workspace/project" required /></Field>
+          <Button onClick={chooseFolder} disabled={state.busy}><FolderOpen size={14} />选择文件夹</Button>
+          {state.error && <p role="alert" className="text-xs text-[var(--status-err)]">{state.error}</p>}
+          <div className="flex justify-end"><Button type="submit" variant="primary" loading={state.busy}>保存项目</Button></div>
+        </form>
+      </Modal>
+
+      <Modal open={createOpen} onOpenChange={setCreateOpen} title="新建任务" description="选择 1–4 位本机 Agent，工作区内默认拥有完整权限。">
+        <form onSubmit={create} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+          <Field label="项目" htmlFor="discussion-workspace"><Select id="discussion-workspace" value={workspaceId} onValueChange={setWorkspaceId} options={state.workspaces.map(item => ({ value: item.id, label: item.name }))} /></Field>
+          <Field label="任务名称" htmlFor="discussion-title"><Input id="discussion-title" value={title} onChange={event => setTitle(event.target.value)} required maxLength={200} /></Field>
+          <Field label="任务目标" htmlFor="discussion-goal"><Textarea id="discussion-goal" value={goal} onChange={event => setGoal(event.target.value)} required /></Field>
+          <Field label="背景与约束（可选）" htmlFor="discussion-background"><Textarea id="discussion-background" value={background} onChange={event => setBackground(event.target.value)} /></Field>
+          {chosen.length > 1 && <>
+            <Field label="协作模式" htmlFor="discussion-collab-mode"><Select id="discussion-collab-mode" value={collaborationMode} onValueChange={value => setCollaborationMode(value as CollaborationMode)} options={[{ value: "leader", label: "队长协调（成员完成后自动回主理人）" }, { value: "direct", label: "自由接力（谁被 @ 谁执行，不绕回主理人）" }]} /></Field>
+            <Field label="主理人" htmlFor="discussion-host"><Select id="discussion-host" value={hostKind} onValueChange={value => setHostKind(value as AgentKind)} options={chosen.map(kind => ({ value: kind, label: AGENT_NAMES[kind] }))} /></Field>
+          </>}
+          <fieldset className="space-y-2"><legend className="font-medium text-[13px] mb-2">参与 Agent（1–4 位）</legend>
+            {state.agents.map(agent => {
+              const selected = chosen.includes(agent.kind);
+              const promptValue = prompts[agent.kind] ?? buildDefaultPrompt(agent.kind, roles[agent.kind], agent.kind === hostKind, chosen, collaborationMode);
+              return <div key={agent.kind} className="rounded-md border border-[var(--border-subtle)] p-3 space-y-2">
+                <label className="flex gap-2 items-center text-[13px]"><input type="checkbox" aria-label={`选择 ${agent.name}`} checked={selected} disabled={!agent.installed} onChange={event => setChosen(list => event.target.checked ? [...list, agent.kind] : list.filter(kind => kind !== agent.kind))} />{agent.name}<span className="ml-auto text-[11px] text-[var(--text-tertiary)]">{agent.installed ? "已安装" : "未找到"}</span></label>
+                {selected && <>
+                  <Input aria-label={`${agent.name} 职责`} value={roles[agent.kind]} onChange={event => setRoles(values => ({ ...values, [agent.kind]: event.target.value }))} placeholder="简短角色说明" />
+                  <details className="text-xs">
+                    <summary className="cursor-pointer text-[var(--text-tertiary)]">编辑 {agent.name} 协作提示词</summary>
+                    <Textarea aria-label={`${agent.name} 协作提示词`} className="mt-2 min-h-[72px] text-xs" value={promptValue} onChange={event => setPrompts(values => ({ ...values, [agent.kind]: event.target.value }))} />
+                  </details>
+                </>}
+              </div>;
+            })}
+          </fieldset>
+          {state.error && <p role="alert" className="text-xs text-[var(--status-err)]">{state.error}</p>}
+          <Button type="submit" variant="primary" loading={state.busy} disabled={chosen.length < 1 || !chosen.includes(hostKind)}>创建任务</Button>
+        </form>
+      </Modal>
+      <AgentRunPanel detail={state.runDetail} close={state.closeRun} />
     </div>
-
-    <Modal open={workspaceOpen} onOpenChange={setWorkspaceOpen} title="添加项目" description="选择这台机器上的项目文件夹。">
-      <form onSubmit={saveWorkspace} className="space-y-4">
-        <Field label="项目名称" htmlFor="agent-project-name"><Input id="agent-project-name" value={name} onChange={event => setName(event.target.value)} required /></Field>
-        <Field label="项目目录" htmlFor="agent-project-path"><Input id="agent-project-path" value={path} onChange={event => setPath(event.target.value)} placeholder="/Users/you/workspace/project" required /></Field>
-        <Button onClick={chooseFolder} disabled={state.busy}><FolderOpen size={14} />选择文件夹</Button>
-        {state.error && <p role="alert" className="text-xs text-[var(--status-err)]">{state.error}</p>}
-        <div className="flex justify-end"><Button type="submit" variant="primary" loading={state.busy}>保存项目</Button></div>
-      </form>
-    </Modal>
-
-    <Modal open={createOpen} onOpenChange={setCreateOpen} title="新建任务" description="选择 1–4 位本机 Agent，工作区内默认拥有完整权限。">
-      <form onSubmit={create} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
-        <Field label="项目" htmlFor="discussion-workspace"><Select id="discussion-workspace" value={workspaceId} onValueChange={setWorkspaceId} options={state.workspaces.map(item => ({ value: item.id, label: item.name }))} /></Field>
-        <Field label="任务名称" htmlFor="discussion-title"><Input id="discussion-title" value={title} onChange={event => setTitle(event.target.value)} required maxLength={200} /></Field>
-        <Field label="任务目标" htmlFor="discussion-goal"><Textarea id="discussion-goal" value={goal} onChange={event => setGoal(event.target.value)} required /></Field>
-        <Field label="背景与约束（可选）" htmlFor="discussion-background"><Textarea id="discussion-background" value={background} onChange={event => setBackground(event.target.value)} /></Field>
-        {chosen.length > 1 && <>
-          <Field label="协作模式" htmlFor="discussion-collab-mode"><Select id="discussion-collab-mode" value={collaborationMode} onValueChange={value => setCollaborationMode(value as CollaborationMode)} options={[{ value: "leader", label: "队长协调（成员完成后自动回主理人）" }, { value: "direct", label: "自由接力（谁被 @ 谁执行，不绕回主理人）" }]} /></Field>
-          <Field label="主理人" htmlFor="discussion-host"><Select id="discussion-host" value={hostKind} onValueChange={value => setHostKind(value as AgentKind)} options={chosen.map(kind => ({ value: kind, label: AGENT_NAMES[kind] }))} /></Field>
-        </>}
-        <fieldset className="space-y-2"><legend className="font-medium text-[13px] mb-2">参与 Agent（1–4 位）</legend>
-          {state.agents.map(agent => {
-            const selected = chosen.includes(agent.kind);
-            const promptValue = prompts[agent.kind] ?? buildDefaultPrompt(agent.kind, roles[agent.kind], agent.kind === hostKind, chosen, collaborationMode);
-            return <div key={agent.kind} className="rounded-md border border-[var(--border-subtle)] p-3 space-y-2">
-              <label className="flex gap-2 items-center text-[13px]"><input type="checkbox" aria-label={`选择 ${agent.name}`} checked={selected} disabled={!agent.installed} onChange={event => setChosen(list => event.target.checked ? [...list, agent.kind] : list.filter(kind => kind !== agent.kind))} />{agent.name}<span className="ml-auto text-[11px] text-[var(--text-tertiary)]">{agent.installed ? "已安装" : "未找到"}</span></label>
-              {selected && <>
-                <Input aria-label={`${agent.name} 职责`} value={roles[agent.kind]} onChange={event => setRoles(values => ({ ...values, [agent.kind]: event.target.value }))} placeholder="简短角色说明" />
-                <details className="text-xs">
-                  <summary className="cursor-pointer text-[var(--text-tertiary)]">编辑 {agent.name} 协作提示词</summary>
-                  <Textarea aria-label={`${agent.name} 协作提示词`} className="mt-2 min-h-[72px] text-xs" value={promptValue} onChange={event => setPrompts(values => ({ ...values, [agent.kind]: event.target.value }))} />
-                </details>
-              </>}
-            </div>;
-          })}
-        </fieldset>
-        {state.error && <p role="alert" className="text-xs text-[var(--status-err)]">{state.error}</p>}
-        <Button type="submit" variant="primary" loading={state.busy} disabled={chosen.length < 1 || !chosen.includes(hostKind)}>创建任务</Button>
-      </form>
-    </Modal>
-    <AgentRunPanel detail={state.runDetail} close={state.closeRun} />
-  </div>;
+  );
 }

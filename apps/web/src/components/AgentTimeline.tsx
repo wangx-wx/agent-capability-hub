@@ -56,8 +56,8 @@ export function AgentTimeline({
 
   return (
     <section aria-label="协作主线" className="flex-1 min-h-0 flex flex-col">
-      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-5 py-5">
-        <div className="max-w-[920px] mx-auto space-y-4">
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-5 py-6">
+        <div className="max-w-[780px] mx-auto space-y-4">
           {!detail.messages.length && !runningMembers.length && (
             <div className="py-12 text-center text-[13px] text-[var(--text-tertiary)]">
               点击「开始任务」或直接在下方输入消息并 @ 成员开始协作。
