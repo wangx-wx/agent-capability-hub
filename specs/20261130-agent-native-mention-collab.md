@@ -1,6 +1,6 @@
 # Agent 原生协作、`@` 接力与会话渲染重构规格
 
-日期：2026-11-30。状态：**已确认，实施中**。分支：继续在 `dev_agent_workspace_261129` 完成。
+日期：2026-11-30。状态：**已实现并完成验证（等待确认合并）**。分支：继续在 `dev_agent_workspace_261129` 完成。验证报告见 [REPORT.md](../dev-artifacts/agent-native-collab-20261130/REPORT.md)。
 
 > [!NOTE]
 > 本文取代 [Agent 小组技术规格](20261129-agent-team-architecture.md) 中的 `agent-team/v1` 强 JSON 动作协议、`readonly / workspace_write` 权限二分、`agent_run_events` 过程落库及「禁止主持人自执行」规则；并更新 [Agent 项目工作台规格](20261129-agent-project-workbench.md) 中的会话渲染与存储策略。旧规格保留原文用于追溯。

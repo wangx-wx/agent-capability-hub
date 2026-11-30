@@ -1,0 +1,103 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/auth/auth.test.ts (6 tests) 1017ms
+ ✓ test/skills/publication.test.ts (11 tests) 1052ms
+ ✓ test/agents/mention-collab.test.ts (6 tests) 1387ms
+   ✓ allows a single agent to complete a task naturally without JSON protocol and writes zero agent_run_events  308ms
+   ✓ pauses at 6 relay steps and resumes when user calls continue  308ms
+ ✓ test/skills/discovery.test.ts (10 tests) 768ms
+ ✓ test/audit/audit-analytics.test.ts (7 tests) 891ms
+ ✓ test/skills/budgets.test.ts (6 tests) 671ms
+ ✓ test/agents/discussions.test.ts (8 tests) 2561ms
+   ✓ agents automatically read and respond to each other's proposals before publishing a final plan  376ms
+   ✓ a completed discussion and its references survive reopening SQLite  326ms
+   ✓ retrying a failed member run resumes from the failed state and finishes cleanly  458ms
+   ✓ a requirement arriving during final summary is processed before the discussion settles  718ms
+ ✓ test/agents/transcripts.test.ts (10 tests) 3156ms
+   ✓ a visitor reads the host's native input, reasoning, intermediate messages and tool results across resumed turns  376ms
+   ✓ oversized native records are identified explicitly and history responses keep a bounded page size  675ms
+ ✓ test/audit/audit-query.test.ts (2 tests) 347ms
+ ✓ test/mcp/mcp-cancellation.test.ts (1 test) 3240ms
+   ✓ attempts to propagate caller cancellation downstream without replaying the tool  3240ms
+ ✓ test/agents/native-session.test.ts (35 tests) 3949ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  339ms
+ ✓ test/audit/audit-failure.test.ts (3 tests) 320ms
+ ✓ test/mcp/mcp-sse.test.ts (1 test) 3302ms
+   ✓ injects static credentials into SSE GET and POST while preserving native media results  3301ms
+ ✓ test/agents/team.test.ts (3 tests) 956ms
+   ✓ serializes multiple @mentions in order within the same workspace  336ms
+   ✓ routes a follow-up user message with @mention directly to the target agent  354ms
+ ✓ test/deployment/deployment.test.ts (1 test) 718ms
+   ✓ binds the production API to the deployment-configured host  718ms
+ ✓ test/mcp/mcp-reconnect.test.ts (1 test) 1222ms
+   ✓ reconnects after a network failure without replaying the call or changing the confirmed catalog  1221ms
+ ✓ test/mcp/mcp-service-path.test.ts (1 test) 383ms
+   ✓ scopes namespace endpoints and user service catalogs to assigned tools  383ms
+ ✓ test/mcp/mcp-timeout.test.ts (1 test) 4218ms
+   ✓ times out an issued tool call without automatically sending it again  4217ms
+ ✓ test/agents/shutdown.test.ts (1 test) 729ms
+   ✓ production shutdown closes an open discussion event stream before destroying SQLite  729ms
+ ✓ test/mcp/mcp-call.test.ts (1 test) 394ms
+   ✓ executes an authorized tool with service credentials and records only formal attempts  394ms
+ ✓ test/services/admin-counts.test.ts (2 tests) 528ms
+ ✓ test/mcp/mcp-lifecycle.test.ts (1 test) 346ms
+   ✓ renames public tools immediately while preserving IDs, grants and historical names  346ms
+ ✓ test/agents/public-workbench.test.ts (2 tests) 696ms
+   ✓ a local visitor can create a project task and run its team without logging in  395ms
+   ✓ a local visitor chooses a project folder through the system picker and can cancel without creating a project  300ms
+ ✓ test/mcp/mcp-legacy.test.ts (2 tests) 385ms
+ ✓ test/skills/sources.test.ts (3 tests) 375ms
+ ✓ test/imports/curl/curl-import.test.ts (2 tests) 397ms
+ ✓ test/mcp/mcp-access-changes.test.ts (1 test) 469ms
+   ✓ applies changed role grants and revoked keys to new formal calls while retaining user history  469ms
+ ✓ test/imports/rest-reimport.test.ts (1 test) 387ms
+   ✓ matches reimports by HTTP method and path while preserving grants and unselected tools  387ms
+ ✓ test/agents/workspaces.test.ts (3 tests) 539ms
+ ✓ test/agents/events.test.ts (1 test) 538ms
+   ✓ a browser receives persisted discussion snapshots and user input through the authenticated event stream  537ms
+ ✓ test/imports/openapi/openapi.test.ts (1 test) 387ms
+   ✓ groups OpenAPI targets and preserves recursive schemas while excluding unsupported operations  385ms
+ ✓ test/rest/rest-responses.test.ts (1 test) 489ms
+   ✓ preserves text, empty and error bodies without applying examples or schema defaults  488ms
+ ✓ test/mcp/mcp-inflight.test.ts (1 test) 286ms
+ ✓ test/services/service-connection.test.ts (1 test) 269ms
+ ✓ test/imports/openapi/openapi-anchor.test.ts (1 test) 251ms
+ ✓ test/rest/rest.test.ts (1 test) 287ms
+ ✓ test/mcp/mcp-discovery-validation.test.ts (1 test) 271ms
+ ✓ test/services/tool-management.test.ts (1 test) 281ms
+ ✓ test/mcp/mcp-tool-history.test.ts (1 test) 358ms
+   ✓ preserves grants on schema updates but assigns a fresh unauthorized ID when a deleted tool reappears  358ms
+ ✓ test/imports/openapi/openapi-legacy.test.ts (1 test) 388ms
+   ✓ preserves OpenAPI 3.0 nullable, enum, exclusive bounds and request-only required semantics  387ms
+ ✓ test/mcp/mcp-sync-order.test.ts (1 test) 419ms
+   ✓ invalidates older previews and rejects discovery that arrives after a newer preview  418ms
+ ✓ test/deployment/limits.test.ts (1 test) 328ms
+   ✓ enforces deployment request, streamed response and schema budgets before further work  328ms
+ ✓ test/mcp/mcp-sync.test.ts (1 test) 337ms
+   ✓ publishes all discovered pages only after administrator confirmation  336ms
+ ✓ test/rest/rest-identity.test.ts (1 test) 210ms
+ ✓ test/rest/rest-path.test.ts (1 test) 189ms
+ ✓ test/imports/openapi/openapi-readonly.test.ts (1 test) 203ms
+ ✓ test/imports/openapi/openapi-parameters.test.ts (1 test) 217ms
+ ✓ test/skills/persistence.test.ts (1 test) 347ms
+   ✓ preserves the published snapshot across a database reopen without reading GitHub on browse  346ms
+ ✓ test/resources/capabilities.test.ts (1 test) 371ms
+   ✓ authorized demo capability listing > returns the union of role grants and applies grant changes to existing keys immediately  371ms
+ ✓ test/mcp/mcp.test.ts (1 test) 376ms
+   ✓ MCP gateway > lets an authenticated SDK client discover the 2026 tools capability  375ms
+ ✓ test/imports/openapi/openapi-media.test.ts (1 test) 227ms
+ ✓ test/imports/openapi/openapi-inputs.test.ts (1 test) 205ms
+ ✓ test/imports/curl/curl-rejection.test.ts (1 test) 145ms
+ ✓ test/services/service-kind.test.ts (1 test) 155ms
+ ✓ test/imports/openapi/openapi-dialect.test.ts (1 test) 176ms
+ ✓ test/services/tool-names.test.ts (1 test) 211ms
+ ✓ test/deployment/health.test.ts (1 test) 22ms
+ ✓ test/mcp/mcp-origin.test.ts (1 test) 160ms
+ ✓ test/services/services.test.ts (1 test) 108ms
+
+ Test Files  59 passed (59)
+      Tests  162 passed (162)
+   Start at  13:51:13
+   Duration  9.66s (transform 969ms, setup 0ms, collect 28.62s, tests 43.61s, environment 6ms, prepare 3.50s)
+
