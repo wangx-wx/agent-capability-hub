@@ -44,7 +44,7 @@ test("projects own their tasks and a visitor reads one agent's native conversati
   await page.getByLabel("项目目录").fill(directories.secondaryPath);
   await page.getByRole("button", { name: "保存项目", exact: true }).click();
   await expect(page.getByRole("region", { name: "项目 Project Beta", exact: true })).not.toContainText("Refund architecture");
-  await page.getByRole("button", { name: "任务 Refund architecture", exact: true }).click();
+  await page.getByRole("region", { name: "项目 Project Alpha", exact: true }).getByRole("button", { name: "任务 Refund architecture", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Refund architecture", exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

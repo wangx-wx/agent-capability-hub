@@ -51,6 +51,6 @@ test("administrator registers a source and publishes a selected skill for anonym
     await plaza.setViewportSize({ width: 390, height: 844 });
     await expect(card).toBeVisible();
     expect(await plaza.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await plaza.screenshot({ path: "../../dev-artifacts/skills-hub-20261128/plaza-mobile.png", fullPage: true });
+    await plaza.screenshot({ path: "../../dev-artifacts/agent-workspace-20261129/plaza-mobile.png", fullPage: true });
   } finally { await visitor.close(); }
 });

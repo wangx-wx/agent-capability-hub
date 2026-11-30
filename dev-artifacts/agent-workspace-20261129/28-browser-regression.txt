@@ -1,0 +1,52 @@
+[WebServer] (node:10957) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:10958) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:10964) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:10966) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:10967) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 6 tests using 1 worker
+
+(node:10974) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 test/agent-discussion-console.spec.ts:3:1 › administrator selects a host and inspects a delegated task's context and tool execution (2.4s)
+  ✓  2 test/agent-project-console.spec.ts:3:1 › a visitor opens Agent collaboration from the public home tabs without logging in (372ms)
+  ✘  3 test/agent-project-console.spec.ts:12:1 › projects own their tasks and a visitor reads one agent's native conversation and supplements the host (2.1s)
+(node:11019) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  4 test/sidebar-collapse-console.spec.ts:3:1 › administrator can collapse and expand the desktop sidebar (1.5s)
+  ✓  5 test/skills-console.spec.ts:3:1 › anonymous visitors land on the Skills plaza at root and can open login (297ms)
+  ✓  6 test/skills-console.spec.ts:12:1 › administrator registers a source and publishes a selected skill for anonymous browsing (2.2s)
+
+
+  1) test/agent-project-console.spec.ts:12:1 › projects own their tasks and a visitor reads one agent's native conversation and supplements the host 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: '任务 Refund architecture', exact: true }) resolved to 2 elements:
+        1) <button aria-label="任务 Refund architecture" class="w-full text-left rounded-lg p-2 text-[12px] cursor-pointer text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]">…</button> aka getByRole('region', { name: '项目 Local project' }).getByRole('button', { name: '任务 Refund architecture' })
+        2) <button aria-label="任务 Refund architecture" class="w-full text-left rounded-lg p-2 text-[12px] cursor-pointer text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]">…</button> aka getByRole('region', { name: '项目 Project Alpha' }).getByRole('button', { name: '任务 Refund architecture' })
+
+    Call log:
+      - waiting for getByRole('button', { name: '任务 Refund architecture', exact: true })
+
+
+      45 |   await page.getByRole("button", { name: "保存项目", exact: true }).click();
+      46 |   await expect(page.getByRole("region", { name: "项目 Project Beta", exact: true })).not.toContainText("Refund architecture");
+    > 47 |   await page.getByRole("button", { name: "任务 Refund architecture", exact: true }).click();
+         |                                                                                   ^
+      48 |   await expect(page.getByRole("heading", { name: "Refund architecture", exact: true })).toBeVisible();
+      49 |   await page.setViewportSize({ width: 390, height: 844 });
+      50 |   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        at /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/web/test/agent-project-console.spec.ts:47:83
+
+    Error Context: ../../dev-artifacts/agent-workspace-20261129/browser-regression/agent-project-console-proj-a825e-on-and-supplements-the-host/error-context.md
+
+  1 failed
+    test/agent-project-console.spec.ts:12:1 › projects own their tasks and a visitor reads one agent's native conversation and supplements the host 
+  5 passed (11.1s)
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/web:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: playwright test test/agent-project-console.spec.ts test/agent-discussion-console.spec.ts test/sidebar-collapse-console.spec.ts test/skills-console.spec.ts '--output=../../dev-artifacts/agent-workspace-20261129/browser-regression'
