@@ -40,6 +40,11 @@ it("Antigravity exchanges two turns through ACP in a dedicated session", async (
   expect(await session.run("Recall")).toBe("AGY-623");
 });
 
+it("Antigravity replies to an unsupported JSON-RPC request with numeric id zero", async () => {
+  session = await startAgent("antigravity", process.cwd(), { commands: { antigravity: commands.codex } });
+  expect(await session.run("UnsupportedRequest")).toBe("UNSUPPORTED-REPLIED");
+});
+
 it("Pi waits for a settled run and keeps its RPC conversation", async () => {
   session = await startAgent("pi", process.cwd(), { commands: { pi: commands.codex } });
   expect(await session.run("Remember PI-516")).toBe("ACK");

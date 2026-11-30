@@ -181,7 +181,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
               if (kind !== "codex") for (const value of nativeEvents(kind, event)) notify(value);
               if (event.method === "item/agentMessage/delta" && (!event.params.threadId || event.params.threadId === id)) { deltas.push(event.params); consumeDeltas(); }
               if (event.method === "turn/completed") { completions.push(event.params.turn); completeCodex(); }
-              if (event.id && event.method?.includes("requestApproval")) {
+              if (event.id !== undefined && event.method?.includes("requestApproval")) {
                 if (options.onApproval) {
                   requestApproval({
                     id: String(event.id),
@@ -219,7 +219,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
                     finish(new Error("Agent 请求超出当前执行模式的额外权限，请调整任务或原生配置后重试"));
                   }
                 }
-                if (event.id && event.method && event.method !== "session/request_permission") process.send({ jsonrpc: "2.0", id: event.id, error: { code: -32601, message: "Host capability unavailable" } });
+                if (event.id !== undefined && event.method && event.method !== "session/request_permission") process.send({ jsonrpc: "2.0", id: event.id, error: { code: -32601, message: "Host capability unavailable" } });
               }
               if (kind === "claude") {
                 if (event.session_id) { id = event.session_id; resumed = !!options.resumeSessionId && id === options.resumeSessionId; }

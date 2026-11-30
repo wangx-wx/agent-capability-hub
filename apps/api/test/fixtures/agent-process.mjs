@@ -112,7 +112,7 @@ process.stdin.on('data', (chunk) => {
       emit({ id: message.id, result: { modes: { availableModes: [{ id: 'plan' }, { id: 'auto' }] } } });
     }
     if (message.method === 'session/set_mode') { selectedMode = message.params.modeId; emit({ id: message.id, result: {} }); }
-    if (message.id === 'codex-perm-1' && message.result?.decision) {
+    if (message.id === 0 && message.result?.decision) {
       const allowed = message.result.decision === 'accept';
       emit({ method: 'item/agentMessage/delta', params: { turnId: 'fixture-turn', delta: allowed ? 'APPROVED' : 'DECLINED' } });
       emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
@@ -122,9 +122,17 @@ process.stdin.on('data', (chunk) => {
       emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: allowed ? 'APPROVED' : 'DECLINED' } } } });
       emit({ id: pendingAgyPromptId, result: { stopReason: 'end_turn' } });
     }
+    if (message.id === 0 && message.error?.code === -32601) {
+      emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'UNSUPPORTED-REPLIED' } } } });
+      emit({ id: pendingAgyPromptId, result: { stopReason: 'end_turn' } });
+    }
     if (message.method === 'session/prompt') {
       pendingAgyPromptId = message.id;
       const text = message.params.prompt[0].text;
+      if (text === 'UnsupportedRequest') {
+        emit({ jsonrpc: '2.0', id: 0, method: 'session/unsupported', params: {} });
+        continue;
+      }
       if (text === 'Permission') {
         emit({ jsonrpc: '2.0', method: 'session/request_permission', id: 'agy-perm-1', params: { toolCall: { title: 'Write /tmp/outside.txt' }, options: [{ kind: 'allow_once', optionId: 'allow' }] } });
         continue;
@@ -167,7 +175,7 @@ process.stdin.on('data', (chunk) => {
         continue;
       }
       if (text === 'Permission') {
-        emit({ id: 'codex-perm-1', method: 'item/commandExecution/requestApproval', params: { command: 'rm /tmp/outside.txt', cwd: '/tmp' } });
+        emit({ id: 0, method: 'item/commandExecution/requestApproval', params: { command: 'rm /tmp/outside.txt', cwd: '/tmp' } });
         continue;
       }
       if (text === 'StderrTimeout') {
