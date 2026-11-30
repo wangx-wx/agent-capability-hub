@@ -19,12 +19,14 @@ export function registerTranscripts(router: Router, database: Kysely<DatabaseSch
     }
     const runs = await database.selectFrom("agent_runs").selectAll().where("discussionId", "=", id).where("kind", "=", kind).orderBy("sequence").execute();
     const entries: TranscriptEntry[] = [];
+    const runOrder = new Map<string, number>();
     const sessions = [];
     for (const sessionId of new Set(runs.map(run => run.sessionId).filter((value): value is string => !!value))) {
       const native = await files.read(kind as AgentKind, sessionId);
       sessions.push({ id: sessionId, source: native ? "native" : "platform", path: native?.path, generation: native?.generation ?? 0 });
       if (native) entries.push(...native.entries);
       const sessionRuns = runs.filter(value => value.sessionId === sessionId);
+      for (const entry of native?.entries ?? []) runOrder.set(entry.id, sessionRuns[0].sequence);
       for (const [runIndex, run] of sessionRuns.entries()) {
         const nativeEntries = native?.entries ?? [];
         let inputAt = -1;
@@ -33,6 +35,7 @@ export function registerTranscripts(router: Router, database: Kysely<DatabaseSch
         const nextPrompt = sessionRuns[runIndex + 1]?.prompt;
         const end = nextPrompt ? nativeEntries.findIndex((entry, index) => index > inputAt && entry.type === "input" && entry.text.includes(nextPrompt)) : -1;
         const current = inputAt >= 0 ? nativeEntries.slice(inputAt, end >= 0 ? end : undefined) : [];
+        for (const entry of current) runOrder.set(entry.id, run.sequence);
         const events = await database.selectFrom("agent_run_events").selectAll().where("runId", "=", run.id).orderBy("sequence").execute();
         const live: TranscriptEntry[] = [{ id: `platform:${run.id}:input`, sessionId, type: "input", text: run.prompt, timestamp: run.startedAt, source: "platform" }];
         for (const event of events) {
@@ -53,11 +56,13 @@ export function registerTranscripts(router: Router, database: Kysely<DatabaseSch
           (entry.callId ? item.callId === entry.callId : item.text === entry.text || item.text.startsWith(entry.text));
         for (const [index, entry] of live.entries()) {
           if (current.some(item => same(item, entry)) || (["message", "thinking"].includes(entry.type) && current.filter(item => item.type === entry.type).map(item => item.text).join("").includes(entry.text))) continue;
+          runOrder.set(entry.id, run.sequence);
           const following = live.slice(index + 1).map(value => current.find(item => same(item, value))).find(Boolean);
           if (following) entries.splice(entries.indexOf(following), 0, entry); else entries.push(entry);
         }
       }
     }
+    entries.sort((a, b) => (runOrder.get(a.id) ?? 0) - (runOrder.get(b.id) ?? 0));
     const at = before === undefined ? entries.length : entries.findIndex(entry => entry.id === before);
     const end = at < 0 ? entries.length : at;
     const start = Math.max(0, end - limit);

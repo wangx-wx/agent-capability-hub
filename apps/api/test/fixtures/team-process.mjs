@@ -16,6 +16,8 @@ function response(text) {
 function respond(text) {
   const input = JSON.parse(text);
   if (input.role === 'host') {
+    if (process.argv.includes('verify-native') && input.reports.some(report => report.summary.includes('已验收'))) return JSON.stringify({ action: 'finish', result: '异步回调实施和验收已完成', questions: [], uncertainties: [] });
+    if (process.argv.includes('verify-native') && input.reports.some(report => report.summary.includes('已写入'))) return JSON.stringify({ action: 'dispatch', plan: '退款状态机实施完毕，验收异步回调。', assignments: [{ agent: 'claude', task: '验收异步回调的实现', mode: 'readonly' }] });
     if (process.argv.includes('target') && input.inputs.some(value => value.text.includes('ONLY-CLAUDE'))) throw new Error('Targeted input leaked to host');
     if (process.argv.includes('implement') && input.reports.length && !input.reports.some(report => report.summary.includes('已写入'))) return JSON.stringify({ action: 'dispatch', plan: '退款状态机已评审，实施说明文件。', assignments: [{ agent: 'claude', task: '将退款状态机写入 delivery.md', mode: 'workspace_write' }] });
     if (process.argv.includes('ask') && !input.inputs.length) return JSON.stringify({ action: 'ask_user', question: '请确认退款是否需要人工审批？' });
@@ -36,6 +38,7 @@ function respond(text) {
     writeFileSync('delivery.md', '# 退款状态机\n异步回调需幂等\n');
     return JSON.stringify({ action: 'report', status: 'completed', summary: '已写入 delivery.md，异步回调设计已验证。', questions: [], uncertainties: [] });
   }
+  if (input.task.startsWith('验收') && process.argv.includes('verify-native')) return JSON.stringify({ action: 'report', status: 'completed', summary: '已验收异步回调的实现。', questions: [], uncertainties: [] });
   if (process.argv.includes('review')) return JSON.stringify({ action: 'report', status: 'completed', summary: `${input.kind} 已评审退款状态机`, questions: input.kind === 'claude' && !input.task.startsWith('确认') ? ['异步回调如何幂等？'] : [], uncertainties: [] });
   if (!input.task.includes('异步回调') || !input.plan.includes('退款状态机') || !input.goal.includes('退款')) throw new Error('Worker context is incomplete');
   return JSON.stringify({ action: 'report', status: 'completed', summary: '异步回调需要幂等处理，状态机方案可行。' + (steered ? ' 已收到 STEER-API。' : ''), questions: [], uncertainties: [], handledInputs: steered ? [/inputId:([0-9a-f-]+)/.exec(steered)?.[1]].filter(Boolean) : [] });

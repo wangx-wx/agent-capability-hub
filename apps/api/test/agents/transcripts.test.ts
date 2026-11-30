@@ -9,15 +9,15 @@ let platform: Awaited<ReturnType<typeof startPlatform>> | undefined;
 let directory: string;
 afterEach(async () => { await platform?.close(); platform = undefined; if (directory) rmSync(directory, { recursive: true, force: true }); });
 
-async function team(worker = "claude") {
+async function team(worker = "claude", implementation = false) {
   directory = mkdtempSync(resolve(tmpdir(), "ach-native-records-"));
-  const command = { executable: process.execPath, args: [resolve("test/fixtures/team-process.mjs"), "transcripts", directory] };
+  const command = { executable: process.execPath, args: [resolve("test/fixtures/team-process.mjs"), "transcripts", directory, ...(implementation ? ["implement", "verify-native"] : [])] };
   const sessionRoots = Object.fromEntries(["codex", "claude", "pi", "antigravity"].map(kind => [kind, resolve(directory, kind)]));
   platform = await startPlatform({ agents: { commands: { codex: command, [worker]: command }, sessionRoots } });
   const visitor = request(platform.app);
-  const project = await visitor.post("/api/agent-workspaces").send({ name: "Project", path: process.cwd() }).expect(201);
+  const project = await visitor.post("/api/agent-workspaces").send({ name: "Project", path: implementation ? directory : process.cwd() }).expect(201);
   const task = await visitor.post("/api/agent-discussions").send({ workspaceId: project.body.workspace.id, title: "退款设计", goal: "设计退款状态机",
-    participants: [{ kind: "codex", role: "主持" }, { kind: worker, role: "评审" }] }).expect(201);
+    mode: implementation ? "workspace_write" : "readonly", participants: [{ kind: "codex", role: "主持" }, { kind: worker, role: "评审" }] }).expect(201);
   const id = task.body.discussion.id;
   await visitor.post(`/api/agent-discussions/${id}/start`).expect(202);
   for (let i = 0; i < 200; i++) {
@@ -122,4 +122,11 @@ it("public reasoning missing from a native file remains visible after completion
   expect(replay.entries.find((entry: any) => entry.type === "thinking").text).toBe("核对接口和文件");
   expect(replay.entries.filter((entry: any) => entry.type === "tool_call")).toHaveLength(1);
   expect(replay.entries.filter((entry: any) => entry.type === "message" && entry.text.includes('"action":"report"'))).toHaveLength(1);
+});
+
+it("native history interleaves review, implementation and verification in actual task order", async () => {
+  const { visitor, id } = await team("claude", true);
+  const replay = (await visitor.get(`/api/agent-discussions/${id}/agents/claude/transcript`).expect(200)).body;
+  const reports = replay.entries.filter((entry: any) => entry.type === "message" && entry.text.startsWith('{"action":"report"')).map((entry: any) => JSON.parse(entry.text).summary);
+  expect(reports).toEqual(["异步回调需要幂等处理，状态机方案可行。", "已写入 delivery.md，异步回调设计已验证。", "已验收异步回调的实现。"]);
 });
