@@ -29,7 +29,7 @@
 
 ## 核心特性
 
-- **本地 Agent 项目工作台**：首页 Agent 协作 Tab 无需登录；选择同机项目文件夹，在项目下创建任务，由主持人组织 Codex、Claude Code、Antigravity CLI 和 Pi 分工协作。右侧按 Agent 查看原生会话输入、公开思考、执行过程与结果，支持定向补充、暂停/继续、取消、重试和 Markdown 导出。
+- **本地 Agent 协作工作台**：首页 Agent 协作 Tab 无需登录；可收缩三栏布局（左栏项目与任务树、中栏「协作主线 / 单 Agent 原生记录」双视角、右栏可收缩任务详情面板）。支持 1–4 位本机原生 CLI（Codex、Claude Code、Antigravity CLI、Pi），通过极简提示词（建任务时逐成员可编辑）与 `@成员` 接力协作；工作区内默认全权限，工作区外走 Agent 原生权限审批透传；过程日志不落 SQLite，单 Agent 视角直接只读解析原生会话文件并做折叠与工具配对渲染。
 - **免登录 Skills 广场首页**：访问站点根路径 `/` 即可免鉴权浏览公开 Skills；支持按仓库筛选、关键词搜索与目标 Agent 选择（`antigravity`、`codex`、`claude-code`、`gemini-cli`、`cline`、`opencode` 等 13 种常用 Agent），一键复制 `npx skills` 安装命令并在本机执行。
 - **GitHub Skills 来源发现与发布**：管理员登记公开 GitHub 仓库或子目录，在线解析 `SKILL.md` 元数据并按需选择发布；支持公开 / 特殊（按角色可见）两级可见性，刷新快照时自动保留已有发布选择与角色授权。
 - **统一 MCP 与 REST 服务接入**：支持原生 MCP（Streamable HTTP / SSE）工具同步差异预览确认，以及通过手工定义、OpenAPI 文档或 cURL 命令将 REST API 映射为标准 MCP 工具，并提供在线试调用。
@@ -53,6 +53,107 @@ agent-capability-hub/
 ├── docs/assets/    # README 预览截图资源
 ├── specs/          # 架构决策、协议边界与实施规格文档
 └── data/           # 默认 SQLite 数据目录（运行后生成）
+```
+
+---
+
+## Agent 协作架构与交互时序
+
+Agent 协作模块采用 **单机轻架构（React 三栏工作台 + Express `@` 接力调度器 + 轻量 SQLite 索引 + 本机原生 CLI）**，不引入独立队列服务，不阉割 CLI 原生能力，且细粒度思考/工具过程不写入 SQLite。
+
+### 整体架构图
+
+```mermaid
+flowchart LR
+  subgraph Web["前端三栏工作台 (apps/web)"]
+    Left["左栏：项目与任务树"]
+    Center["中栏：协作主线 / 单 Agent 原生记录 + @补全输入"]
+    Right["右栏：可收缩任务详情面板"]
+  end
+
+  subgraph API["后端调度与接口层 (apps/api)"]
+    Routes["REST API & SSE (/api/agent-discussions)"]
+    Scheduler["Discussions 调度器 (@解析 / 串行兜底 / 6步上限)"]
+    Journal["AgentJournal 纯内存事件缓冲 (SSE 实时流)"]
+    Approval["原生审批挂起队列 (暂停空闲超时)"]
+    Reader["TranscriptFiles 只读原生会话读取器"]
+  end
+
+  subgraph Storage["双层存储"]
+    SQLite[("SQLite 轻量索引\n项目 / 任务 / 成员提示词 / sessionId / 主线最终结果")]
+    NativeFS[("本机原生会话文件\n~/.codex · ~/.claude · ~/.pi · ~/.gemini")]
+  end
+
+  subgraph CLIs["本机原生 CLI 进程 (同项目工作区)"]
+    Codex["Codex (app-server)"]
+    Claude["Claude Code (stream-json)"]
+    Agy["Antigravity CLI (acp)"]
+    Pi["Pi (rpc)"]
+  end
+
+  Web <-->|"HTTP / SSE"| Routes
+  Routes --> Scheduler
+  Routes --> Reader
+  Scheduler --> Journal
+  Journal -->|"实时增量推送"| Routes
+  Scheduler <--> Approval
+  Approval <-->|"审批卡片 / 允许或拒绝"| Routes
+  Scheduler <-->|"仅读写轻量元信息与主线"| SQLite
+  Scheduler <-->|"原生协议 + resume 增量投喂"| CLIs
+  CLIs -->|"各自原生落盘"| NativeFS
+  Reader -->|"只读解析 / 分页 / 折叠"| NativeFS
+```
+
+### 协作与审批交互时序图
+
+```mermaid
+sequenceDiagram
+  actor User as 用户 (浏览器三栏工作台)
+  participant API as Express API & 调度器
+  participant Mem as 内存 SSE 总线
+  participant DB as SQLite (轻量主线)
+  participant Host as 主理人 CLI (如 Codex)
+  participant Member as 成员 CLI (如 Pi)
+  participant FS as 本机原生会话文件
+
+  User->>API: 1. 创建任务 (1-4位Agent / 可编辑提示词) 并开始或发消息
+  API->>DB: 保存项目、任务、成员提示词与用户消息
+  API->>Host: 启动/resume 原生会话，投喂极简协作上下文
+
+  loop 执行与原生权限审批
+    Host-->>Mem: 流式思考 / 工具调用 / 文本增量 (不写 SQLite)
+    Mem-->>User: SSE 实时推送状态与增量
+    opt 触发工作区外或高危操作
+      Host->>API: 原生权限请求 (approval / can_use_tool / request_permission)
+      Note over API: 挂起 RPC 响应并暂停空闲超时计时
+      API-->>User: SSE 推送「权限审批」内联卡片
+      User->>API: POST /approvals/:id (allow / deny)
+      API->>Host: 回传原生审批决定，恢复执行
+    end
+  end
+
+  Host-->>API: 返回最终自然语言回复 (含 "@pi ...")
+  Host->>FS: 原生写入完整会话 JSONL
+  API->>DB: 仅持久化最终回复与 sessionId 映射 (agent_run_events 零写入)
+  API-->>User: 协作主线展示最终结果
+
+  API->>API: 解析 @pi (剥离代码块 / 忽略自提及 / 多@串行兜底 / 检查6步上限)
+  API->>Member: 优先 resume 原生会话，仅增量投喂用户消息与 @pi 最终结果
+  Member-->>API: 返回成员最终结果
+  Member->>FS: 原生写入完整会话 JSONL
+  API->>DB: 持久化成员最终回复
+
+  alt 队长协调模式 (leader) 且未再 @他人
+    API->>Host: 回到主理人汇总，完成后进入 waiting_user
+  else 自由接力模式 (direct) 且未再 @他人
+    API-->>User: 本轮自然结束，等待用户指令
+  else 达到 6 步自动接力上限
+    API-->>User: 暂停并提示「继续下一轮（再跑 6 步）」
+  end
+
+  User->>API: 切换单 Agent 视角 GET /agents/:kind/transcript
+  API->>FS: 只读解析原生会话文件 (合并碎片 / 配对工具 / 默认折叠)
+  API-->>User: 渲染清爽原生会话记录
 ```
 
 ---
@@ -135,6 +236,7 @@ pnpm --filter @ach/api start
 
 ## 相关规格文档
 
+- [Agent 原生协作、`@` 接力与会话渲染重构规格](./specs/20261130-agent-native-mention-collab.md) — 原生能力恢复、工作区外原生审批、`@` 接力调度、方案 A 轻存储与三栏双视角 UI
 - [接入与部署运维说明](./specs/20261123-mcp-operations.md) — MCP/REST 管理流程、OpenAPI/cURL 导入、Claude Code/Codex 客户端配置与接口索引
 - [Skills 广场实施与接口说明](./specs/20261128-skills-hub-implementation.md) — GitHub 发现机制、刷新快照与可见性权限边界
 - [后端目录约定](./specs/20261123-backend-directory-structure.md) — 业务模块、迁移脚本与测试目录归属
