@@ -93,3 +93,21 @@ it("a missing native file falls back to the task's persisted input, analysis and
   expect(replay.entries.find((entry: any) => entry.type === "thinking").text).toBe("核对接口和文件");
   expect(replay.entries.find((entry: any) => entry.type === "tool_result").text).toBe("仓库说明");
 });
+
+it("native replay pages older records and reads appended UTF-8 lines once, ignoring a partial final line", async () => {
+  const { visitor, id } = await team();
+  const url = `/api/agent-discussions/${id}/agents/codex/transcript`;
+  const initial = (await visitor.get(url).expect(200)).body;
+  const page = (await visitor.get(`${url}?limit=2`).expect(200)).body;
+  const older = (await visitor.get(`${url}?limit=2&before=${encodeURIComponent(page.previousCursor)}`).expect(200)).body;
+  expect(older.entries.map((entry: any) => entry.id)).toEqual(initial.entries.slice(-4, -2).map((entry: any) => entry.id));
+  const record = JSON.stringify({ type: "response_item", payload: { type: "message", role: "assistant", content: [{ type: "output_text", text: "新增中文记录" }] } });
+  appendFileSync(initial.sessions[0].path, record.slice(0, -2));
+  expect((await visitor.get(url).expect(200)).body.total).toBe(initial.total);
+  appendFileSync(initial.sessions[0].path, record.slice(-2) + "\n");
+  const updated = (await visitor.get(url).expect(200)).body;
+  expect(updated.entries.at(-1).text).toBe("新增中文记录");
+  expect(updated.total).toBe(initial.total + 1);
+  expect((await visitor.get(url).expect(200)).body.total).toBe(updated.total);
+  await visitor.get(`/api/agent-discussions/${id}/agents/pi/transcript`).expect(404);
+});
