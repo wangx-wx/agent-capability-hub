@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
   Boxes,
-  Bot,
   ChevronDown,
   GitBranch,
   KeyRound,
@@ -194,7 +193,7 @@ export function AppShell({
     ? [
         {
           title: "工作区",
-          items: [{ id: "overview", label: "概览", icon: LayoutGrid }, { id: "agent-discussions", label: "Agent 协作", icon: Bot }],
+          items: [{ id: "overview", label: "概览", icon: LayoutGrid }],
         },
         {
           title: "能力接入",

@@ -1,0 +1,43 @@
+[WebServer] (node:3727) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3728) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3734) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3737) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3738) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:3745) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 test/agent-project-console.spec.ts:3:1 › a visitor opens Agent collaboration from the public home tabs without logging in (30.0s)
+
+
+  1) test/agent-project-console.spec.ts:3:1 › a visitor opens Agent collaboration from the public home tabs without logging in 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('tab', { name: 'Agent 协作', exact: true })
+
+
+      3 | test("a visitor opens Agent collaboration from the public home tabs without logging in", async ({ page }) => {
+      4 |   await page.goto("/");
+    > 5 |   await page.getByRole("tab", { name: "Agent 协作", exact: true }).click();
+        |                                                                  ^
+      6 |   await expect(page.getByRole("heading", { name: "Agent 协作", exact: true })).toBeVisible();
+      7 |   await expect(page.getByLabel("密码", { exact: true })).toHaveCount(0);
+      8 |   await page.getByRole("tab", { name: "Skills 广场", exact: true }).click();
+        at /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/web/test/agent-project-console.spec.ts:5:66
+
+    Error Context: ../../dev-artifacts/agent-workspace-20261129/browser-results/agent-project-console-a-vi-b8848-ome-tabs-without-logging-in/error-context.md
+
+  1 failed
+    test/agent-project-console.spec.ts:3:1 › a visitor opens Agent collaboration from the public home tabs without logging in 
+undefined
+/Users/wangx/workspace/aaa/github/agent-capability-hub/apps/web:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: playwright test test/agent-project-console.spec.ts '--output=../../dev-artifacts/agent-workspace-20261129/browser-results'

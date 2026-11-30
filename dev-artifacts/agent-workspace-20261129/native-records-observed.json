@@ -1,0 +1,41 @@
+[
+  {
+    "kind": "codex",
+    "sessionId": "01a227ac-e252-7e21-b65b-eb9b94cf428b",
+    "recordCount": 20,
+    "counts": {
+      "input": 13,
+      "message": 7
+    }
+  },
+  {
+    "kind": "claude",
+    "sessionId": "5f57444f-67a8-483b-9657-0e84fdf7ea87",
+    "recordCount": 11,
+    "counts": {
+      "input": 4,
+      "thinking": 3,
+      "message": 4
+    }
+  },
+  {
+    "kind": "pi",
+    "sessionId": "efff62f3-c6fd-4b05-bae7-06a69a3a8320",
+    "recordCount": 11,
+    "counts": {
+      "input": 5,
+      "thinking": 2,
+      "message": 4
+    }
+  },
+  {
+    "kind": "antigravity",
+    "sessionId": "54733004-7b6a-47c5-ac80-ce4390eae12a",
+    "recordCount": 6,
+    "counts": {
+      "input": 2,
+      "thinking": 2,
+      "message": 2
+    }
+  }
+]

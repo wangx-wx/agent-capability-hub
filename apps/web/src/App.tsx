@@ -83,6 +83,8 @@ export default function App() {
         </div>
       ) : route.view === "skills" ? (
         <SkillsPage user={user} onWorkspace={() => navigate("overview")} />
+      ) : route.view === "agent-discussions" ? (
+        <AgentDiscussionsPage user={user} onWorkspace={() => navigate("overview")} />
       ) : !user ? (
         <LoginPage
           onLogin={(loggedIn) => {
@@ -113,7 +115,6 @@ export default function App() {
             )}
             {route.view === "services" && <ServicesPage isAdmin={user.isAdmin} />}
             {route.view === "skill-sources" && user.isAdmin && <SkillSourcesPage />}
-            {route.view === "agent-discussions" && user.isAdmin && <AgentDiscussionsPage />}
             {route.view === "audit" && <AuditPage />}
             {route.view === "users" && user.isAdmin && (
               <UsersPage

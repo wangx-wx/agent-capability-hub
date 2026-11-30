@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
-  ArrowRight,
   Boxes,
   Check,
   ChevronDown,
@@ -13,15 +12,15 @@ import {
   Search,
   Sparkles,
   Terminal,
-  UserRound,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Badge, Button, EmptyState, Skeleton, ThemeToggle, Tooltip, cn } from "../components/ui";
+import { Badge, Button, EmptyState, Skeleton, Tooltip, cn } from "../components/ui";
 import { api, errorMessage, formatDateTime, isAbortError } from "../lib/api";
 import { copyText } from "../lib/clipboard";
 import { formatRepoLabel } from "../lib/skills";
 import type { SessionUser } from "../types";
+import { PublicHeader } from "../components/layout/PublicHeader";
 import type { PlazaSkill } from "../types/skills";
 
 export function SkillsPage({
@@ -101,50 +100,7 @@ export function SkillsPage({
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col">
-      {/* Top website navigation */}
-      <header
-        style={{ backgroundColor: "var(--bg-glass)" }}
-        className="sticky top-0 z-30 border-b border-[var(--border-subtle)] backdrop-blur-xl"
-      >
-        <div className="max-w-[1200px] mx-auto px-6 max-[768px]:px-4 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6 min-w-0">
-            <a
-              href="#/skills"
-              className="flex items-center gap-2.5 text-[var(--text-primary)] hover:opacity-90 transition-opacity"
-            >
-              <span
-                aria-hidden="true"
-                style={{ background: "var(--brand-gradient)" }}
-                className="inline-grid place-items-center h-8 w-8 rounded-[9px] text-white shadow-[var(--primary-shadow)] shrink-0"
-              >
-                <Boxes size={17} strokeWidth={1.75} />
-              </span>
-              <span className="text-[15px] font-semibold tracking-[-0.02em]">Agent Hub</span>
-            </a>
-
-            <nav aria-label="站点导航" className="hidden min-[640px]:flex items-center gap-1">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[13px] font-medium text-[var(--accent-text)]">
-                <Sparkles size={13} strokeWidth={1.75} className="text-[var(--accent)]" />
-                <span>Skills 广场</span>
-              </span>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            {user && (
-              <span className="hidden min-[640px]:inline-flex items-center gap-1.5 text-[13px] text-[var(--text-secondary)] mr-1">
-                <UserRound size={14} strokeWidth={1.75} className="text-[var(--text-tertiary)]" />
-                <span className="max-w-[140px] truncate">{user.username}</span>
-              </span>
-            )}
-            <ThemeToggle className="rounded-full" />
-            <Button variant="primary" size="sm" onClick={onWorkspace} className="rounded-full px-4">
-              <span>{user ? "进入工作台" : "登录"}</span>
-              <ArrowRight size={14} strokeWidth={1.75} />
-            </Button>
-          </div>
-        </div>
-      </header>
+      <PublicHeader active="skills" user={user} onWorkspace={onWorkspace} />
 
       <main className="flex-1 flex flex-col">
         {/* Centered website Hero section */}

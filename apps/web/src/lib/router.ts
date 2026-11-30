@@ -6,7 +6,7 @@ export interface RouteState {
   keyOwnerId?: string;
 }
 
-const ADMIN_VIEWS = new Set<ViewId>(["users", "roles", "skill-sources", "agent-discussions"]);
+const ADMIN_VIEWS = new Set<ViewId>(["users", "roles", "skill-sources"]);
 const ALL_VIEWS = new Set<ViewId>(["overview", "services", "audit", "users", "roles", "keys", "skills", "skill-sources", "agent-discussions"]);
 
 export const VIEW_TITLES: Record<ViewId, string> = {

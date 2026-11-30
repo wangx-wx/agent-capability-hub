@@ -5,9 +5,11 @@ import { AGENT_NAMES, STATUS_NAMES, type AgentKind } from "../types/agents";
 import { AgentRunPanel } from "../components/AgentRunPanel";
 import { PageHeader } from "../components/layout/PageHeader";
 import { Badge, Button, Field, Input, Modal, Select, Textarea, CopyButton, cn } from "../components/ui";
+import type { SessionUser } from "../types";
+import { PublicHeader } from "../components/layout/PublicHeader";
 
 const panel = "rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]";
-export function AgentDiscussionsPage() {
+export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser | null; onWorkspace: () => void }) {
   const state = useAgentDiscussions();
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -42,6 +44,7 @@ export function AgentDiscussionsPage() {
     const link = document.createElement("a"); link.href = url; link.download = "discussion-plan.md"; link.click(); URL.revokeObjectURL(url);
   };
   return <>
+    <PublicHeader active="agent-discussions" user={user} onWorkspace={onWorkspace} />
     <PageHeader title="Agent 协作" description="由主持人组织成员讨论、分工实施，并查看上下文和执行过程。" actions={<>
       <Button onClick={() => setWorkspaceOpen(true)}><FolderOpen size={15} />登记工作区</Button>
       <Button variant="primary" disabled={!state.workspaces.length} onClick={openCreate}><Plus size={15} />新建任务</Button>
