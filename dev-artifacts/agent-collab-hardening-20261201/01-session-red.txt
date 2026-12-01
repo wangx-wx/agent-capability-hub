@@ -1,0 +1,165 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/native-session.test.ts (43 tests | 8 failed) 5578ms
+   ✓ codex exposes public analysis and correlated tool results through its native connector 133ms
+   ✓ claude exposes public analysis and correlated tool results through its native connector 32ms
+   ✓ pi exposes public analysis and correlated tool results through its native connector 28ms
+   ✓ antigravity exposes public analysis and correlated tool results through its native connector 27ms
+   ✓ Codex keeps a dedicated conversation and streams Unicode through the native process boundary 130ms
+   ✓ Claude accepts the next message in the same streaming conversation 34ms
+   ✓ Antigravity exchanges two turns through ACP in a dedicated session 30ms
+   ✓ Antigravity replies to an unsupported JSON-RPC request with numeric id zero 28ms
+   ✓ Pi waits for a settled run and keeps its RPC conversation 27ms
+   ✓ an exited native process cannot publish partial output as a completed reply 132ms
+   ✓ closing an owned session cancels an active turn promptly 138ms
+   ✓ a delayed completion from another Codex turn does not finish the current reply 141ms
+   ✓ an invalid native event fails the turn without crashing the host process 144ms
+   ✓ Claude permission requests are visible failures instead of waiting indefinitely 40ms
+   ✓ Claude can recover from a rate-limit retry notification and complete the same turn 53ms
+   ✓ Claude terminal provider failures cannot be published as completed replies 30ms
+   ✓ native token telemetry does not consume the visible reply budget 32ms
+   ✓ visible replies remain bounded independently of protocol telemetry 28ms
+   ✓ protocol traffic retains its own bounded budget 30ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  331ms
+   ✓ a recreated codex connector resumes its dedicated native conversation  303ms
+   ✓ a recreated claude connector resumes its dedicated native conversation 71ms
+   ✓ a recreated pi connector resumes its dedicated native conversation 56ms
+   ✓ a recreated antigravity connector resumes its dedicated native conversation 56ms
+   ✓ Codex additional input targets its active native turn 135ms
+   ✓ Antigravity uses its native workspace edit mode for an authorized implementation 35ms
+   ✓ Codex negotiates the native server capabilities before starting a conversation 134ms
+   ✓ Codex waits for native thread startup rather than treating its creation response as ready 222ms
+   × default CLI commands map full_auto and workspace_approval cleanly without artificial tool restrictions 8ms
+     → expected [ '-p', '--input-format', …(8) ] to include 'bypassPermissions'
+   × Codex maps full_auto and workspace_approval to native sandbox and approvalPolicy 148ms
+     → expected { …(3) } to match object { sandbox: 'danger-full-access', …(1) }
+(1 matching property omitted from actual)
+   × non-JSON stdout noise does not crash an active agent session 145ms
+     → Agent 返回了无效 JSON 协议记录
+   × unmapped protocol activity refreshes idle timer instead of killing active runs 249ms
+     → Agent 空闲超时
+   × Codex replies to unsupported server-initiated requests instead of deadlocking 649ms
+     → Agent 空闲超时
+   × Codex formats array commands in approval requests cleanly 148ms
+     → expected [ 'rm', '/tmp/outside.txt' ] to be 'rm /tmp/outside.txt' // Object.is equality
+   × Antigravity forwards native permission options and honors selected optionId 40ms
+     → expected 'DECLINED' to be 'APPROVED-ALWAYS' // Object.is equality
+   × Pi cancels unsupported extension_ui_request instead of hanging 537ms
+     → Agent 空闲超时
+   ✓ codex forwards native permission approval without idle-timeout expiry 287ms
+   ✓ claude forwards native permission approval without idle-timeout expiry 186ms
+   ✓ antigravity forwards native permission approval without idle-timeout expiry 184ms
+   ✓ codex forwards native permission denial cleanly 141ms
+   ✓ claude forwards native permission denial cleanly 34ms
+   ✓ antigravity forwards native permission denial cleanly 30ms
+   ✓ idle timeout error includes captured stderr diagnostics 215ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/native-session.test.ts > default CLI commands map full_auto and workspace_approval cleanly without artificial tool restrictions
+AssertionError: expected [ '-p', '--input-format', …(8) ] to include 'bypassPermissions'
+ ❯ test/agents/native-session.test.ts:169:27
+    167|   expect(claudeAuto.args).not.toContain("--strict-mcp-config");
+    168|   expect(claudeAuto.args).toContain("--permission-mode");
+    169|   expect(claudeAuto.args).toContain("bypassPermissions");
+       |                           ^
+    170|   expect(claudeAuto.args).toContain("--dangerously-skip-permissions");
+    171| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  test/agents/native-session.test.ts > Codex maps full_auto and workspace_approval to native sandbox and approvalPolicy
+AssertionError: expected { …(3) } to match object { sandbox: 'danger-full-access', …(1) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "approvalPolicy": "never",
+-   "sandbox": "danger-full-access",
++   "approvalPolicy": "on-request",
++   "sandbox": "workspace-write",
+  }
+
+ ❯ test/agents/native-session.test.ts:188:22
+    186|   session = await startAgent("codex", process.cwd(), { commands, permi…
+    187|   const autoParams = JSON.parse(await session.run("CheckThreadParams")…
+    188|   expect(autoParams).toMatchObject({ sandbox: "danger-full-access", ap…
+       |                      ^
+    189|   await session.close();
+    190| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  test/agents/native-session.test.ts > non-JSON stdout noise does not crash an active agent session
+Error: Agent 返回了无效 JSON 协议记录
+ ❯ Socket.<anonymous> src/modules/agents/process.ts:36:27
+     34|         let record;
+     35|         try { record = JSON.parse(line); if (!record || typeof record …
+     36|         catch { this.fail(new Error("Agent 返回了无效 JSON 协议记录")); void th…
+       |                           ^
+     37|         if (record.id !== undefined && !record.method && this.pending.…
+     38|           const request = this.pending.get(String(record.id))!;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  test/agents/native-session.test.ts > unmapped protocol activity refreshes idle timer instead of killing active runs
+ FAIL  test/agents/native-session.test.ts > Codex replies to unsupported server-initiated requests instead of deadlocking
+ FAIL  test/agents/native-session.test.ts > Pi cancels unsupported extension_ui_request instead of hanging
+Error: Agent 空闲超时
+ ❯ Timeout.<anonymous> src/modules/agents/session.ts:267:24
+    265|               const toolExpired = [...tools.values()].some(started => …
+    266|               if (toolExpired || (!tools.size && Date.now() - activity…
+    267|                 finish(new Error(withStderr(toolExpired ? "Agent 工具执行超…
+       |                        ^
+    268|               }
+    269|             }, Math.min(1000, Math.max(20, idleTimeoutMs / 4)));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  test/agents/native-session.test.ts > Codex formats array commands in approval requests cleanly
+AssertionError: expected [ 'rm', '/tmp/outside.txt' ] to be 'rm /tmp/outside.txt' // Object.is equality
+
+- Expected: 
+"rm /tmp/outside.txt"
+
++ Received: 
+[
+  "rm",
+  "/tmp/outside.txt",
+]
+
+ ❯ test/agents/native-session.test.ts:218:27
+    216|   });
+    217|   expect(await session.run("Permission")).toBe("APPROVED");
+    218|   expect(seen[0].command).toBe("rm /tmp/outside.txt");
+       |                           ^
+    219| });
+    220| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  test/agents/native-session.test.ts > Antigravity forwards native permission options and honors selected optionId
+AssertionError: expected 'DECLINED' to be 'APPROVED-ALWAYS' // Object.is equality
+
+Expected: "APPROVED-ALWAYS"
+Received: "DECLINED"
+
+ ❯ test/agents/native-session.test.ts:230:43
+    228|     },
+    229|   });
+    230|   expect(await session.run("Permission")).toBe("APPROVED-ALWAYS");
+       |                                           ^
+    231|   expect(seen[0].command).toBe("cp a /tmp/outside.txt");
+    232|   expect(seen[0].path).toBe("/tmp/outside.txt");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 35 passed (43)
+   Start at  18:00:49
+   Duration  5.85s (transform 63ms, setup 0ms, collect 67ms, tests 5.58s, environment 0ms, prepare 44ms)
+

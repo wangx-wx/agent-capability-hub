@@ -1,0 +1,12 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/native-session.test.ts (43 tests) 4771ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  330ms
+   ✓ unmapped protocol activity refreshes idle timer instead of killing active runs  342ms
+
+ Test Files  1 passed (1)
+      Tests  43 passed (43)
+   Start at  18:02:19
+   Duration  5.03s (transform 40ms, setup 0ms, collect 49ms, tests 4.77s, environment 0ms, prepare 35ms)
+

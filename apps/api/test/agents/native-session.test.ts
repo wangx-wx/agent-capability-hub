@@ -156,17 +156,89 @@ it("Codex waits for native thread startup rather than treating its creation resp
   expect(await session.run("Remember READY-THREAD-914")).toBe("ACK");
 });
 
-it("default CLI commands preserve native tools, extensions, and MCP without artificial restrictions", () => {
-  const pi = defaultAgentCommand("pi", "sess-1");
+it("default CLI commands map full_auto and workspace_approval cleanly without artificial tool restrictions", () => {
+  const pi = defaultAgentCommand("pi", "sess-1", undefined, "full_auto");
   expect(pi.args).not.toContain("--tools");
   expect(pi.args).not.toContain("--no-extensions");
   expect(pi.args).not.toContain("--no-mcp");
-  const claude = defaultAgentCommand("claude", "sess-1");
-  expect(claude.args).not.toContain("--tools");
-  expect(claude.args).not.toContain("--strict-mcp-config");
-  expect(claude.args).not.toContain("--mcp-config");
-  expect(claude.args).toContain("--permission-mode");
-  expect(claude.args).toContain("acceptEdits");
+
+  const claudeAuto = defaultAgentCommand("claude", "sess-1", undefined, "full_auto");
+  expect(claudeAuto.args).not.toContain("--tools");
+  expect(claudeAuto.args).not.toContain("--strict-mcp-config");
+  expect(claudeAuto.args).toContain("--permission-mode");
+  expect(claudeAuto.args).toContain("bypassPermissions");
+  expect(claudeAuto.args).toContain("--dangerously-skip-permissions");
+
+  const claudeApproval = defaultAgentCommand("claude", "sess-1", undefined, "workspace_approval");
+  expect(claudeApproval.args).toContain("acceptEdits");
+  expect(claudeApproval.args).toContain("--permission-prompts");
+  expect(claudeApproval.args).toContain("host");
+  expect(claudeApproval.args).not.toContain("--dangerously-skip-permissions");
+
+  const agyAuto = defaultAgentCommand("antigravity", "sess-1", undefined, "full_auto");
+  expect(agyAuto.args).toContain("--dangerously-skip-permissions");
+
+  const agyApproval = defaultAgentCommand("antigravity", "sess-1", undefined, "workspace_approval");
+  expect(agyApproval.args).not.toContain("--dangerously-skip-permissions");
+});
+
+it("Codex maps full_auto and workspace_approval to native sandbox and approvalPolicy", async () => {
+  session = await startAgent("codex", process.cwd(), { commands, permissionMode: "full_auto" });
+  const autoParams = JSON.parse(await session.run("CheckThreadParams"));
+  expect(autoParams).toMatchObject({ sandbox: "danger-full-access", approvalPolicy: "never" });
+  await session.close();
+
+  session = await startAgent("codex", process.cwd(), { commands, permissionMode: "workspace_approval" });
+  const approvalParams = JSON.parse(await session.run("CheckThreadParams"));
+  expect(approvalParams).toMatchObject({ sandbox: "workspace-write", approvalPolicy: "on-request" });
+});
+
+it("non-JSON stdout noise does not crash an active agent session", async () => {
+  session = await startAgent("codex", process.cwd(), { commands });
+  expect(await session.run("Noise")).toBe("AFTER-NOISE");
+});
+
+it("unmapped protocol activity refreshes idle timer instead of killing active runs", async () => {
+  session = await startAgent("codex", process.cwd(), { commands, idleTimeoutMs: 100, runTimeoutMs: 1500 });
+  expect(await session.run("ActiveOutputDelta")).toBe("ALIVE-OK");
+});
+
+it("Codex replies to unsupported server-initiated requests instead of deadlocking", async () => {
+  session = await startAgent("codex", process.cwd(), { commands, idleTimeoutMs: 500, runTimeoutMs: 1500 });
+  expect(await session.run("UnsupportedRequest")).toBe("CODEX-UNSUPPORTED-REPLIED");
+});
+
+it("Codex formats array commands in approval requests cleanly", async () => {
+  const seen: any[] = [];
+  session = await startAgent("codex", process.cwd(), {
+    commands,
+    onApproval: async (request) => { seen.push(request); return "allow"; },
+  });
+  expect(await session.run("Permission")).toBe("APPROVED");
+  expect(seen[0].command).toBe("rm /tmp/outside.txt");
+});
+
+it("Antigravity forwards native permission options and honors selected optionId", async () => {
+  const seen: any[] = [];
+  session = await startAgent("antigravity", process.cwd(), {
+    commands: { antigravity: commands.codex },
+    onApproval: async (request) => {
+      seen.push(request);
+      return { decision: "allow", optionId: "allow-always" };
+    },
+  });
+  expect(await session.run("Permission")).toBe("APPROVED-ALWAYS");
+  expect(seen[0].command).toBe("cp a /tmp/outside.txt");
+  expect(seen[0].path).toBe("/tmp/outside.txt");
+  expect(seen[0].options).toEqual([
+    { id: "allow", label: "允许本次", kind: "allow_once" },
+    { id: "allow-always", label: "始终允许", kind: "allow_always" },
+  ]);
+});
+
+it("Pi cancels unsupported extension_ui_request instead of hanging", async () => {
+  session = await startAgent("pi", process.cwd(), { commands: { pi: commands.codex }, idleTimeoutMs: 500, runTimeoutMs: 1500 });
+  expect(await session.run("ExtensionUi")).toBe("UI-CANCELLED");
 });
 
 it.each(["codex", "claude", "antigravity"] as const)("%s forwards native permission approval without idle-timeout expiry", async kind => {

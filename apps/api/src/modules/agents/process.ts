@@ -5,10 +5,13 @@ import { StringDecoder } from "node:string_decoder";
 export interface AgentCommand { executable: string; args?: string[] }
 export type RecordMessage = Record<string, any>;
 
+const DEFAULT_MAX_LINE_BYTES = 16 * 1024 * 1024;
+
 export class JsonProcess extends EventEmitter {
   readonly child: ChildProcessWithoutNullStreams;
   private sequence = 0;
   private buffer = "";
+  private skippingLine = false;
   private decoder = new StringDecoder("utf8");
   private bytes = 0;
   private pending = new Map<string, { resolve: (value: any) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }>();
@@ -16,34 +19,69 @@ export class JsonProcess extends EventEmitter {
   private stderr = "";
   private closed?: Promise<void>;
 
-  constructor(command: AgentCommand, cwd: string, private timeoutMs: number, private maxBytes: number, private acp = false) {
+  constructor(
+    command: AgentCommand,
+    cwd: string,
+    private timeoutMs: number,
+    private maxBytes?: number,
+    private acp = false,
+    private maxLineBytes = DEFAULT_MAX_LINE_BYTES,
+  ) {
     super();
     this.child = spawn(command.executable, command.args ?? [], { cwd, stdio: ["pipe", "pipe", "pipe"], detached: process.platform !== "win32" });
     this.child.on("error", (error) => this.fail(error));
     this.child.stdin.on("error", (error) => this.fail(error));
-    this.child.on("close", (code) => this.fail(new Error(`Agent 进程结束 (${code ?? "signal"})${this.stderr ? `：${this.stderr}` : ""}`)));
-    this.child.stderr.on("data", (chunk: Buffer) => { this.stderr = (this.stderr + chunk.toString()).slice(-4000); });
+    this.child.on("close", (code) => this.fail(new Error(`Agent 进程结束 (${code ?? "signal"})${this.stderrTail ? `：${this.stderrTail}` : ""}`)));
+    this.child.stderr.on("data", (chunk: Buffer) => {
+      this.appendDiagnostic(chunk.toString());
+      this.emit("activity");
+    });
     this.child.stdout.on("data", (chunk: Buffer) => {
+      this.emit("activity");
       this.bytes += chunk.length;
-      if (this.bytes > this.maxBytes) { this.fail(new Error("Agent 协议输出超过预算")); void this.close(); return; }
+      if (this.maxBytes !== undefined && this.bytes > this.maxBytes) {
+        this.fail(new Error("Agent 协议输出超过预算"));
+        void this.close();
+        return;
+      }
       this.buffer += this.decoder.write(chunk);
       let newline;
       while ((newline = this.buffer.indexOf("\n")) !== -1) {
-        const line = this.buffer.slice(0, newline).trim(); this.buffer = this.buffer.slice(newline + 1);
+        const line = this.buffer.slice(0, newline).trim();
+        this.buffer = this.buffer.slice(newline + 1);
+        if (this.skippingLine) {
+          this.skippingLine = false;
+          this.appendDiagnostic("[stdout] 跳过超过单行上限的协议记录\n");
+          continue;
+        }
         if (!line) continue;
         let record;
-        try { record = JSON.parse(line); if (!record || typeof record !== "object" || Array.isArray(record)) throw new Error(); }
-        catch { this.fail(new Error("Agent 返回了无效 JSON 协议记录")); void this.close(); return; }
+        try {
+          record = JSON.parse(line);
+          if (!record || typeof record !== "object" || Array.isArray(record)) throw new Error();
+        } catch {
+          this.appendDiagnostic(`[stdout] ${line.slice(0, 500)}\n`);
+          continue;
+        }
         if (record.id !== undefined && !record.method && this.pending.has(String(record.id))) {
           const request = this.pending.get(String(record.id))!;
-          clearTimeout(request.timer); this.pending.delete(String(record.id));
+          clearTimeout(request.timer);
+          this.pending.delete(String(record.id));
           if (record.error || record.success === false) request.reject(new Error(record.error?.message ?? String(record.error ?? "Agent 请求失败")));
           else request.resolve(record.result ?? record.data ?? record);
         }
         try { this.emit("record", record); }
         catch { this.fail(new Error("Agent 协议事件无效")); void this.close(); return; }
       }
+      if (!this.skippingLine && Buffer.byteLength(this.buffer) > this.maxLineBytes) {
+        this.buffer = "";
+        this.skippingLine = true;
+      }
     });
+  }
+
+  private appendDiagnostic(text: string) {
+    this.stderr = (this.stderr + text).slice(-4000);
   }
 
   resetBudget() { this.bytes = 0; }
@@ -67,7 +105,8 @@ export class JsonProcess extends EventEmitter {
     if (this.error) return;
     this.error = error;
     for (const request of this.pending.values()) { clearTimeout(request.timer); request.reject(error); }
-    this.pending.clear(); this.emit("failure", error);
+    this.pending.clear();
+    this.emit("failure", error);
   }
   close(): Promise<void> {
     if (this.closed) return this.closed;

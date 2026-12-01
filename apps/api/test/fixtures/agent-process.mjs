@@ -5,6 +5,7 @@ let sessionId = randomUUID();
 let selectedMode = 'plan';
 let threadReady = false;
 let pendingAgyPromptId = null;
+let lastThreadStartParams = null;
 const resumeIndex = process.argv.indexOf('--resume') >= 0 ? process.argv.indexOf('--resume') : process.argv.indexOf('--session-id');
 if (process.argv.includes('persist') && resumeIndex >= 0 && existsSync('.fixture-session.json')) {
   const saved = JSON.parse(readFileSync('.fixture-session.json', 'utf8'));
@@ -42,12 +43,21 @@ process.stdin.on('data', (chunk) => {
     if (message.type === 'get_state') emit({ id: message.id, type: 'response', success: true, data: { sessionId } });
     if (message.type === 'prompt') {
       emit({ id: message.id, type: 'response', success: true, data: { disposition: 'started' } });
+      if (message.message === 'ExtensionUi') {
+        emit({ type: 'extension_ui_request', id: 'ui-1', method: 'confirm', title: 'Proceed?' });
+        continue;
+      }
       if (message.message === 'Trace') {
         emit({ type: 'message_update', assistantMessageEvent: { type: 'thinking_delta', delta: '检查文件内容' } });
         emit({ type: 'tool_execution_start', toolCallId: 'call-1', toolName: 'read', args: { path: 'README.md' } });
         emit({ type: 'tool_execution_end', toolCallId: 'call-1', toolName: 'read', result: { content: [{ type: 'text', text: 'FILE-CONTENT' }] } });
       }
       emit({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: replyFor(message.message) } });
+      emit({ type: 'agent_end' });
+      emit({ type: 'agent_settled' });
+    }
+    if (message.type === 'extension_ui_response' && message.id === 'ui-1') {
+      emit({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: message.cancelled ? 'UI-CANCELLED' : 'UI-OK' } });
       emit({ type: 'agent_end' });
       emit({ type: 'agent_settled' });
     }
@@ -91,6 +101,7 @@ process.stdin.on('data', (chunk) => {
       else emit({ id: message.id, result: { protocolVersion: 1, agentCapabilities: { loadSession: process.argv.includes('persist') } } });
     }
     if (message.method === 'thread/start') {
+      lastThreadStartParams = message.params;
       emit({ id: message.id, result: { thread: { id: sessionId } } });
       setTimeout(() => { threadReady = true; emit({ method: 'thread/started', params: { thread: { id: sessionId } } }); }, process.argv.includes('startup-late') ? 80 : 0);
     }
@@ -118,13 +129,20 @@ process.stdin.on('data', (chunk) => {
       emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
     }
     if (message.id === 'agy-perm-1' && message.result?.outcome) {
-      const allowed = message.result.outcome.outcome === 'selected';
-      emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: allowed ? 'APPROVED' : 'DECLINED' } } } });
+      const outcome = message.result.outcome;
+      const allowed = outcome.outcome === 'selected';
+      const label = allowed && outcome.optionId === 'allow-always' ? 'APPROVED-ALWAYS' : allowed ? 'APPROVED' : 'DECLINED';
+      emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: label } } } });
       emit({ id: pendingAgyPromptId, result: { stopReason: 'end_turn' } });
     }
     if (message.id === 0 && message.error?.code === -32601) {
-      emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'UNSUPPORTED-REPLIED' } } } });
-      emit({ id: pendingAgyPromptId, result: { stopReason: 'end_turn' } });
+      if (pendingAgyPromptId !== null) {
+        emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'UNSUPPORTED-REPLIED' } } } });
+        emit({ id: pendingAgyPromptId, result: { stopReason: 'end_turn' } });
+      } else {
+        emit({ method: 'item/agentMessage/delta', params: { turnId: 'fixture-turn', delta: 'CODEX-UNSUPPORTED-REPLIED' } });
+        emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
+      }
     }
     if (message.method === 'session/prompt') {
       pendingAgyPromptId = message.id;
@@ -134,7 +152,7 @@ process.stdin.on('data', (chunk) => {
         continue;
       }
       if (text === 'Permission') {
-        emit({ jsonrpc: '2.0', method: 'session/request_permission', id: 'agy-perm-1', params: { toolCall: { title: 'Write /tmp/outside.txt' }, options: [{ kind: 'allow_once', optionId: 'allow' }] } });
+        emit({ jsonrpc: '2.0', method: 'session/request_permission', id: 'agy-perm-1', params: { toolCall: { title: 'Write /tmp/outside.txt', rawInput: { command: 'cp a /tmp/outside.txt', path: '/tmp/outside.txt' } }, options: [{ kind: 'allow_once', optionId: 'allow', name: '允许本次' }, { kind: 'allow_always', optionId: 'allow-always', name: '始终允许' }] } });
         continue;
       }
       if (text === 'WriteNative') {
@@ -175,7 +193,32 @@ process.stdin.on('data', (chunk) => {
         continue;
       }
       if (text === 'Permission') {
-        emit({ id: 0, method: 'item/commandExecution/requestApproval', params: { command: 'rm /tmp/outside.txt', cwd: '/tmp' } });
+        emit({ id: 0, method: 'item/commandExecution/requestApproval', params: { command: ['rm', '/tmp/outside.txt'], cwd: '/tmp' } });
+        continue;
+      }
+      if (text === 'UnsupportedRequest') {
+        emit({ id: 0, method: 'item/tool/requestUserInput', params: { prompt: 'choose' } });
+        continue;
+      }
+      if (text === 'Noise') {
+        process.stdout.write('WARNING: non-json plugin log line\n');
+        emit({ method: 'item/agentMessage/delta', params: { turnId: 'fixture-turn', delta: 'AFTER-NOISE' } });
+        emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
+        continue;
+      }
+      if (text === 'ActiveOutputDelta') {
+        for (let index = 1; index <= 5; index++) setTimeout(() => {
+          emit({ method: 'item/commandExecution/outputDelta', params: { turnId: 'fixture-turn', delta: `chunk-${index}` } });
+          if (index === 5) {
+            emit({ method: 'item/agentMessage/delta', params: { turnId: 'fixture-turn', delta: 'ALIVE-OK' } });
+            emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
+          }
+        }, index * 40);
+        continue;
+      }
+      if (text === 'CheckThreadParams') {
+        emit({ method: 'item/agentMessage/delta', params: { turnId: 'fixture-turn', delta: JSON.stringify(lastThreadStartParams) } });
+        emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
         continue;
       }
       if (text === 'StderrTimeout') {
