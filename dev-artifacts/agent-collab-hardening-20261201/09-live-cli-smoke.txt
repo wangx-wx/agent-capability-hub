@@ -1,0 +1,27 @@
+Workspace: /var/folders/np/_8xqsbq55vgg8hsfyjy2vlcc0000gn/T/ach-live-smoke-OfIipc
+
+=== Testing codex (full_auto) ===
+Status: FAILED (4406 ms) | exceeded retry limit, last status: 429 Too Many Requests
+
+=== Testing pi (full_auto) ===
+Status: OK (8582 ms) | fileOk=true | sessionId=4210b989-f1bd-4b9e-af38-90473e1ea384
+Reply: DONE-pi
+
+已创建 `smoke-pi.txt`，内容为 `OK-pi`（已验证）。
+
+Summary: [
+  {
+    "kind": "codex",
+    "ok": false,
+    "elapsedMs": 4406,
+    "error": "exceeded retry limit, last status: 429 Too Many Requests"
+  },
+  {
+    "kind": "pi",
+    "ok": true,
+    "fileOk": true,
+    "elapsedMs": 8582,
+    "sessionId": "4210b989-f1bd-4b9e-af38-90473e1ea384",
+    "reply": "DONE-pi\n\n已创建 `smoke-pi.txt`，内容为 `OK-pi`（已验证）。"
+  }
+]

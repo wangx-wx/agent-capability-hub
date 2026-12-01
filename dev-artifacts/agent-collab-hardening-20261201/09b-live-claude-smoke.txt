@@ -1,0 +1,16 @@
+Workspace: /var/folders/np/_8xqsbq55vgg8hsfyjy2vlcc0000gn/T/ach-live-smoke-oQGrLi
+
+=== Testing claude (full_auto) ===
+Status: OK (5161 ms) | fileOk=true | sessionId=608656bc-9dfe-4ed1-941c-6fdad6a762eb
+Reply: DONE-claude
+
+Summary: [
+  {
+    "kind": "claude",
+    "ok": true,
+    "fileOk": true,
+    "elapsedMs": 5161,
+    "sessionId": "608656bc-9dfe-4ed1-941c-6fdad6a762eb",
+    "reply": "DONE-claude"
+  }
+]

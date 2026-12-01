@@ -1,0 +1,16 @@
+Workspace: /var/folders/np/_8xqsbq55vgg8hsfyjy2vlcc0000gn/T/ach-live-smoke-frwo8F
+
+=== Testing antigravity (full_auto) ===
+Status: OK (17389 ms) | fileOk=true | sessionId=acd4442e-498e-40a6-90ce-d1895eacd6be
+Reply: DONE-antigravity
+
+Summary: [
+  {
+    "kind": "antigravity",
+    "ok": true,
+    "fileOk": true,
+    "elapsedMs": 17389,
+    "sessionId": "acd4442e-498e-40a6-90ce-d1895eacd6be",
+    "reply": "DONE-antigravity"
+  }
+]
