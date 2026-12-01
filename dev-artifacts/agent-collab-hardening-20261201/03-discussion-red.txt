@@ -1,0 +1,60 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/mention-collab.test.ts (8 tests | 2 failed) 1398ms
+   ✓ parseMentions extracts valid member mentions while ignoring code blocks, emails, and self 1ms
+   ✓ allows a single agent to complete a task naturally without JSON protocol and writes zero agent_run_events 222ms
+   ✓ relays @mentions in leader mode with incremental final-only context and returns to leader 214ms
+   ✓ stops naturally in direct mode when member does not @mention anyone 217ms
+   ✓ pauses at 6 relay steps and resumes when user calls continue 283ms
+   ✓ exposes native approval requests over API and resumes agent after user allows 205ms
+   × persists task permissionMode with full_auto default and validates invalid values 61ms
+     → expected undefined to be 'full_auto' // Object.is equality
+   × auto-approves subsequent identical tool approvals after allow_session 195ms
+     → expected 200 "OK", got 400 "Bad Request"
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/mention-collab.test.ts > persists task permissionMode with full_auto default and validates invalid values
+AssertionError: expected undefined to be 'full_auto' // Object.is equality
+
+- Expected: 
+"full_auto"
+
++ Received: 
+undefined
+
+ ❯ test/agents/mention-collab.test.ts:220:54
+    218|     participants: [{ kind: "codex", role: "执行者" }],
+    219|   }).expect(201);
+    220|   expect(defaultTask.body.discussion.permissionMode).toBe("full_auto");
+       |                                                      ^
+    221| 
+    222|   const approvalTask = await request(platform.app).post("/api/agent-di…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  test/agents/mention-collab.test.ts > auto-approves subsequent identical tool approvals after allow_session
+Error: expected 200 "OK", got 400 "Bad Request"
+ ❯ test/agents/mention-collab.test.ts:265:6
+    263|     .post(`/api/agent-discussions/${created.body.discussion.id}/approv…
+    264|     .send({ decision: "allow_session" })
+    265|     .expect(200);
+       |      ^
+    266| 
+    267|   const finished = await waitFor(
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 6 passed (8)
+   Start at  18:03:30
+   Duration  2.09s (transform 178ms, setup 0ms, collect 485ms, tests 1.40s, environment 0ms, prepare 34ms)
+

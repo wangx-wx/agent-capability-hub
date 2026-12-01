@@ -17,7 +17,10 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
   });
 
   router.post("/agent-discussions", async (request, response) => {
-    const { workspaceId, title, goal, background = "", participants, mode = "workspace_write", collaborationMode = "leader" } = request.body ?? {};
+    const {
+      workspaceId, title, goal, background = "", participants,
+      mode = "workspace_write", permissionMode = "full_auto", collaborationMode = "leader",
+    } = request.body ?? {};
     if (
       typeof title !== "string" || !title.trim() || title.length > 200
       || typeof goal !== "string" || !goal.trim()
@@ -30,6 +33,10 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
       || new Set(participants.map((member: any) => member.kind)).size !== participants.length
     ) {
       response.status(400).json({ error: "请填写话题、目标并选择 1–4 位不同 Agent" });
+      return;
+    }
+    if (!["full_auto", "workspace_approval"].includes(permissionMode)) {
+      response.status(400).json({ error: "权限模式需为全自动放行或工作区审批" });
       return;
     }
     const hostKind = request.body.hostKind ?? participants[0].kind;
@@ -47,6 +54,7 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
       workspaceId,
       hostKind,
       mode: ["readonly", "workspace_write"].includes(mode) ? mode : "workspace_write",
+      permissionMode,
       collaborationMode,
       relayCount: 0,
       title: title.trim(),
@@ -101,12 +109,13 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
 
   router.post("/agent-discussions/:id/approvals/:approvalId", async (request, response) => {
     const decision = request.body?.decision;
-    if (decision !== "allow" && decision !== "deny") {
-      response.status(400).json({ error: "审批决定必须为 allow 或 deny" });
+    const optionId = typeof request.body?.optionId === "string" ? request.body.optionId : undefined;
+    if (decision !== "allow" && decision !== "allow_session" && decision !== "deny") {
+      response.status(400).json({ error: "审批决定必须为 allow、allow_session 或 deny" });
       return;
     }
     try {
-      await discussions.resolveApproval(request.params.id, request.params.approvalId, decision);
+      await discussions.resolveApproval(request.params.id, request.params.approvalId, { decision, optionId });
       response.json(await discussions.details(request.params.id));
     } catch (error) {
       response.status(404).json({ error: error instanceof Error ? error.message : "审批处理失败" });

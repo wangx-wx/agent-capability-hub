@@ -41,7 +41,7 @@ const buildReply = (prompt) => {
     if (kind === "codex") return `Codex 第 ${turnCount} 轮，请 @pi 继续。`;
     if (kind === "pi") return `Pi 第 ${turnCount} 轮，请 @codex 继续。`;
   }
-  if (scenario === "approval") {
+  if (scenario === "approval" || scenario === "double-approval") {
     return "审批后任务已完成。";
   }
   return `OK:${kind}:${turnCount}`;
@@ -93,7 +93,7 @@ process.stdin.on("data", (chunk) => {
       const prompt = message.params.input[0].text;
       const thisTurnId = `turn-${turnCount + 1}`;
       emit({ id: message.id, result: { turn: { id: thisTurnId } } });
-      if (scenario === "approval" && turnCount === 0) {
+      if ((scenario === "approval" || scenario === "double-approval") && turnCount === 0) {
         emit({ id: "codex-perm-1", method: "item/commandExecution/requestApproval", params: { command: "ls /tmp", cwd: "/tmp" } });
         continue;
       }
@@ -104,8 +104,19 @@ process.stdin.on("data", (chunk) => {
     }
     if (message.id === "codex-perm-1" && message.result?.decision) {
       const allowed = message.result.decision === "accept";
+      if (scenario === "double-approval" && allowed) {
+        emit({ id: "codex-perm-2", method: "item/commandExecution/requestApproval", params: { command: "ls /var", cwd: "/tmp" } });
+        continue;
+      }
       const thisTurnId = `turn-${turnCount + 1}`;
       const reply = allowed ? buildReply("approved") : "权限被拒绝";
+      emit({ method: "item/agentMessage/delta", params: { turnId: thisTurnId, delta: reply } });
+      emit({ method: "turn/completed", params: { turn: { id: thisTurnId, status: "completed" } } });
+    }
+    if (message.id === "codex-perm-2" && message.result?.decision) {
+      const allowed = message.result.decision === "accept";
+      const thisTurnId = `turn-${turnCount + 1}`;
+      const reply = allowed ? buildReply("approved-second") : "第二次权限被拒绝";
       emit({ method: "item/agentMessage/delta", params: { turnId: thisTurnId, delta: reply } });
       emit({ method: "turn/completed", params: { turn: { id: thisTurnId, status: "completed" } } });
     }

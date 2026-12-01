@@ -2,7 +2,17 @@ import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import type { Kysely, Selectable } from "kysely";
 import type { AgentDiscussionTable, DatabaseSchema } from "../../database/schema.js";
-import { startAgent, type AgentKind, type AgentOptions, type AgentSession, type ApprovalDecision, type ApprovalRequest } from "./session.js";
+import {
+  startAgent,
+  type AgentKind,
+  type AgentOptions,
+  type AgentSession,
+  type ApprovalOption,
+  type ApprovalRequest,
+  type ApprovalResponse,
+  type PermissionMode,
+} from "./session.js";
+import { normalizeApprovalResponse } from "./adapters.js";
 import { AgentJournal } from "./journal.js";
 import { buildAgentPrompt, parseMentions } from "./mentions.js";
 import type { AgentCommand } from "./process.js";
@@ -25,10 +35,11 @@ export interface PublicApproval {
   command?: string;
   path?: string;
   detail?: unknown;
+  options?: ApprovalOption[];
   createdAt: string;
 }
 
-type PendingApproval = PublicApproval & { resolve: (decision: ApprovalDecision) => void };
+type PendingApproval = PublicApproval & { resolve: (response: ApprovalResponse) => void };
 type QueueItem = { kind: string; triggerMessageId?: string };
 type Job = { controller: AbortController; done: Promise<void>; sessions: Map<string, AgentSession>; wake: () => void; finishing: boolean };
 
@@ -37,6 +48,7 @@ const now = () => new Date().toISOString();
 export class Discussions extends EventEmitter {
   private jobs = new Map<string, Job>();
   private approvals = new Map<string, PendingApproval>();
+  private trustedTools = new Map<string, Set<string>>();
   private closed = false;
   private journal = new AgentJournal();
 
@@ -149,15 +161,21 @@ export class Discussions extends EventEmitter {
     await job?.done;
   }
 
-  async resolveApproval(discussionId: string, approvalId: string, decision: ApprovalDecision) {
+  async resolveApproval(discussionId: string, approvalId: string, response: ApprovalResponse) {
     const pending = this.approvals.get(approvalId);
     if (!pending || pending.discussionId !== discussionId) throw new Error("审批请求不存在或已处理");
     this.approvals.delete(approvalId);
+    const { decision, optionId } = normalizeApprovalResponse(response);
+    if (decision === "allow_session") {
+      const set = this.trustedTools.get(discussionId) ?? new Set<string>();
+      set.add(`${pending.kind}:${pending.tool ?? "*"}`);
+      this.trustedTools.set(discussionId, set);
+    }
     await this.database.updateTable("agent_members").set({ status: "running" })
       .where("discussionId", "=", discussionId).where("kind", "=", pending.kind).execute();
-    await this.journal.write(discussionId, "approval_resolved", { id: approvalId, kind: pending.kind, decision }, pending.runId);
+    await this.journal.write(discussionId, "approval_resolved", { id: approvalId, kind: pending.kind, decision, optionId }, pending.runId);
     this.emit("change", discussionId);
-    pending.resolve(decision);
+    pending.resolve({ decision, optionId });
   }
 
   async addInput(id: string, text: string, recipient?: string) {
@@ -234,7 +252,11 @@ export class Discussions extends EventEmitter {
     let session = job.sessions.get(kind);
     let resumedInThisCall = false;
 
-    const onApproval = async (req: ApprovalRequest): Promise<ApprovalDecision> => {
+    const onApproval = async (req: ApprovalRequest): Promise<ApprovalResponse> => {
+      const trustKey = `${req.kind}:${req.tool ?? "*"}`;
+      if (this.trustedTools.get(discussion.id)?.has(trustKey)) {
+        return "allow_session";
+      }
       const approvalId = randomUUID();
       await this.database.updateTable("agent_members").set({ status: "waiting_approval" }).where("id", "=", member.id).execute();
       const pub: PublicApproval = {
@@ -246,9 +268,10 @@ export class Discussions extends EventEmitter {
         command: req.command,
         path: req.path,
         detail: req.detail,
+        options: req.options,
         createdAt: now(),
       };
-      return new Promise<ApprovalDecision>((resolve) => {
+      return new Promise<ApprovalResponse>((resolve) => {
         this.approvals.set(approvalId, { ...pub, resolve });
         void this.journal.write(discussion.id, "approval_required", { approval: pub }, runId);
         this.emit("change", discussion.id);
@@ -261,9 +284,11 @@ export class Discussions extends EventEmitter {
       const previousSessionId = member.sessionId ?? (await this.database.selectFrom("agent_runs").select("sessionId")
         .where("discussionId", "=", discussion.id).where("kind", "=", kind).where("sessionId", "is not", null)
         .orderBy("sequence", "desc").executeTakeFirst())?.sessionId ?? undefined;
+      const permissionMode: PermissionMode = detail.discussion.permissionMode === "workspace_approval" ? "workspace_approval" : "full_auto";
       try {
         session = await startAgent(kind as AgentKind, workspace.path, {
           ...this.options,
+          permissionMode,
           resumeSessionId: previousSessionId,
           signal: job.controller.signal,
           onApproval,
@@ -385,7 +410,9 @@ export class Discussions extends EventEmitter {
   private async run(discussion: Selectable<AgentDiscussionTable>, job: Job) {
     const { id } = discussion;
     const maxRelaySteps = this.options.maxRelaySteps ?? 6;
-    const deadline = setTimeout(() => { job.controller.abort(new Error("任务超过时间预算")); job.wake(); }, this.options.discussionTimeoutMs ?? 1_800_000);
+    const deadline = this.options.discussionTimeoutMs !== undefined
+      ? setTimeout(() => { job.controller.abort(new Error("任务超过时间预算")); job.wake(); }, this.options.discussionTimeoutMs)
+      : undefined;
     const queue: QueueItem[] = [];
 
     try {
@@ -444,7 +471,7 @@ export class Discussions extends EventEmitter {
         await this.setStatus(id, "failed", reason instanceof Error ? reason.message : "任务执行失败");
       }
     } finally {
-      clearTimeout(deadline);
+      if (deadline) clearTimeout(deadline);
       this.denyAllApprovals(id);
       await Promise.allSettled([...job.sessions.values()].map(session => session.close()));
       await this.database.updateTable("agent_members").set({ status: "stopped" })

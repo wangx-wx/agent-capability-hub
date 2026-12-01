@@ -201,3 +201,73 @@ it("exposes native approval requests over API and resumes agent after user allow
   expect(finished.messages[0].text).toContain("审批后任务已完成");
   expect(finished.approvals).toEqual([]);
 });
+
+it("persists task permissionMode with full_auto default and validates invalid values", async () => {
+  const workspaceDir = mkdtempSync(resolve(tmpdir(), "ach-perm-mode-"));
+  const platform = await startPlatform({
+    agents: { commands: { codex: fixture("codex", "single") }, timeoutMs: 3000 },
+  });
+  cleanups.push(async () => { await platform.close(); rmSync(workspaceDir, { recursive: true, force: true }); });
+
+  const ws = await request(platform.app).post("/api/agent-workspaces").send({ name: "proj", path: workspaceDir }).expect(201);
+
+  const defaultTask = await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "默认全自动",
+    goal: "测试默认权限",
+    participants: [{ kind: "codex", role: "执行者" }],
+  }).expect(201);
+  expect(defaultTask.body.discussion.permissionMode).toBe("full_auto");
+
+  const approvalTask = await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "工作区审批",
+    goal: "测试审批模式",
+    participants: [{ kind: "codex", role: "执行者" }],
+    permissionMode: "workspace_approval",
+  }).expect(201);
+  expect(approvalTask.body.discussion.permissionMode).toBe("workspace_approval");
+
+  await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "非法模式",
+    goal: "应报错",
+    participants: [{ kind: "codex", role: "执行者" }],
+    permissionMode: "invalid_mode",
+  }).expect(400);
+});
+
+it("auto-approves subsequent identical tool approvals after allow_session", async () => {
+  const workspaceDir = mkdtempSync(resolve(tmpdir(), "ach-allow-session-"));
+  const platform = await startPlatform({
+    agents: { commands: { codex: fixture("codex", "double-approval") }, timeoutMs: 3000 },
+  });
+  cleanups.push(async () => { await platform.close(); rmSync(workspaceDir, { recursive: true, force: true }); });
+
+  const ws = await request(platform.app).post("/api/agent-workspaces").send({ name: "proj", path: workspaceDir }).expect(201);
+  const created = await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "同类放行",
+    goal: "测试 allow_session",
+    participants: [{ kind: "codex", role: "执行者" }],
+    permissionMode: "workspace_approval",
+  }).expect(201);
+
+  await request(platform.app).post(`/api/agent-discussions/${created.body.discussion.id}/start`).expect(202);
+  const waiting = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${created.body.discussion.id}`).then(r => r.body),
+    (body) => Array.isArray(body.approvals) && body.approvals.length === 1,
+  );
+
+  await request(platform.app)
+    .post(`/api/agent-discussions/${created.body.discussion.id}/approvals/${waiting.approvals[0].id}`)
+    .send({ decision: "allow_session" })
+    .expect(200);
+
+  const finished = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${created.body.discussion.id}`).then(r => r.body),
+    (body) => body.discussion.status === "waiting_user" && body.messages.length === 1,
+  );
+  expect(finished.messages[0].text).toContain("审批后任务已完成");
+  expect(finished.approvals).toEqual([]);
+});

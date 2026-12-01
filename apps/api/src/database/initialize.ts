@@ -21,6 +21,7 @@ import { agentEventMigration } from "./migrations/016-agent-events.js";
 import { agentInputMigration } from "./migrations/017-agent-inputs.js";
 import { agentDeliveryMigration } from "./migrations/018-agent-delivery.js";
 import { agentNativeCollabMigration } from "./migrations/019-agent-native-collab.js";
+import { agentPermissionModeMigration } from "./migrations/020-agent-permission-mode.js";
 
 const migrationProvider: MigrationProvider = {
   getMigrations: async () => ({
@@ -43,6 +44,7 @@ const migrationProvider: MigrationProvider = {
     "017_agent_inputs": agentInputMigration,
     "018_agent_delivery": agentDeliveryMigration,
     "019_agent_native_collab": agentNativeCollabMigration,
+    "020_agent_permission_mode": agentPermissionModeMigration,
   }),
 };
 

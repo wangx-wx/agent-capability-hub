@@ -91,6 +91,7 @@ export interface SkillSourceTable {
 export interface AgentDiscussionTable {
   id: string; workspaceId: string; title: string; goal: string; background: string;
   hostKind: Generated<string>; mode: Generated<string>;
+  permissionMode: Generated<string>;
   collaborationMode: Generated<string>; relayCount: Generated<number>;
   status: string; stage: Generated<number>; result: string | null; error: string | null; createdAt: string; updatedAt: string;
 }
