@@ -3,7 +3,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowDown, Brain, CheckCircle2, ChevronRight, Layers, MessageSquare, RefreshCw, Terminal, XCircle } from "lucide-react";
 import { useAgentTranscript } from "../hooks/useAgentTranscript";
-import type { AgentKind, PendingApproval, TranscriptEntry } from "../types/agents";
+import type { AgentKind, ApprovalDecision, PendingApproval, TranscriptEntry } from "../types/agents";
 import { AGENT_NAMES } from "../types/agents";
 import { ApprovalCard } from "./AgentTimeline";
 import { Button, cn } from "./ui";
@@ -172,7 +172,7 @@ export function AgentTranscript({
   revision: number;
   approvals?: PendingApproval[];
   busy?: boolean;
-  onResolveApproval?: (id: string, decision: "allow" | "deny") => void;
+  onResolveApproval?: (id: string, decision: ApprovalDecision, optionId?: string) => void;
 }) {
   const state = useAgentTranscript(taskId, kind, revision);
   const scroll = useRef<HTMLDivElement>(null);

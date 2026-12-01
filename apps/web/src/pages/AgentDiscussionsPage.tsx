@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowUp, FolderOpen, MessageSquare, MessagesSquare, PanelRightClose, PanelRightOpen, Play, Plus } from "lucide-react";
 import { useAgentDiscussions } from "../hooks/useAgentDiscussions";
-import { AGENT_NAMES, type AgentKind, type CollaborationMode } from "../types/agents";
+import { AGENT_NAMES, type AgentKind, type CollaborationMode, type PermissionMode } from "../types/agents";
 import { AgentRunPanel } from "../components/AgentRunPanel";
 import { AgentTaskInspector } from "../components/AgentTaskInspector";
-import { AgentTimeline } from "../components/AgentTimeline";
+import { AgentTimeline, ApprovalCard } from "../components/AgentTimeline";
 import { AgentTranscript } from "../components/AgentTranscript";
 import { PublicHeader } from "../components/layout/PublicHeader";
 import { Button, Drawer, Field, Input, Modal, Select, Textarea, cn } from "../components/ui";
@@ -48,6 +48,7 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const [prompts, setPrompts] = useState<Partial<Record<AgentKind, string>>>({});
   const [chosen, setChosen] = useState<AgentKind[]>(["codex", "pi"]);
   const [collaborationMode, setCollaborationMode] = useState<CollaborationMode>("leader");
+  const [permissionMode, setPermissionMode] = useState<PermissionMode>("full_auto");
   const [input, setInput] = useState("");
   const [hostKind, setHostKind] = useState<AgentKind>("codex");
   const [activeView, setActiveView] = useState<ActiveView>("timeline");
@@ -102,12 +103,12 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const create = (event: FormEvent) => {
     event.preventDefault();
     attempt(state.create({
-      workspaceId, title, goal, background, hostKind, collaborationMode,
+      workspaceId, title, goal, background, hostKind, collaborationMode, permissionMode,
       participants: chosen.map(kind => ({
         kind, role: roles[kind],
         prompt: prompts[kind] ?? buildDefaultPrompt(kind, roles[kind], kind === hostKind, chosen, collaborationMode),
       })),
-    }).then(() => { setCreateOpen(false); setTitle(""); setGoal(""); setBackground(""); setPrompts({}); }));
+    }).then(() => { setCreateOpen(false); setTitle(""); setGoal(""); setBackground(""); setPrompts({}); setPermissionMode("full_auto"); }));
   };
 
   const submitMessage = () => {
@@ -250,6 +251,21 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
 
           {state.error && <p role="alert" className="px-5 py-2 text-xs text-[var(--status-err)] bg-[var(--status-err)]/5 border-b border-[var(--border-subtle)]">{state.error}</p>}
 
+          {topic && detail && approvals.length > 0 && (
+            <div aria-label="待处理权限审批" className="shrink-0 max-h-[40vh] overflow-y-auto px-5 py-3 border-b border-amber-500/30 bg-[var(--bg-surface)]">
+              <div className="max-w-[780px] mx-auto space-y-2.5">
+                {approvals.map(approval => (
+                  <ApprovalCard
+                    key={approval.id}
+                    approval={approval}
+                    busy={state.busy}
+                    onResolve={(id, decision, optionId) => attempt(state.resolveApproval(id, decision, optionId))}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           {!topic || !detail ? (
             <div className="flex-1 grid place-items-center p-6">
               <div className="text-center max-w-sm">
@@ -266,8 +282,8 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
           ) : (
             <>
               {activeView === "timeline"
-                ? <AgentTimeline detail={detail} busy={state.busy} onContinue={() => attempt(state.action("continue"))} onResolveApproval={(id, decision) => attempt(state.resolveApproval(id, decision))} onSelectAgent={kind => selectView(kind as AgentKind)} />
-                : <AgentTranscript taskId={topic.id} kind={activeView} revision={state.recordRevision} approvals={approvals.filter(item => item.kind === activeView)} busy={state.busy} onResolveApproval={(id, decision) => attempt(state.resolveApproval(id, decision))} />}
+                ? <AgentTimeline detail={detail} busy={state.busy} onContinue={() => attempt(state.action("continue"))} onSelectAgent={kind => selectView(kind as AgentKind)} />
+                : <AgentTranscript taskId={topic.id} kind={activeView} revision={state.recordRevision} />}
 
               {!ended && (
                 <div className="shrink-0 px-4 pb-4 pt-2 bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)] to-transparent">
@@ -326,12 +342,26 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
         </form>
       </Modal>
 
-      <Modal open={createOpen} onOpenChange={setCreateOpen} title="新建任务" description="选择 1–4 位本机 Agent，工作区内默认拥有完整权限。">
+      <Modal open={createOpen} onOpenChange={setCreateOpen} title="新建任务" description="选择 1–4 位本机 Agent，可按任务指定权限模式。">
         <form onSubmit={create} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
           <Field label="项目" htmlFor="discussion-workspace"><Select id="discussion-workspace" value={workspaceId} onValueChange={setWorkspaceId} options={state.workspaces.map(item => ({ value: item.id, label: item.name }))} /></Field>
           <Field label="任务名称" htmlFor="discussion-title"><Input id="discussion-title" value={title} onChange={event => setTitle(event.target.value)} required maxLength={200} /></Field>
           <Field label="任务目标" htmlFor="discussion-goal"><Textarea id="discussion-goal" value={goal} onChange={event => setGoal(event.target.value)} required /></Field>
           <Field label="背景与约束（可选）" htmlFor="discussion-background"><Textarea id="discussion-background" value={background} onChange={event => setBackground(event.target.value)} /></Field>
+          <Field label="权限模式" htmlFor="discussion-permission-mode">
+            <Select
+              id="discussion-permission-mode"
+              value={permissionMode}
+              onValueChange={value => setPermissionMode(value as PermissionMode)}
+              options={[
+                { value: "full_auto", label: "全自动放行（默认，工作区与命令免审批）" },
+                { value: "workspace_approval", label: "工作区审批（越界或关键操作需确认）" },
+              ]}
+            />
+          </Field>
+          {permissionMode === "workspace_approval" && chosen.includes("pi") && (
+            <p className="text-xs text-[var(--text-tertiary)]">提示：Pi 原生不支持逐条工具审批，将按自主模式执行。</p>
+          )}
           {chosen.length > 1 && <>
             <Field label="协作模式" htmlFor="discussion-collab-mode"><Select id="discussion-collab-mode" value={collaborationMode} onValueChange={value => setCollaborationMode(value as CollaborationMode)} options={[{ value: "leader", label: "队长协调（成员完成后自动回主理人）" }, { value: "direct", label: "自由接力（谁被 @ 谁执行，不绕回主理人）" }]} /></Field>
             <Field label="主理人" htmlFor="discussion-host"><Select id="discussion-host" value={hostKind} onValueChange={value => setHostKind(value as AgentKind)} options={chosen.map(kind => ({ value: kind, label: AGENT_NAMES[kind] }))} /></Field>

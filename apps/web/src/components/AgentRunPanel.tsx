@@ -5,10 +5,11 @@ export function AgentRunPanel({ detail, close }: { detail: RunDetail | null; clo
   const calls = detail?.events.filter(event => event.type === "tool_call") ?? [];
   const readable = detail?.events.filter(event => ["thinking", "error"].includes(event.type)) ?? [];
   const format = (value: unknown) => typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  const safeJson = (value: string) => { if (!value) return ""; try { return format(JSON.parse(value)); } catch { return value; } };
   return <Modal open={!!detail} onOpenChange={open => { if (!open) close(); }} title="运行详情" description={detail ? `${AGENT_NAMES[detail.run.kind]} · ${STATUS_NAMES[detail.run.status] ?? detail.run.status}` : undefined}>
     {detail && <section aria-label="运行详情" className="space-y-4 min-w-0 text-[13px]">
       <div className="flex flex-wrap justify-between gap-2"><span>{detail.run.role === "host" ? "主持人" : "执行成员"} · {detail.run.mode === "readonly" ? "只读" : "实施"}</span><Button size="sm" onClick={close}>关闭运行详情</Button></div>
-      <details><summary className="cursor-pointer font-medium">实际发送的上下文</summary><pre className="mt-2 max-h-[320px] overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--bg-subtle)] p-3">{format(JSON.parse(detail.run.prompt))}</pre></details>
+      {detail.run.prompt && <details><summary className="cursor-pointer font-medium">实际发送的上下文</summary><pre className="mt-2 max-h-[320px] overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--bg-subtle)] p-3">{safeJson(detail.run.prompt)}</pre></details>}
       {detail.events.filter(event => event.data.nativePrompt).map(event => <details key={event.sequence}><summary className="cursor-pointer font-medium">当前回合收到的补充</summary><pre className="mt-2 whitespace-pre-wrap break-words">{String(event.data.nativePrompt)}</pre></details>)}
       {readable.map(event => <div key={event.sequence} className="rounded-md bg-[var(--bg-subtle)] p-3 whitespace-pre-wrap break-words"><strong>{event.type === "thinking" ? "公开分析说明" : "错误"}</strong><p className="mt-1">{String(event.data.text ?? event.data.error ?? "")}</p></div>)}
       <div className="space-y-2"><h3 className="font-medium">工具调用</h3>

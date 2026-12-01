@@ -1,5 +1,5 @@
 import { Bot, ChevronRight, FolderOpen, Play, ShieldAlert, Square } from "lucide-react";
-import { AGENT_NAMES, STATUS_NAMES, type AgentKind, type AgentWorkspace, type DiscussionDetail } from "../types/agents";
+import { AGENT_NAMES, PERMISSION_MODE_NAMES, STATUS_NAMES, type AgentKind, type AgentWorkspace, type DiscussionDetail } from "../types/agents";
 import { Badge, Button, CopyButton, cn } from "./ui";
 
 const statusDot = (status: string) => {
@@ -94,8 +94,8 @@ export function AgentTaskInspector({
             <dd className="text-[var(--text-primary)] font-medium">{AGENT_NAMES[topic.hostKind]}</dd>
           </div>
           <div className="flex justify-between gap-2">
-            <dt className="text-[var(--text-tertiary)]">权限范围</dt>
-            <dd className="text-[var(--text-secondary)]">工作区全权限 / 外部审批</dd>
+            <dt className="text-[var(--text-tertiary)]">权限模式</dt>
+            <dd className="text-[var(--text-primary)] font-medium">{PERMISSION_MODE_NAMES[topic.permissionMode ?? "full_auto"] ?? "全自动放行"}</dd>
           </div>
           {project && (
             <div className="pt-1 space-y-1">

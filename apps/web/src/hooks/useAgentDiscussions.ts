@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "../lib/api";
-import type { AgentWorkspace, CodingAgent, Discussion, DiscussionDetail, AgentRun, DiscussionMessage, AgentAssignment, PendingApproval, RunDetail, RunEvent } from "../types/agents";
+import type { AgentWorkspace, ApprovalDecision, CodingAgent, Discussion, DiscussionDetail, AgentRun, DiscussionMessage, AgentAssignment, PendingApproval, RunDetail, RunEvent } from "../types/agents";
 
 export function useAgentDiscussions() {
   const [workspaces, setWorkspaces] = useState<AgentWorkspace[]>([]);
@@ -118,8 +118,8 @@ export function useAgentDiscussions() {
   const action = (name: "start" | "pause" | "cancel" | "continue") => perform(async () => {
     accept(await api<DiscussionDetail>(`/api/agent-discussions/${selected}/${name}`, { method: "POST" }));
   });
-  const resolveApproval = (approvalId: string, decision: "allow" | "deny") => perform(async () => {
-    accept(await api<DiscussionDetail>(`/api/agent-discussions/${selected}/approvals/${approvalId}`, { method: "POST", body: JSON.stringify({ decision }) }));
+  const resolveApproval = (approvalId: string, decision: ApprovalDecision, optionId?: string) => perform(async () => {
+    accept(await api<DiscussionDetail>(`/api/agent-discussions/${selected}/approvals/${approvalId}`, { method: "POST", body: JSON.stringify({ decision, optionId }) }));
   });
   const send = (text: string, recipient?: string) => perform(async () => {
     accept(await api<DiscussionDetail>(`/api/agent-discussions/${selected}/messages`, { method: "POST", body: JSON.stringify({ text, recipient }) }));
