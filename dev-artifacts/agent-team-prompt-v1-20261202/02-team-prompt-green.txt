@@ -1,0 +1,34 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ✓ test/agents/shutdown.test.ts (1 test) 799ms
+   ✓ production shutdown closes an open discussion event stream before destroying SQLite  799ms
+ ✓ test/agents/public-workbench.test.ts (2 tests) 574ms
+   ✓ a local visitor can create a project task and run its team without logging in  373ms
+ ✓ test/agents/workspaces.test.ts (5 tests) 716ms
+ ✓ test/agents/team.test.ts (3 tests) 1003ms
+   ✓ serializes multiple @mentions in order within the same workspace  401ms
+   ✓ routes a follow-up user message with @mention directly to the target agent  321ms
+ ✓ test/agents/events.test.ts (1 test) 479ms
+   ✓ a browser receives persisted discussion snapshots and user input through the authenticated event stream  478ms
+ ✓ test/agents/team-prompt.test.ts (9 tests) 1094ms
+   ✓ serves prompt preview from the same builder and enforces @claude -> @codex -> @pi handoff and group boundary  404ms
+ ✓ test/agents/mention-collab.test.ts (11 tests) 2027ms
+   ✓ allows a single agent to complete a task naturally without JSON protocol and writes zero agent_run_events  337ms
+   ✓ stops naturally in direct mode when member does not @mention anyone  315ms
+ ✓ test/agents/discussions.test.ts (8 tests) 2467ms
+   ✓ agents automatically read and respond to each other's proposals before publishing a final plan  370ms
+   ✓ retrying a failed member run resumes from the failed state and finishes cleanly  404ms
+   ✓ a requirement arriving during final summary is processed before the discussion settles  673ms
+ ✓ test/agents/transcripts.test.ts (10 tests) 2878ms
+   ✓ a visitor reads the host's native input, reasoning, intermediate messages and tool results across resumed turns  413ms
+   ✓ oversized native records are identified explicitly and history responses keep a bounded page size  525ms
+ ✓ test/agents/native-session.test.ts (43 tests) 4895ms
+   ✓ an active ACP turn can outlive the short RPC startup timeout  333ms
+   ✓ unmapped protocol activity refreshes idle timer instead of killing active runs  330ms
+
+ Test Files  10 passed (10)
+      Tests  93 passed (93)
+   Start at  15:12:48
+   Duration  5.28s (transform 597ms, setup 0ms, collect 5.70s, tests 16.93s, environment 1ms, prepare 664ms)
+

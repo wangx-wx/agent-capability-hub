@@ -6,6 +6,9 @@ let selectedMode = 'plan';
 let threadReady = false;
 let pendingAgyPromptId = null;
 let lastThreadStartParams = null;
+let lastThreadResumeParams = null;
+const appendPromptIdx = process.argv.indexOf('--append-system-prompt');
+const cliSystemPrompt = appendPromptIdx >= 0 ? process.argv[appendPromptIdx + 1] : null;
 const resumeIndex = process.argv.indexOf('--resume') >= 0 ? process.argv.indexOf('--resume') : process.argv.indexOf('--session-id');
 if (process.argv.includes('persist') && resumeIndex >= 0 && existsSync('.fixture-session.json')) {
   const saved = JSON.parse(readFileSync('.fixture-session.json', 'utf8'));
@@ -43,6 +46,12 @@ process.stdin.on('data', (chunk) => {
     if (message.type === 'get_state') emit({ id: message.id, type: 'response', success: true, data: { sessionId } });
     if (message.type === 'prompt') {
       emit({ id: message.id, type: 'response', success: true, data: { disposition: 'started' } });
+      if (message.message === 'CheckSystemPrompt') {
+        emit({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: JSON.stringify({ cliSystemPrompt, prompt: message.message }) } });
+        emit({ type: 'agent_end' });
+        emit({ type: 'agent_settled' });
+        continue;
+      }
       if (message.message === 'ExtensionUi') {
         emit({ type: 'extension_ui_request', id: 'ui-1', method: 'confirm', title: 'Proceed?' });
         continue;
@@ -63,6 +72,11 @@ process.stdin.on('data', (chunk) => {
     }
     if (message.type === 'user') {
       const text = message.message.content;
+      if (text === 'CheckSystemPrompt') {
+        emit({ type: 'assistant', session_id: sessionId, message: { content: [{ type: 'text', text: JSON.stringify({ cliSystemPrompt, prompt: text }) }] } });
+        emit({ type: 'result', session_id: sessionId, subtype: 'success', is_error: false });
+        continue;
+      }
       if (text === 'Trace') {
         emit({ type: 'assistant', message: { content: [{ type: 'thinking', thinking: '检查文件内容' }, { type: 'tool_use', id: 'call-1', name: 'Read', input: { path: 'README.md' } }] } });
         emit({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'call-1', content: 'FILE-CONTENT' }] } });
@@ -112,6 +126,7 @@ process.stdin.on('data', (chunk) => {
       emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
     }
     if (message.method === 'thread/resume') {
+      lastThreadResumeParams = message.params;
       if (!existsSync('.fixture-session.json')) { emit({ id: message.id, error: { message: 'Session not found' } }); continue; }
       const saved = JSON.parse(readFileSync('.fixture-session.json', 'utf8'));
       sessionId = saved.sessionId; marker = saved.marker;
@@ -147,6 +162,11 @@ process.stdin.on('data', (chunk) => {
     if (message.method === 'session/prompt') {
       pendingAgyPromptId = message.id;
       const text = message.params.prompt[0].text;
+      if (text.includes('EchoPrompt')) {
+        emit({ method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } } } });
+        emit({ id: message.id, result: { stopReason: 'end_turn' } });
+        continue;
+      }
       if (text === 'UnsupportedRequest') {
         emit({ jsonrpc: '2.0', id: 0, method: 'session/unsupported', params: {} });
         continue;
@@ -217,7 +237,7 @@ process.stdin.on('data', (chunk) => {
         continue;
       }
       if (text === 'CheckThreadParams') {
-        emit({ method: 'item/agentMessage/delta', params: { turnId: 'fixture-turn', delta: JSON.stringify(lastThreadStartParams) } });
+        emit({ method: 'item/agentMessage/delta', params: { turnId: 'fixture-turn', delta: JSON.stringify(lastThreadResumeParams ?? lastThreadStartParams) } });
         emit({ method: 'turn/completed', params: { turn: { id: 'fixture-turn', status: 'completed' } } });
         continue;
       }

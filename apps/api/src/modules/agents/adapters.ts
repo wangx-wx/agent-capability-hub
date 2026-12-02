@@ -41,7 +41,9 @@ export function defaultAgentCommand(
   sessionId: string,
   resumeSessionId?: string,
   permissionMode: PermissionMode = "full_auto",
+  systemPrompt?: string,
 ): AgentCommand {
+  const trimmedPrompt = systemPrompt?.trim();
   if (kind === "codex") return { executable: "codex", args: ["app-server", "--listen", "stdio://"] };
   if (kind === "antigravity") {
     return {
@@ -49,7 +51,15 @@ export function defaultAgentCommand(
       args: ["acp", "--stdio", ...(permissionMode === "full_auto" ? ["--dangerously-skip-permissions"] : [])],
     };
   }
-  if (kind === "pi") return { executable: "pi", args: ["--mode", "rpc", "--session-id", resumeSessionId ?? sessionId] };
+  if (kind === "pi") {
+    return {
+      executable: "pi",
+      args: [
+        "--mode", "rpc", "--session-id", resumeSessionId ?? sessionId,
+        ...(trimmedPrompt ? ["--append-system-prompt", trimmedPrompt] : []),
+      ],
+    };
+  }
   const permissionArgs = permissionMode === "full_auto"
     ? ["--permission-mode", "bypassPermissions", "--dangerously-skip-permissions"]
     : ["--permission-mode", "acceptEdits", "--permission-prompts", "host"];
@@ -59,14 +69,17 @@ export function defaultAgentCommand(
       "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
       ...(resumeSessionId ? ["--resume", sessionId] : ["--session-id", sessionId]),
       ...permissionArgs,
+      ...(trimmedPrompt ? ["--append-system-prompt", trimmedPrompt, "--system-prompt-snapshot", "off"] : []),
     ],
   };
 }
 
-export function codexThreadParams(cwd: string, permissionMode: PermissionMode) {
-  return permissionMode === "full_auto"
+export function codexThreadParams(cwd: string, permissionMode: PermissionMode, systemPrompt?: string) {
+  const trimmedPrompt = systemPrompt?.trim();
+  const base = permissionMode === "full_auto"
     ? { cwd, approvalPolicy: "never", sandbox: "danger-full-access" }
     : { cwd, approvalPolicy: "on-request", sandbox: "workspace-write" };
+  return trimmedPrompt ? { ...base, developerInstructions: trimmedPrompt } : base;
 }
 
 export function buildCodexApproval(event: RecordMessage): ApprovalRequest {

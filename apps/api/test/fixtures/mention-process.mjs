@@ -8,13 +8,15 @@ let pendingAgyPromptId = null;
 const kind = process.argv[2] || "codex";
 const scenario = process.argv[3] || "single";
 const seenPrompts = [];
+const appendPromptIdx = process.argv.indexOf("--append-system-prompt");
+let systemPrompt = appendPromptIdx >= 0 ? process.argv[appendPromptIdx + 1] : null;
 
 const emit = (message) => process.stdout.write(JSON.stringify(message) + "\n");
 
 const buildReply = (prompt) => {
   turnCount += 1;
   seenPrompts.push(prompt);
-  writeFileSync(`.mention-seen-${kind}.json`, JSON.stringify({ turnCount, seenPrompts }, null, 2));
+  writeFileSync(`.mention-seen-${kind}.json`, JSON.stringify({ turnCount, seenPrompts, systemPrompt }, null, 2));
 
   if (scenario === "single") {
     return `单人完成：已收到任务（turn ${turnCount}）`;
@@ -30,6 +32,15 @@ const buildReply = (prompt) => {
   if (scenario === "direct-stop") {
     if (kind === "codex") return "交给你了 @pi，直接做完就行。";
     if (kind === "pi") return "Pi 已独立收尾完成，无需再转交。";
+  }
+  if (scenario === "team-v1-chain") {
+    if (kind === "claude") return "设计完成。工作背景：认证重构。具体任务：请 @codex 实现 JWT 刷新逻辑。已有成果：接口草案。参考资料：auth.ts。验收标准：单测全绿。";
+    if (kind === "codex") return "Codex 已完成核心实现。具体任务：请 @pi 补充回归测试。验收标准：覆盖过期与并发场景。";
+    if (kind === "pi") return "测试已全部通过，@antigravity（群外成员测试）不应被唤醒。";
+  }
+  if (scenario === "claude-only") {
+    if (kind === "claude") return "Claude 已独立处理完毕，无需邀请他人。";
+    return `UNEXPECTED-${kind}`;
   }
   if (scenario === "group-relay") {
     if (kind === "codex" && turnCount === 1) return "Codex 第一步完成，请 @pi 实现动画模块。";
@@ -92,6 +103,7 @@ process.stdin.on("data", (chunk) => {
     }
     if (message.method === "thread/start" || message.method === "thread/resume") {
       if (message.params?.threadId) sessionId = message.params.threadId;
+      if (message.params?.developerInstructions) systemPrompt = message.params.developerInstructions;
       emit({ id: message.id, result: { thread: { id: sessionId } } });
       emit({ method: "thread/started", params: { thread: { id: sessionId } } });
     }

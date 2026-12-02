@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import type { Router, Request } from "express";
 import type { Kysely } from "kysely";
 import type { DatabaseSchema } from "../../database/schema.js";
-import { AGENT_KINDS } from "./session.js";
+import { AGENT_KINDS, type AgentKind } from "./session.js";
 import { Discussions, type DiscussionOptions } from "./discussions.js";
 import { registerDiscussionEvents } from "./events.js";
 import { registerTranscripts } from "./transcript-routes.js";
+import { buildTeamPrompt } from "./team-prompt.js";
 
 export function registerDiscussions(router: Router, database: Kysely<DatabaseSchema>, options: DiscussionOptions, canAccess: (request: Request) => Promise<boolean>) {
   const discussions = new Discussions(database, options);
@@ -89,6 +90,24 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
     const deleted = await discussions.remove(request.params.id);
     if (!deleted) { response.status(404).json({ error: "话题不存在" }); return; }
     response.json({ deleted: true, id: request.params.id });
+  });
+
+  router.get("/agent-discussions/:id/agents/:kind/prompt", async (request, response) => {
+    const { id, kind } = request.params;
+    const detail = await discussions.details(id);
+    if (!detail) { response.status(404).json({ error: "话题不存在" }); return; }
+    if (!AGENT_KINDS.includes(kind as AgentKind) || !detail.members.some(member => member.kind === kind)) {
+      response.status(404).json({ error: "任务成员不存在" });
+      return;
+    }
+    const workspace = await database.selectFrom("agent_workspaces").select("path").where("id", "=", detail.discussion.workspaceId).executeTakeFirst();
+    const preview = buildTeamPrompt({
+      kind: kind as AgentKind,
+      workspacePath: workspace?.path ?? "",
+      title: detail.discussion.title,
+      members: detail.members.map(item => ({ kind: item.kind, role: item.role, prompt: item.prompt })),
+    });
+    response.json(preview);
   });
 
   router.get("/agent-discussions/:id/runs/:runId", async (request, response) => {

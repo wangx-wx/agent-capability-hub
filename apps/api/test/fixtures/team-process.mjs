@@ -54,7 +54,11 @@ function response(kind, text) {
 for await (const line of createInterface({ input: process.stdin })) {
   const message = JSON.parse(line);
   if (message.method === 'initialize' && !process.argv.includes('stall')) emit({ id: message.id, result: { agentCapabilities: { loadSession: false } } });
-  if (message.method === 'thread/start') { emit({ id: message.id, result: { thread: { id } } }); emit({ method: 'thread/started', params: { thread: { id } } }); }
+  if (message.method === 'thread/start') {
+    if (message.params?.developerInstructions) workerName = detectWorker(message.params.developerInstructions);
+    emit({ id: message.id, result: { thread: { id } } });
+    emit({ method: 'thread/started', params: { thread: { id } } });
+  }
   if (message.method === 'thread/resume') emit({ id: message.id, error: { message: 'Fixture session unavailable; rebuild public context' } });
   if (message.method === 'turn/start') {
     const turnId = `turn-${++turn}`;

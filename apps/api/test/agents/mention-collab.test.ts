@@ -66,7 +66,7 @@ it("allows a single agent to complete a task naturally without JSON protocol and
   );
   expect(detail.messages[0].text).toContain("单人完成");
   const seen = JSON.parse(readFileSync(resolve(workspaceDir, ".mention-seen-codex.json"), "utf8"));
-  expect(seen.seenPrompts[0]).toContain("CUSTOM-PROMPT-SINGLE");
+  expect(seen.systemPrompt).toContain("CUSTOM-PROMPT-SINGLE");
 
   const eventCount = await database.selectFrom("agent_run_events").select(({ fn }) => fn.countAll().as("c")).executeTakeFirstOrThrow();
   expect(Number(eventCount.c)).toBe(0);

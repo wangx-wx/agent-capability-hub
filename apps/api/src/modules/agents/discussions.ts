@@ -15,6 +15,7 @@ import {
 import { normalizeApprovalResponse } from "./adapters.js";
 import { AgentJournal } from "./journal.js";
 import { buildAgentPrompt, parseMentions } from "./mentions.js";
+import { buildTeamPrompt } from "./team-prompt.js";
 import type { AgentCommand } from "./process.js";
 import type { SessionRoots } from "./transcript-files.js";
 
@@ -310,10 +311,17 @@ export class Discussions extends EventEmitter {
         .where("discussionId", "=", discussion.id).where("kind", "=", kind).where("sessionId", "is not", null)
         .orderBy("sequence", "desc").executeTakeFirst())?.sessionId ?? undefined;
       const permissionMode: PermissionMode = detail.discussion.permissionMode === "workspace_approval" ? "workspace_approval" : "full_auto";
+      const teamPrompt = buildTeamPrompt({
+        kind: kind as AgentKind,
+        workspacePath: workspace.path,
+        title: detail.discussion.title,
+        members: detail.members.map(item => ({ kind: item.kind, role: item.role, prompt: item.prompt })),
+      });
       try {
         session = await startAgent(kind as AgentKind, workspace.path, {
           ...this.options,
           permissionMode,
+          systemPrompt: teamPrompt.prompt,
           resumeSessionId: previousSessionId,
           signal: job.controller.signal,
           onApproval,

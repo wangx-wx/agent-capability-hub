@@ -41,6 +41,7 @@ export interface AgentOptions {
   toolTimeoutMs?: number;
   mode?: AgentMode;
   permissionMode?: PermissionMode;
+  systemPrompt?: string;
   resumeSessionId?: string;
   outputBytes?: number;
   protocolBytes?: number;
@@ -71,13 +72,15 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
   let id = randomUUID() as string;
   if (kind === "claude" && options.resumeSessionId) id = options.resumeSessionId;
   let resumed = false;
-  const command = defaultAgentCommand(kind, id, options.resumeSessionId, permissionMode);
+  const trimmedSystemPrompt = options.systemPrompt?.trim();
+  const command = defaultAgentCommand(kind, id, options.resumeSessionId, permissionMode, trimmedSystemPrompt);
   const custom = options.commands?.[kind];
   const configured = custom ? {
     ...custom,
     args: [
       ...(custom.args ?? []),
       ...(options.resumeSessionId && ["claude", "pi"].includes(kind) ? [kind === "claude" ? "--resume" : "--session-id", options.resumeSessionId] : []),
+      ...(trimmedSystemPrompt && ["claude", "pi"].includes(kind) ? ["--append-system-prompt", trimmedSystemPrompt] : []),
     ],
   } : command;
 
@@ -92,7 +95,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
       try {
         await proc.request("initialize", { clientInfo: { name: "agent_capability_hub", version: "0.1.0" }, capabilities: { experimentalApi: true } });
         proc.send({ method: "initialized", params: {} });
-        const params = codexThreadParams(cwd, permissionMode);
+        const params = codexThreadParams(cwd, permissionMode, trimmedSystemPrompt);
         let result;
         if (options.resumeSessionId) {
           try { result = await proc.request("thread/resume", { ...params, threadId: options.resumeSessionId }); resumed = true; }
@@ -132,6 +135,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
 
     let busy = false;
     let activeTurnId: string | undefined;
+    let bootstrapInjected = resumed;
 
     return {
       get id() { return id; },
@@ -321,7 +325,11 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
                 .then((result) => { turnId = result.turn.id; activeTurnId = turnId; deliverEvents(); consumeDeltas(); completeCodex(); })
                 .catch(failed);
             } else if (kind === "antigravity") {
-              void proc.request("session/prompt", { sessionId: id, prompt: [{ type: "text", text: prompt }] }, true, runTimeoutMs + 1000)
+              const effectivePrompt = trimmedSystemPrompt && !bootstrapInjected
+                ? `<team_bootstrap_context>\n${trimmedSystemPrompt}\n</team_bootstrap_context>\n\n${prompt}`
+                : prompt;
+              bootstrapInjected = true;
+              void proc.request("session/prompt", { sessionId: id, prompt: [{ type: "text", text: effectivePrompt }] }, true, runTimeoutMs + 1000)
                 .then((result) => finish(result.stopReason === "end_turn" ? undefined : new Error(`Antigravity 回合结束：${result.stopReason}`)), failed);
             } else if (kind === "pi") {
               void proc.request("prompt", { message: prompt }, false).then((result) => {

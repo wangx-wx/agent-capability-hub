@@ -89,26 +89,14 @@ export interface BuildPromptParams {
 }
 
 export function buildAgentPrompt(params: BuildPromptParams): string {
-  const sections: string[] = [];
   const memberKinds = params.members.map(item => item.kind);
-  if (!params.resumed) {
-    const member = params.members.find(item => item.kind === params.kind);
-    const guide = params.memberPrompt.trim()
-      || defaultMemberPrompt(params.kind, member?.role ?? "", params.isHost, params.members, params.collaborationMode);
-    if (guide) sections.push(guide);
-    sections.push(`项目目录：${params.workspacePath}`);
-    sections.push(`任务：${params.title}`);
-    if (params.members.length > 1) {
-      sections.push(`当前协作团队：${params.members.map(item => `@${item.kind}${item.role ? `（${item.role}）` : ""}`).join("，")}`);
-    }
-  }
   if (params.groupMessages.length) {
     const heading = params.isIncremental ? "最新群聊消息：" : "协作主线群聊记录：";
     const lines = params.groupMessages.map(msg => {
       const label = msg.sender === "user" ? "[用户]" : `[${msg.sender}]`;
       return `${label}: ${stripMentionsForAgent(msg.text, memberKinds)}`;
     });
-    sections.push(`${heading}\n${lines.join("\n\n")}`);
+    return `${heading}\n${lines.join("\n\n")}`;
   }
-  return sections.join("\n\n");
+  return `请开始处理任务：${params.title}`;
 }
