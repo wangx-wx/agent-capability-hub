@@ -327,3 +327,34 @@ it("syncs full group-chat mainline on first wakeup and incremental unseen messag
   expect(codexSeen.seenPrompts[1]).toContain("[claude]: Claude 接口校验已完成，请 codex 最终汇总。");
   expect(codexSeen.seenPrompts[1]).not.toContain("Codex 第一步完成");
 });
+
+it("allows creating a task with title only and dispatching work directly via group chat message", async () => {
+  const workspaceDir = mkdtempSync(resolve(tmpdir(), "ach-title-only-"));
+  const platform = await startPlatform({
+    agents: { commands: { pi: fixture("pi", "single") }, timeoutMs: 3000 },
+  });
+  cleanups.push(async () => { await platform.close(); rmSync(workspaceDir, { recursive: true, force: true }); });
+
+  const ws = await request(platform.app).post("/api/agent-workspaces").send({ name: "proj", path: workspaceDir }).expect(201);
+  const created = await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "群聊即时任务",
+    participants: [{ kind: "pi", role: "开发" }],
+    collaborationMode: "direct",
+  }).expect(201);
+  expect(created.body.discussion.goal).toBe("");
+
+  await request(platform.app)
+    .post(`/api/agent-discussions/${created.body.discussion.id}/messages`)
+    .send({ text: "@pi 帮我实现一个极简计数器" })
+    .expect(201);
+
+  const detail = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${created.body.discussion.id}`).then(r => r.body),
+    (body) => body.discussion.status === "waiting_user" && body.messages.length === 2,
+  );
+  expect(detail.messages[1].sender).toBe("pi");
+  const piSeen = JSON.parse(readFileSync(resolve(workspaceDir, ".mention-seen-pi.json"), "utf8"));
+  expect(piSeen.seenPrompts[0]).toContain("[用户]: 帮我实现一个极简计数器");
+  expect(piSeen.seenPrompts[0]).not.toContain("目标：");
+});

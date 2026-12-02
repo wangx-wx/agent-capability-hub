@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, FolderOpen, MessageSquare, MessagesSquare, PanelRightClose, PanelRightOpen, Play, Plus, Trash2 } from "lucide-react";
+import { ArrowUp, FolderOpen, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Play, Plus, Trash2 } from "lucide-react";
 import { useAgentDiscussions } from "../hooks/useAgentDiscussions";
 import { AGENT_NAMES, type AgentKind, type CollaborationMode, type PermissionMode } from "../types/agents";
 import { AgentRunPanel } from "../components/AgentRunPanel";
@@ -39,6 +39,7 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem("ach.projectsSidebar") !== "closed");
   const [inspectorDrawerOpen, setInspectorDrawerOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(() => localStorage.getItem("ach.inspector") !== "closed");
   const [projectId, setProjectId] = useState(() => localStorage.getItem("ach.project") ?? "");
@@ -46,12 +47,10 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const [path, setPath] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
   const [title, setTitle] = useState("");
-  const [goal, setGoal] = useState("");
-  const [background, setBackground] = useState("");
   const [roles, setRoles] = useState<Record<AgentKind, string>>({ codex: "主理与整体实现", claude: "后端与架构", antigravity: "前端与交互", pi: "快速实现与核对" });
   const [prompts, setPrompts] = useState<Partial<Record<AgentKind, string>>>({});
   const [chosen, setChosen] = useState<AgentKind[]>(["codex", "pi"]);
-  const [collaborationMode, setCollaborationMode] = useState<CollaborationMode>("leader");
+  const [collaborationMode, setCollaborationMode] = useState<CollaborationMode>("direct");
   const [permissionMode, setPermissionMode] = useState<PermissionMode>("full_auto");
   const [input, setInput] = useState("");
   const [hostKind, setHostKind] = useState<AgentKind>("codex");
@@ -83,6 +82,14 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
     if (chosen.length && !chosen.includes(hostKind)) setHostKind(chosen[0]);
   }, [chosen, hostKind]);
 
+  const toggleSidebar = () => {
+    setSidebarOpen(prev => {
+      const next = !prev;
+      localStorage.setItem("ach.projectsSidebar", next ? "open" : "closed");
+      return next;
+    });
+  };
+
   const toggleInspector = () => {
     setInspectorOpen(prev => {
       const next = !prev;
@@ -108,12 +115,12 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const create = (event: FormEvent) => {
     event.preventDefault();
     attempt(state.create({
-      workspaceId, title, goal, background, hostKind, collaborationMode, permissionMode,
+      workspaceId, title, hostKind, collaborationMode, permissionMode,
       participants: chosen.map(kind => ({
         kind, role: roles[kind],
         prompt: prompts[kind] ?? buildDefaultPrompt(kind, roles[kind], kind === hostKind, chosen, collaborationMode),
       })),
-    }).then(() => { setCreateOpen(false); setTitle(""); setGoal(""); setBackground(""); setPrompts({}); setPermissionMode("full_auto"); }));
+    }).then(() => { setCreateOpen(false); setTitle(""); setPrompts({}); setPermissionMode("full_auto"); setCollaborationMode("direct"); }));
   };
 
   const submitMessage = () => {
@@ -162,8 +169,8 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
                 <button className="flex-1 flex items-center gap-2 min-w-0 text-left text-[13px] font-medium cursor-pointer" onClick={() => {
                   setProjectId(item.id); localStorage.setItem("ach.project", item.id); if (topic?.workspaceId !== item.id) state.select("");
                 }}><FolderOpen size={15} className="shrink-0 text-[var(--primary)]" /><span className="truncate">{item.name}</span></button>
-                <Button size="sm" variant="ghost" aria-label={`为 ${item.name} 新建任务`} onClick={() => openCreate(item.id)}><Plus size={13} /></Button>
-                <Button size="sm" variant="ghost" aria-label={`删除项目 ${item.name}`} className="opacity-60 hover:opacity-100 hover:text-[var(--status-err)]" onClick={() => setDeleteTarget({ type: "workspace", id: item.id, name: item.name, taskCount: itemTasks.length })}><Trash2 size={12} /></Button>
+                <Button size="sm" variant="ghost" aria-label={`为 ${item.name} 新建任务`} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity" onClick={() => openCreate(item.id)}><Plus size={13} /></Button>
+                <Button size="sm" variant="ghost" aria-label={`删除项目 ${item.name}`} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity hover:text-[var(--status-err)]" onClick={() => setDeleteTarget({ type: "workspace", id: item.id, name: item.name, taskCount: itemTasks.length })}><Trash2 size={12} /></Button>
               </div>
               <div className="ml-3.5 mt-1 border-l border-[var(--border-subtle)] pl-2 space-y-0.5">
                 {itemTasks.map(task => (
@@ -176,7 +183,7 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
                       <span className="truncate flex-1">{task.title}</span>
                     </button>
                     <button type="button" aria-label={`删除任务 ${task.title}`} onClick={() => setDeleteTarget({ type: "task", id: task.id, title: task.title })}
-                      className="shrink-0 p-1 mr-1 rounded text-[var(--text-tertiary)] opacity-60 hover:opacity-100 hover:text-[var(--status-err)] cursor-pointer">
+                      className="shrink-0 p-1 mr-1 rounded text-[var(--text-tertiary)] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity hover:text-[var(--status-err)] cursor-pointer">
                       <Trash2 size={12} />
                     </button>
                   </div>
@@ -206,13 +213,24 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
     <div className="h-[100dvh] flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden">
       <PublicHeader active="agent-discussions" user={user} onWorkspace={onWorkspace} />
       <div className="flex flex-1 min-h-0">
-        <aside className="hidden min-[769px]:block w-[236px] shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)]">{projects}</aside>
+        <aside
+          aria-label="项目与任务栏"
+          className={cn(
+            "hidden min-[769px]:block shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-[width] duration-200 overflow-hidden",
+            sidebarOpen ? "w-[236px]" : "w-0 border-r-0",
+          )}
+        >
+          {sidebarOpen && projects}
+        </aside>
         <Drawer open={mobileOpen} onOpenChange={setMobileOpen} title="项目与任务" side="left" size="sm">{projects}</Drawer>
 
         <main className="flex-1 flex flex-col min-w-0 min-h-0">
           <header className="h-12 px-4 flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 backdrop-blur shrink-0">
             <div className="flex items-center gap-2 min-w-0">
-              <Button size="sm" variant="ghost" className="min-[769px]:hidden" onClick={() => setMobileOpen(true)}><FolderOpen size={14} /></Button>
+              <Button size="sm" variant="ghost" aria-label="打开项目栏" className="min-[769px]:hidden" onClick={() => setMobileOpen(true)}><FolderOpen size={14} /></Button>
+              <Button size="sm" variant="ghost" aria-label={sidebarOpen ? "收起项目栏" : "展开项目栏"} className="hidden min-[769px]:inline-flex" onClick={toggleSidebar}>
+                {sidebarOpen ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
+              </Button>
               {topic ? (
                 <div className="flex items-center gap-2 min-w-0">
                   <span className={cn("w-2 h-2 rounded-full shrink-0", statusDot(topic.status))} />
@@ -243,7 +261,7 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
 
             <div className="flex items-center gap-1.5 shrink-0">
               {project && !topic && <Button size="sm" variant="primary" onClick={() => openCreate(project.id)}><Plus size={13} />新建任务</Button>}
-              {topic && ["draft", "waiting_continue"].includes(topic.status) && (
+              {topic && (topic.status === "waiting_continue" || (topic.status === "draft" && !!topic.goal)) && (
                 <Button size="sm" variant="primary" loading={state.busy} onClick={() => attempt(state.action(topic.status === "waiting_continue" ? "continue" : "start"))}>
                   <Play size={12} />{topic.status === "waiting_continue" ? "继续" : "开始"}
                 </Button>
@@ -367,12 +385,10 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
         </form>
       </Modal>
 
-      <Modal open={createOpen} onOpenChange={setCreateOpen} title="新建任务" description="选择 1–4 位本机 Agent，可按任务指定权限模式。">
+      <Modal open={createOpen} onOpenChange={setCreateOpen} title="新建任务" description="创建后直接在群聊主线中发布任务并 @成员 开始协作。">
         <form onSubmit={create} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
           <Field label="项目" htmlFor="discussion-workspace"><Select id="discussion-workspace" value={workspaceId} onValueChange={setWorkspaceId} options={state.workspaces.map(item => ({ value: item.id, label: item.name }))} /></Field>
-          <Field label="任务名称" htmlFor="discussion-title"><Input id="discussion-title" value={title} onChange={event => setTitle(event.target.value)} required maxLength={200} /></Field>
-          <Field label="任务目标" htmlFor="discussion-goal"><Textarea id="discussion-goal" value={goal} onChange={event => setGoal(event.target.value)} required /></Field>
-          <Field label="背景与约束（可选）" htmlFor="discussion-background"><Textarea id="discussion-background" value={background} onChange={event => setBackground(event.target.value)} /></Field>
+          <Field label="任务名称" htmlFor="discussion-title"><Input id="discussion-title" value={title} onChange={event => setTitle(event.target.value)} placeholder="例如：优化登录页交互" required maxLength={200} /></Field>
           <Field label="权限模式" htmlFor="discussion-permission-mode">
             <Select
               id="discussion-permission-mode"
@@ -387,10 +403,6 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
           {permissionMode === "workspace_approval" && chosen.includes("pi") && (
             <p className="text-xs text-[var(--text-tertiary)]">提示：Pi 原生不支持逐条工具审批，将按自主模式执行。</p>
           )}
-          {chosen.length > 1 && <>
-            <Field label="协作模式" htmlFor="discussion-collab-mode"><Select id="discussion-collab-mode" value={collaborationMode} onValueChange={value => setCollaborationMode(value as CollaborationMode)} options={[{ value: "leader", label: "队长协调（成员完成后自动回主理人）" }, { value: "direct", label: "自由接力（谁被 @ 谁执行，不绕回主理人）" }]} /></Field>
-            <Field label="主理人" htmlFor="discussion-host"><Select id="discussion-host" value={hostKind} onValueChange={value => setHostKind(value as AgentKind)} options={chosen.map(kind => ({ value: kind, label: AGENT_NAMES[kind] }))} /></Field>
-          </>}
           <fieldset className="space-y-2"><legend className="font-medium text-[13px] mb-2">参与 Agent（1–4 位）</legend>
             {state.agents.map(agent => {
               const selected = chosen.includes(agent.kind);
@@ -407,6 +419,15 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
               </div>;
             })}
           </fieldset>
+          {chosen.length > 1 && (
+            <details className="rounded-md border border-[var(--border-subtle)] px-3 py-2 text-xs">
+              <summary className="cursor-pointer text-[var(--text-secondary)]">高级协作设置（默认群聊自由接力）</summary>
+              <div className="mt-3 space-y-3">
+                <Field label="协作模式" htmlFor="discussion-collab-mode"><Select id="discussion-collab-mode" value={collaborationMode} onValueChange={value => setCollaborationMode(value as CollaborationMode)} options={[{ value: "direct", label: "群聊自由接力（推荐，谁被 @ 谁执行）" }, { value: "leader", label: "队长协调（成员完成后自动回默认成员）" }]} /></Field>
+                <Field label="默认接单成员" htmlFor="discussion-host"><Select id="discussion-host" value={hostKind} onValueChange={value => setHostKind(value as AgentKind)} options={chosen.map(kind => ({ value: kind, label: AGENT_NAMES[kind] }))} /></Field>
+              </div>
+            </details>
+          )}
           {state.error && <p role="alert" className="text-xs text-[var(--status-err)]">{state.error}</p>}
           <Button type="submit" variant="primary" loading={state.busy} disabled={chosen.length < 1 || !chosen.includes(hostKind)}>创建任务</Button>
         </form>

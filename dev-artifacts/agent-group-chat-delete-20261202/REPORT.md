@@ -10,6 +10,7 @@
 | 全仓类型检查 | 通过 | [05-typecheck.txt](05-typecheck.txt) |
 | 全仓构建 | 通过 | [06-build.txt](06-build.txt) |
 | Agent 协作浏览器 E2E（含删除任务与项目） | 3/3 通过 | [07-browser-agent.txt](07-browser-agent.txt) |
+| 工作区菜单显隐与极简建任务 E2E 复测 | 3/3 通过（API 9 文件 / 84 测试通过） | [09-workbench-ui-verify.txt](09-workbench-ui-verify.txt) |
 | 全仓 API 测试 | 59 文件 / 176 测试通过 | [08-api-full.txt](08-api-full.txt) |
 
 ## 核心改动摘要
@@ -17,3 +18,4 @@
 1. **删除项目与删除任务**：新增 `DELETE /api/agent-discussions/:id`（运行中自动中止子进程并清理审批/内存日志与关联表）与 `DELETE /api/agent-workspaces/:id`（级联清理项目下任务，不碰本机磁盘目录与文件）；前端项目/任务项新增删除按钮与 `ConfirmDialog` 二次确认。
 2. **工作群聊全主线 + 游标增量上下文**：复用 `agent_members.lastSequence` 游标；首次唤醒或 `resume` 失败时投喂截至当前的全部主线消息，原生 `resume` 成功时仅增量投喂 `sequence > lastSequence && sender !== kind` 的未读群聊消息；成功完成后以本轮实际投喂的最大 `sequence` 推进游标防漏消息。
 3. **去 `@` 降噪与统一群聊格式**：实际发给 Agent 的群聊记录统一为 `[用户]: ...` / `[agent]: ...`，并剥离正文（代码块外）的 `@agent` 标记；初始化提示词明确说明共享群聊协作机制。
+4. **工作区菜单显隐与极简建任务**：左侧项目栏与右侧详情面板均支持折叠/展开与本地记忆，列表项操作按钮悬停/聚焦浮现；新建任务去掉「任务目标」与「背景与约束」，默认「群聊自由接力」并将协作模式折叠进高级选项，无预设目标时隐藏空白说明卡片与冗余开始按钮。

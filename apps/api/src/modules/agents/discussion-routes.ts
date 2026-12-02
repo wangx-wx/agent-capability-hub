@@ -18,12 +18,12 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
 
   router.post("/agent-discussions", async (request, response) => {
     const {
-      workspaceId, title, goal, background = "", participants,
+      workspaceId, title, goal = "", background = "", participants,
       mode = "workspace_write", permissionMode = "full_auto", collaborationMode = "leader",
     } = request.body ?? {};
     if (
       typeof title !== "string" || !title.trim() || title.length > 200
-      || typeof goal !== "string" || !goal.trim()
+      || typeof goal !== "string"
       || typeof background !== "string" || Buffer.byteLength(goal + background) > 32768
       || !Array.isArray(participants) || participants.length < 1 || participants.length > 4
       || participants.some((member: any) =>
@@ -32,7 +32,7 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
         || (member.prompt !== undefined && (typeof member.prompt !== "string" || Buffer.byteLength(member.prompt) > 8192)))
       || new Set(participants.map((member: any) => member.kind)).size !== participants.length
     ) {
-      response.status(400).json({ error: "请填写话题、目标并选择 1–4 位不同 Agent" });
+      response.status(400).json({ error: "请填写任务名称并选择 1–4 位不同 Agent" });
       return;
     }
     if (!["full_auto", "workspace_approval"].includes(permissionMode)) {

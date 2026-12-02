@@ -21,7 +21,6 @@ test("projects own their tasks with dual timeline and collapsible native transcr
 
   await page.getByRole("button", { name: "为 Project Alpha 新建任务" }).click();
   await page.getByLabel("任务名称").fill("Refund architecture");
-  await page.getByLabel("任务目标").fill("设计退款状态机");
   await expect(page.getByLabel("权限模式")).toContainText("全自动放行");
   await page.getByLabel("选择 Claude Code").check();
   await page.getByText("编辑 Codex 协作提示词").click();
@@ -30,12 +29,12 @@ test("projects own their tasks with dual timeline and collapsible native transcr
   await expect(page.getByRole("region", { name: "项目 Project Alpha", exact: true })).toContainText("Refund architecture");
   await expect(page.getByRole("complementary", { name: "任务详情面板", exact: true })).toContainText("全自动放行");
 
-  await page.getByLabel("补充要求").fill("增加 REQUIRE-901");
+  await page.getByLabel("补充要求").fill("设计退款状态机，增加 REQUIRE-901");
   await page.getByRole("button", { name: "发送", exact: true }).click();
   await expect(page.getByRole("status", { name: "任务状态" })).toContainText("等待你的指令");
 
   const timeline = page.getByRole("region", { name: "协作主线", exact: true });
-  await expect(timeline).toContainText("REQUIRE-901 已纳入");
+  await expect(timeline).toContainText("异步回调需要幂等处理");
   await page.screenshot({ path: "../../dev-artifacts/agent-native-collab-20261130/timeline-desktop.png", fullPage: true });
 
   await page.getByRole("tab", { name: "Claude Code", exact: true }).click();

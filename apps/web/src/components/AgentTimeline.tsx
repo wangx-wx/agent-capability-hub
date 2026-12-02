@@ -88,7 +88,7 @@ export function AgentTimeline({
         <div className="max-w-[780px] mx-auto space-y-4">
           {!detail.messages.length && !runningMembers.length && (
             <div className="py-12 text-center text-[13px] text-[var(--text-tertiary)]">
-              点击「开始任务」或直接在下方输入消息并 @ 成员开始协作。
+              在下方工作群聊中说明任务并 @成员 开始协作（例如 @codex 请帮我…）。
             </div>
           )}
 

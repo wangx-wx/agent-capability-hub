@@ -16,28 +16,34 @@ test("administrator runs a multi-agent @mention task and switches between timeli
 
   await page.getByRole("button", { name: "新建任务", exact: true }).click();
   await page.getByLabel("任务名称").fill("Refund architecture");
-  await page.getByLabel("任务目标").fill("设计退款架构");
+  await expect(page.getByLabel("任务目标")).toHaveCount(0);
   await page.getByLabel("选择 Claude Code").check();
   await page.getByLabel("选择 Antigravity CLI").check();
   await page.getByRole("button", { name: "创建任务", exact: true }).click();
 
-  await page.getByLabel("补充要求").fill("增加 REQUIRE-901");
+  await page.getByLabel("补充要求").fill("设计退款架构，增加 REQUIRE-901");
   await page.getByRole("button", { name: "发送", exact: true }).click();
   await expect(page.getByRole("status", { name: "任务状态" })).toContainText("等待你的指令");
 
   const timeline = page.getByRole("region", { name: "协作主线", exact: true });
-  await expect(timeline).toContainText("用户补充 REQUIRE-901 已纳入");
   await expect(timeline).toContainText("异步回调需要幂等处理");
 
   const inspector = page.getByRole("complementary", { name: "任务详情面板", exact: true });
-  await expect(inspector).toContainText("设计退款架构");
+  await expect(inspector).toContainText("群聊自由接力");
   await page.getByRole("button", { name: "收起任务详情", exact: true }).click();
-  await expect(inspector).not.toContainText("设计退款架构");
+  await expect(inspector).not.toContainText("群聊自由接力");
   await page.getByRole("button", { name: "展开任务详情", exact: true }).click();
-  await expect(inspector).toContainText("设计退款架构");
+  await expect(inspector).toContainText("群聊自由接力");
+
+  const leftSidebar = page.getByRole("complementary", { name: "项目与任务栏", exact: true });
+  await expect(leftSidebar).toContainText("Local project");
+  await page.getByRole("button", { name: "收起项目栏", exact: true }).click();
+  await expect(leftSidebar).not.toContainText("Local project");
+  await page.getByRole("button", { name: "展开项目栏", exact: true }).click();
+  await expect(leftSidebar).toContainText("Local project");
 
   await page.reload();
-  await expect(page.getByRole("region", { name: "协作主线", exact: true })).toContainText("异步回调审查");
+  await expect(page.getByRole("region", { name: "协作主线", exact: true })).toContainText("异步回调需要幂等处理");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
