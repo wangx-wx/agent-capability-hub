@@ -29,26 +29,26 @@
 
 ## 核心特性
 
-- **本地 Agent 协作工作台**：首页 Agent 协作 Tab 无需登录；可收缩三栏布局（左栏项目与任务树、中栏「协作主线 / 单 Agent 原生记录」双视角、右栏可收缩任务详情面板）。支持 1–4 位本机原生 CLI（Codex、Claude Code、Antigravity CLI、Pi），通过极简提示词（建任务时逐成员可编辑）与 `@成员` 接力协作；工作区内默认全权限，工作区外走 Agent 原生权限审批透传；过程日志不落 SQLite，单 Agent 视角直接只读解析原生会话文件并做折叠与工具配对渲染。
+- **本地 Agent 协作工作台**：首页 Agent 协作 Tab 无需登录；可收缩三栏布局（左栏项目与任务树、中栏「协作主线 / 单 Agent 原生记录」双视角、右栏可收缩任务详情面板）。支持 1–4 位本机原生 CLI（Codex、Claude Code、Antigravity CLI、Pi），通过极简提示词（建任务时逐成员可编辑）与 `@成员` 接力协作；工作区内默认全权限，工作区外走 Agent 原生权限审批透传；过程日志不落数据库，单 Agent 视角直接只读解析原生会话文件并做折叠与工具配对渲染。
 - **免登录 Skills 广场首页**：访问站点根路径 `/` 即可免鉴权浏览公开 Skills；支持按仓库筛选、关键词搜索与目标 Agent 选择（`antigravity`、`codex`、`claude-code`、`gemini-cli`、`cline`、`opencode` 等 13 种常用 Agent），一键复制 `npx skills` 安装命令并在本机执行。
 - **GitHub Skills 来源发现与发布**：管理员登记公开 GitHub 仓库或子目录，在线解析 `SKILL.md` 元数据并按需选择发布；支持公开 / 特殊（按角色可见）两级可见性，刷新快照时自动保留已有发布选择与角色授权。
 - **统一 MCP 与 REST 服务接入**：支持原生 MCP（Streamable HTTP / SSE）工具同步差异预览确认，以及通过手工定义、OpenAPI 文档或 cURL 命令将 REST API 映射为标准 MCP 工具，并提供在线试调用。
 - **细粒度角色授权（RBAC）**：按服务、工具与受限 Skills 粒度配置角色权限；多角色自动取并集，未授权资源默认隐藏并拒绝调用。
-- **API Key 与调用审计分析**：支持多用户与多 API Key 签发/过期/吊销；所有通过 `/mcp` 的正式调用均持久化至本地 SQLite，提供调用趋势统计、成功率、耗时与明细查询。
+- **API Key 与调用审计分析**：支持多用户与多 API Key 签发/过期/吊销；所有通过 `/mcp` 的正式调用均持久化至所选数据库，提供调用趋势统计、成功率、耗时与明细查询。
 - **现代化双模式体验**：基于「靛蓝星云（Indigo Nebula）」视觉体系，支持 **浅色 / 深色 / 跟随系统** 无闪烁三态切换，完整适配桌面、平板与移动端。
 
 ---
 
 ## 技术栈与仓库结构
 
-- **后端 (`apps/api`)**：Node.js 24 LTS、Express 5、TypeScript、`@modelcontextprotocol/*` SDK、Kysely + `better-sqlite3`（单实例 SQLite 持久化）
+- **后端 (`apps/api`)**：Node.js 24 LTS、Express 5、TypeScript、`@modelcontextprotocol/*` SDK、Kysely（SQLite 默认，支持 PostgreSQL）
 - **前端 (`apps/web`)**：React 19、Vite 7、Tailwind CSS v4、Radix UI、Lucide Icons、Sonner
 - **测试体系**：Vitest + Supertest（后端单元与接口测试）、Playwright（浏览器端到端测试）
 
 ```text
 agent-capability-hub/
 ├── apps/
-│   ├── api/        # Express 5 + MCP Server + SQLite (Kysely)
+│   ├── api/        # Express 5 + MCP Server + SQLite/PostgreSQL (Kysely)
 │   └── web/        # React 19 + Tailwind CSS v4 站点与工作台
 ├── docs/assets/    # README 预览截图资源
 ├── specs/          # 架构决策、协议边界与实施规格文档
@@ -59,7 +59,7 @@ agent-capability-hub/
 
 ## Agent 协作架构与交互时序
 
-Agent 协作模块采用 **单机轻架构（React 三栏工作台 + Express `@` 接力调度器 + 轻量 SQLite 索引 + 本机原生 CLI）**，不引入独立队列服务，不阉割 CLI 原生能力，且细粒度思考/工具过程不写入 SQLite。
+Agent 协作模块采用 **单机轻架构（React 三栏工作台 + Express `@` 接力调度器 + 轻量数据库索引 + 本机原生 CLI）**，不引入独立队列服务，不阉割 CLI 原生能力，且细粒度思考/工具过程不写入数据库。
 
 ### 整体架构图
 
@@ -80,7 +80,7 @@ flowchart LR
   end
 
   subgraph Storage["双层存储"]
-    SQLite[("SQLite 轻量索引\n项目 / 任务 / 成员提示词 / sessionId / 主线最终结果")]
+    SQLite[("SQLite / PostgreSQL 轻量索引\n项目 / 任务 / 成员提示词 / sessionId / 主线最终结果")]
     NativeFS[("本机原生会话文件\n~/.codex · ~/.claude · ~/.pi · ~/.gemini")]
   end
 
@@ -111,7 +111,7 @@ sequenceDiagram
   actor User as 用户 (浏览器三栏工作台)
   participant API as Express API & 调度器
   participant Mem as 内存 SSE 总线
-  participant DB as SQLite (轻量主线)
+  participant DB as SQLite / PostgreSQL (轻量主线)
   participant Host as 主理人 CLI (如 Codex)
   participant Member as 成员 CLI (如 Pi)
   participant FS as 本机原生会话文件
@@ -121,7 +121,7 @@ sequenceDiagram
   API->>Host: 启动/resume 原生会话，投喂极简协作上下文
 
   loop 执行与原生权限审批
-    Host-->>Mem: 流式思考 / 工具调用 / 文本增量 (不写 SQLite)
+    Host-->>Mem: 流式思考 / 工具调用 / 文本增量 (不写数据库)
     Mem-->>User: SSE 实时推送状态与增量
     opt 触发工作区外或高危操作
       Host->>API: 原生权限请求 (approval / can_use_tool / request_permission)
@@ -200,13 +200,17 @@ Agent 协作入口为 `http://localhost:5173/#/agent-discussions`，无需登录
 | `ADMIN_PASSWORD` | — | 初始管理员密码（必填，建议使用高强度随机密码） |
 | `API_HOST` | `0.0.0.0` | API 服务监听地址 |
 | `API_PORT` | `3100` | API 服务监听端口 |
-| `DATABASE_PATH` | `data/agent-capability-hub.sqlite` | SQLite 数据库文件路径（可选） |
+| `DATABASE_DIALECT` | `sqlite` | 数据库类型：`sqlite` 或 `postgres` |
+| `DATABASE_PATH` | `data/agent-capability-hub.sqlite` | SQLite 数据库文件路径（仅 SQLite；可选） |
+| `DATABASE_URL` | — | PostgreSQL 连接字符串（`DATABASE_DIALECT=postgres` 时必填） |
 | `MCP_ALLOWED_ORIGINS` | `http://localhost:5173` | 允许的浏览器 Origin（逗号分隔；无 Origin 请求默认放行） |
 | `MCP_MAX_IMPORT_BYTES` | `10485760` | OpenAPI / 导入内容最大字节数 |
 | `MCP_MAX_REQUEST_BYTES` | `10485760` | 单次 MCP 请求最大字节数 |
 | `MCP_MAX_RESPONSE_BYTES` | `10485760` | 单次 MCP 响应最大字节数 |
 | `MCP_MAX_SCHEMA_DEPTH` | `64` | JSON Schema 最大嵌套深度 |
 | `MCP_MAX_SCHEMA_NODES` | `100000` | JSON Schema 最大节点数 |
+
+更改 `DATABASE_DIALECT` 只会让服务连接对应的数据源并运行迁移，不会把已有 SQLite 数据复制到 PostgreSQL。
 
 ---
 
@@ -230,7 +234,7 @@ pnpm build
 pnpm --filter @ach/api start
 ```
 
-建议通过 Nginx / Caddy 等反向代理提供 `apps/web/dist/` 静态资源，并将 `/api` 与 `/mcp` 同源代理至后端服务端口。API Key 与下游静态凭据存储于 SQLite，请按生产安全规范保护数据库目录及备份（详见 [`SECURITY.md`](./SECURITY.md)）。
+建议通过 Nginx / Caddy 等反向代理提供 `apps/web/dist/` 静态资源，并将 `/api` 与 `/mcp` 同源代理至后端服务端口。API Key 与下游静态凭据以明文保存在所选数据库中，请按生产安全规范保护 SQLite 数据库文件，或限制 PostgreSQL 账号权限并保护备份（详见 [`SECURITY.md`](./SECURITY.md)）。
 
 ---
 

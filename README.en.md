@@ -34,21 +34,21 @@
 - **GitHub Skill Source Discovery**: Admins register public GitHub repositories or subpaths, parse `SKILL.md` metadata, and selectively publish skills with `public` or role-gated `restricted` visibility while preserving choices across refreshes.
 - **Unified MCP & REST Integration**: Connect native MCP servers (Streamable HTTP / SSE) with diff-preview tool sync, or map REST APIs into MCP tools via manual definition, OpenAPI specs, or cURL commands—complete with an inline test runner.
 - **Fine-Grained RBAC**: Grant access per service, tool, or restricted skill. Multiple roles merge via union; unauthorized resources remain hidden and blocked by default.
-- **API Keys & Audit Analytics**: Manage user-scoped API keys with expiration and revocation. Every formal `/mcp` invocation is recorded in SQLite with duration, success rate, trend charts, and searchable audit logs.
+- **API Keys & Audit Analytics**: Manage user-scoped API keys with expiration and revocation. Every formal `/mcp` invocation is recorded in the selected database with duration, success rate, trend charts, and searchable audit logs.
 - **Modern Light / Dark / System Theme**: Built on the *Indigo Nebula* design system with zero-flash theme initialization and full responsive support across desktop, tablet, and mobile.
 
 ---
 
 ## Tech Stack & Layout
 
-- **Backend (`apps/api`)**: Node.js 24 LTS, Express 5, TypeScript, `@modelcontextprotocol/*` SDK, Kysely + `better-sqlite3`
+- **Backend (`apps/api`)**: Node.js 24 LTS, Express 5, TypeScript, `@modelcontextprotocol/*` SDK, Kysely (SQLite by default, PostgreSQL supported)
 - **Frontend (`apps/web`)**: React 19, Vite 7, Tailwind CSS v4, Radix UI, Lucide Icons, Sonner
 - **Testing**: Vitest + Supertest (API), Playwright (Browser E2E)
 
 ```text
 agent-capability-hub/
 ├── apps/
-│   ├── api/        # Express 5 + MCP Server + SQLite (Kysely)
+│   ├── api/        # Express 5 + MCP Server + SQLite/PostgreSQL (Kysely)
 │   └── web/        # React 19 + Tailwind CSS v4 Portal & Console
 ├── docs/assets/    # README preview screenshots
 ├── specs/          # Architecture, protocol & implementation specs
@@ -98,13 +98,17 @@ See [`.env.example`](./.env.example) for the full template:
 | `ADMIN_PASSWORD` | — | Initial admin password (required; use a strong random secret) |
 | `API_HOST` | `0.0.0.0` | API server bind host |
 | `API_PORT` | `3100` | API server bind port |
-| `DATABASE_PATH` | `data/agent-capability-hub.sqlite` | Custom SQLite database file path |
+| `DATABASE_DIALECT` | `sqlite` | Database type: `sqlite` or `postgres` |
+| `DATABASE_PATH` | `data/agent-capability-hub.sqlite` | SQLite database file path (SQLite only; optional) |
+| `DATABASE_URL` | — | PostgreSQL connection string (required when `DATABASE_DIALECT=postgres`) |
 | `MCP_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated allowed browser origins |
 | `MCP_MAX_IMPORT_BYTES` | `10485760` | Max OpenAPI / import payload size in bytes |
 | `MCP_MAX_REQUEST_BYTES` | `10485760` | Max MCP request body size in bytes |
 | `MCP_MAX_RESPONSE_BYTES` | `10485760` | Max MCP response body size in bytes |
 | `MCP_MAX_SCHEMA_DEPTH` | `64` | Max JSON Schema nesting depth |
 | `MCP_MAX_SCHEMA_NODES` | `100000` | Max JSON Schema node count |
+
+Changing `DATABASE_DIALECT` connects to the selected data source and runs migrations; it does not copy existing SQLite data to PostgreSQL.
 
 ---
 
@@ -124,7 +128,7 @@ pnpm build
 pnpm --filter @ach/api start
 ```
 
-Serve `apps/web/dist/` behind a reverse proxy (Nginx / Caddy) with HTTPS and same-origin proxying for `/api` and `/mcp`. Protect the SQLite database directory and backups according to [`SECURITY.md`](./SECURITY.md).
+Serve `apps/web/dist/` behind a reverse proxy (Nginx / Caddy) with HTTPS and same-origin proxying for `/api` and `/mcp`. Protect the SQLite database file, or restrict PostgreSQL account access and protect its backups, according to [`SECURITY.md`](./SECURITY.md).
 
 ---
 

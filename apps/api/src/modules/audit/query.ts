@@ -47,7 +47,7 @@ export function parseAuditFilters(query: Request["query"]): AuditFilters {
 }
 
 function pattern(value: string) {
-  return `%${value.toLowerCase().replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`;
+  return `%${value.toLowerCase().replaceAll("!", "!!").replaceAll("%", "!%").replaceAll("_", "!_")}%`;
 }
 
 export function filteredAuditQuery(database: Kysely<DatabaseSchema>, filters: AuditFilters, userId?: string) {
@@ -57,9 +57,9 @@ export function filteredAuditQuery(database: Kysely<DatabaseSchema>, filters: Au
   if (filters.from) query = query.where("createdAt", ">=", filters.from);
   if (filters.to) query = query.where("createdAt", "<", filters.to);
   for (const field of TEXT_FIELDS) {
-    if (filters[field]) query = query.where((eb) => sql<boolean>`LOWER(COALESCE(${eb.ref(field)}, '')) LIKE ${pattern(filters[field])} ESCAPE '\\'`);
+    if (filters[field]) query = query.where((eb) => sql<boolean>`LOWER(COALESCE(${eb.ref(field)}, '')) LIKE ${pattern(filters[field])} ESCAPE '!'`);
   }
   if (filters.q) query = query.where((eb) => eb.or(TEXT_FIELDS.map((field) =>
-    sql<boolean>`LOWER(COALESCE(${eb.ref(field)}, '')) LIKE ${pattern(filters.q)} ESCAPE '\\'`)));
+    sql<boolean>`LOWER(COALESCE(${eb.ref(field)}, '')) LIKE ${pattern(filters.q)} ESCAPE '!'`)));
   return query;
 }
