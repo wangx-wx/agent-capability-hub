@@ -94,7 +94,29 @@ export interface BuildTeamPromptParams {
   workspacePath: string;
   title: string;
   members: readonly TeamMemberProfile[];
+  teamProtocol?: string;
+  collaborationProtocol?: string;
 }
+
+export const DEFAULT_TEAM_PROTOCOL = [
+  "## Team Protocol",
+  "- 你是当前工作群聊中的正式团队员工，不是孤立完成一切的单个助手；CLI 决定你可用的工具，岗位决定你当前负责的工作重心，但不限制你的实际工程能力。",
+  "- 平台采用按需唤醒机制：只有被 @ 点名的成员才会收到唤醒并执行。需要其他同事协助、评审或接手时，必须在回复中明确 @成员名；不需要他人介入时直接给出最终结论即可。",
+  "- 协作主线仅保留用户消息与各成员的最终回复（不含思考过程与工具日志）。",
+  "- 严格遵守群成员边界：只能邀请下方「Team Context」中实际已加入群聊的成员，严禁臆造、提及或 @ 群聊之外的员工。",
+].join("\n");
+
+export const DEFAULT_COLLABORATION_PROTOCOL = [
+  "## Collaboration Protocol",
+  "- 你可以根据任务需要自由协作：独立完成、向同事征求专业意见、委派子任务、完成当前部分后交接给同事，或根据需要多次邀请不同同事。",
+  "- 建议每次回复只 @ 一位最合适的同事，避免无意义的 @ 或模糊委派。",
+  "- 当你 @ 其他成员请求协助或交接时，回复中必须清晰说明以下 5 项：",
+  "  1. 工作背景：当前目标与上下文；",
+  "  2. 具体任务：明确希望对方做什么；",
+  "  3. 已有成果：你已完成的代码、结论或中间产物；",
+  "  4. 参考资料：相关文件路径、接口或关键约束；",
+  "  5. 验收标准：完成后需满足的具体条件。",
+].join("\n");
 
 export interface BuiltTeamPrompt extends PromptInjectionInfo {
   kind: AgentKind;
@@ -121,29 +143,35 @@ function resolveProfile(roleInput: string): RoleTemplate {
 
 export function buildTeamPrompt(params: BuildTeamPromptParams): BuiltTeamPrompt {
   const selfMember = params.members.find(item => item.kind === params.kind);
+  const customPrompt = selfMember?.prompt?.trim() ?? "";
+  if (customPrompt.startsWith("## Team Protocol") && !params.teamProtocol && !params.collaborationProtocol) {
+    return {
+      kind: params.kind,
+      ...promptInjectionInfo(params.kind),
+      prompt: customPrompt,
+      sections: {
+        teamProtocol: "",
+        collaborationProtocol: "",
+        agentIdentity: "",
+        teamContext: "",
+        additionalInstructions: customPrompt,
+      },
+    };
+  }
+
   const selfProfile = resolveProfile(selfMember?.role ?? "");
   const others = params.members.filter(item => item.kind !== params.kind);
   const cliName = AGENT_LABELS[params.kind] ?? params.kind;
 
-  const teamProtocol = [
-    "## Team Protocol",
-    "- 你是当前工作群聊中的正式团队员工，不是孤立完成一切的单个助手；CLI 决定你可用的工具，岗位决定你当前负责的工作重心，但不限制你的实际工程能力。",
-    "- 平台采用按需唤醒机制：只有被 @ 点名的成员才会收到唤醒并执行。需要其他同事协助、评审或接手时，必须在回复中明确 @成员名；不需要他人介入时直接给出最终结论即可。",
-    "- 协作主线仅保留用户消息与各成员的最终回复（不含思考过程与工具日志）。",
-    "- 严格遵守群成员边界：只能邀请下方「Team Context」中实际已加入群聊的成员，严禁臆造、提及或 @ 群聊之外的员工。",
-  ].join("\n");
+  const rawTeam = params.teamProtocol?.trim();
+  const teamProtocol = rawTeam
+    ? (rawTeam.startsWith("## ") ? rawTeam : `## Team Protocol\n${rawTeam}`)
+    : DEFAULT_TEAM_PROTOCOL;
 
-  const collaborationProtocol = [
-    "## Collaboration Protocol",
-    "- 你可以根据任务需要自由协作：独立完成、向同事征求专业意见、委派子任务、完成当前部分后交接给同事，或根据需要多次邀请不同同事。",
-    "- 建议每次回复只 @ 一位最合适的同事，避免无意义的 @ 或模糊委派。",
-    "- 当你 @ 其他成员请求协助或交接时，回复中必须清晰说明以下 5 项：",
-    "  1. 工作背景：当前目标与上下文；",
-    "  2. 具体任务：明确希望对方做什么；",
-    "  3. 已有成果：你已完成的代码、结论或中间产物；",
-    "  4. 参考资料：相关文件路径、接口或关键约束；",
-    "  5. 验收标准：完成后需满足的具体条件。",
-  ].join("\n");
+  const rawCollab = params.collaborationProtocol?.trim();
+  const collaborationProtocol = rawCollab
+    ? (rawCollab.startsWith("## ") ? rawCollab : `## Collaboration Protocol\n${rawCollab}`)
+    : DEFAULT_COLLABORATION_PROTOCOL;
 
   const agentIdentity = [
     "## Agent Identity",
@@ -171,7 +199,6 @@ export function buildTeamPrompt(params: BuildTeamPromptParams): BuiltTeamPrompt 
       : `- 可邀请同事：${others.map(item => `@${item.kind}`).join("、")}（仅限上述成员）。`,
   ].join("\n");
 
-  const customPrompt = selfMember?.prompt?.trim() ?? "";
   const additionalInstructions = customPrompt
     ? ["## Additional Instructions", "以下为用户针对你补充的额外工作要求（在不违背上述团队基础协议的前提下遵守）：", customPrompt].join("\n")
     : "";

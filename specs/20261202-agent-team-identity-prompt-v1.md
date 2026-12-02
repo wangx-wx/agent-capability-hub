@@ -31,8 +31,12 @@
 | **Pi** | `native_append_system_prompt` | 是 | `--append-system-prompt <prompt>` | `--session-id` 恢复时同参数传入 | 仅走 CLI 参数，不混入 prompt 消息 |
 | **Antigravity** | `bootstrap_context` | **否（明确标记为 Bootstrap Context）** | `!resumed` 时由 Adapter 在首条 `session/prompt` 前置 `<team_bootstrap_context>` | `session/load` 成功时不重复注入；失败回退 `session/new` 时自动重注 | 会话内 `bootstrapInjected` 标志确保只注入一次 |
 
-## 4. Prompt 预览接口与前端展示
+## 4. Prompt 预览与任务级规则编辑
 
-- 后端新增 `GET /api/agent-discussions/:id/agents/:kind/prompt`，调用同一 `buildTeamPrompt()` 返回完整 `prompt`、`sections`、`injectionMode`、`injectionLabel` 与 `isNativeSystemPrompt`。
-- 前端新建任务弹窗：默认岗位为「通用软件工程师」，提供推荐岗位模板快捷选择，自定义提示词默认留空。
+- 后端新增只读默认模板与实时预览接口：
+  - `GET /api/agent-discussions/prompt-defaults`：返回默认 `Team Protocol`、`Collaboration Protocol` 与推荐岗位模板；
+  - `POST /api/agent-discussions/prompt-preview`：创建任务前按表单实时内容调用同一 `buildTeamPrompt()` 预览完整提示词；
+  - `GET /api/agent-discussions/:id/agents/:kind/prompt`：任务创建后查看每个成员实际注入的完整提示词。
+- 创建任务支持任务级覆写 `teamProtocol` / `collaborationProtocol`（不改全局配置、不改 SQLite 表结构，仅对当前任务生效）。
+- 前端新建任务弹窗（`AgentCreateTaskModal`）：默认岗位为「通用软件工程师」并支持推荐岗位模板，自定义提示词默认留空，可展开编辑当前任务的团队/协作规则（带「恢复默认规则」），且每个已选 Agent 均可实时预览完整提示词。
 - 前端右侧 `AgentTaskInspector`：每个成员提供「预览完整提示词」弹窗，展示与实际注入 100% 一致的完整提示词及注入方式标识。

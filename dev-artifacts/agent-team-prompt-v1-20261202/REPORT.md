@@ -10,6 +10,7 @@
 | 全仓构建 | 通过 | [04-build.txt](04-build.txt) |
 | 全仓 API 测试 | 60 文件 / 186 测试通过 | [05-api-full.txt](05-api-full.txt) |
 | Agent 协作与 Prompt 预览浏览器 E2E | 3/3 通过 | [06-browser-agent.txt](06-browser-agent.txt) |
+| 任务级协议编辑与创建前实时预览复测 | API 10 文件 / 94 测试通过，浏览器 E2E 3/3 通过 | [07-task-level-preview-verify.txt](07-task-level-preview-verify.txt) |
 
 ## 核心交付摘要
 

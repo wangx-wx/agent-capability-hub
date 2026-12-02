@@ -25,6 +25,10 @@ test("projects own their tasks with dual timeline and collapsible native transcr
   await page.getByLabel("选择 Claude Code").check();
   await page.getByText("编辑 Codex 协作提示词").click();
   await page.getByLabel("Codex 协作提示词").fill("请先分析并与 @claude 协作完成退款设计。");
+  await page.getByRole("button", { name: "预览新建任务 Codex 提示词", exact: true }).click();
+  await expect(page.getByLabel("创建前完整提示词预览")).toContainText("## Team Protocol");
+  await expect(page.getByLabel("创建前完整提示词预览")).toContainText("请先分析并与 @claude 协作完成退款设计。");
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "创建任务", exact: true }).click();
   await expect(page.getByRole("region", { name: "项目 Project Alpha", exact: true })).toContainText("Refund architecture");
   await expect(page.getByRole("complementary", { name: "任务详情面板", exact: true })).toContainText("全自动放行");

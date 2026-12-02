@@ -1,0 +1,8 @@
+
+Running 3 tests using 1 worker
+
+  ✓  1 test/agent-discussion-console.spec.ts:3:1 › administrator runs a multi-agent @mention task and switches between timeline and native transcript (2.9s)
+  ✓  2 test/agent-project-console.spec.ts:3:1 › a visitor opens Agent collaboration from the public home tabs without logging in (370ms)
+  ✓  3 test/agent-project-console.spec.ts:12:1 › projects own their tasks with dual timeline and collapsible native transcript views (3.2s)
+
+  3 passed (9.1s)

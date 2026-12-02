@@ -265,3 +265,39 @@ it("wakes only @claude when user mentions @claude and does not wake unmentioned 
   expect(detail.messages.map((m: any) => m.sender)).toEqual(["user", "claude"]);
   expect(detail.runs.map((r: any) => r.kind)).toEqual(["claude"]);
 });
+
+it("supports task-level protocol preview and overrides without mutating global defaults", async () => {
+  const workspaceDir = mkdtempSync(resolve(tmpdir(), "ach-task-override-"));
+  const platform = await startPlatform({
+    agents: { commands: { claude: mentionFixture("claude", "claude-only") }, timeoutMs: 3000 },
+  });
+  cleanups.push(async () => { await platform.close(); rmSync(workspaceDir, { recursive: true, force: true }); });
+
+  const ws = await request(platform.app).post("/api/agent-workspaces").send({ name: "override-proj", path: workspaceDir }).expect(201);
+  const defaults = await request(platform.app).get("/api/agent-discussions/prompt-defaults").expect(200);
+  expect(defaults.body.teamProtocol).toContain("## Team Protocol");
+  expect(defaults.body.collaborationProtocol).toContain("## Collaboration Protocol");
+
+  const customTeam = "## Team Protocol\n- 本任务专用团队规则：所有结论需附带代码行号。";
+  const prePreview = await request(platform.app).post("/api/agent-discussions/prompt-preview").send({
+    workspaceId: ws.body.workspace.id,
+    title: "任务级定制",
+    kind: "claude",
+    participants: [{ kind: "claude", role: "后端与架构工程师" }],
+    teamProtocol: customTeam,
+  }).expect(200);
+  expect(prePreview.body.prompt).toContain("本任务专用团队规则：所有结论需附带代码行号");
+
+  const created = await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "任务级定制",
+    participants: [{ kind: "claude", role: "后端与架构工程师" }],
+    teamProtocol: customTeam,
+  }).expect(201);
+  const postPreview = await request(platform.app).get(`/api/agent-discussions/${created.body.discussion.id}/agents/claude/prompt`).expect(200);
+  expect(postPreview.body.prompt).toBe(prePreview.body.prompt);
+
+  // Global defaults remain untouched
+  const defaultsAfter = await request(platform.app).get("/api/agent-discussions/prompt-defaults").expect(200);
+  expect(defaultsAfter.body.teamProtocol).toBe(defaults.body.teamProtocol);
+});
