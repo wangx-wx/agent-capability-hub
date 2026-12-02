@@ -50,9 +50,9 @@ export function AgentTaskInspector({
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          {((topic.status === "draft" && !!topic.goal) || ["paused", "failed", "interrupted"].includes(topic.status)) && (
+          {["paused", "failed", "interrupted"].includes(topic.status) && (
             <Button size="sm" variant="primary" loading={busy} onClick={() => onAction("start")}>
-              <Play size={12} />{topic.status === "draft" ? "开始任务" : topic.status === "paused" ? "继续任务" : "重试任务"}
+              <Play size={12} />{topic.status === "paused" ? "继续任务" : "重试任务"}
             </Button>
           )}
           {topic.status === "waiting_continue" && (
@@ -71,18 +71,6 @@ export function AgentTaskInspector({
         </div>
         {topic.error && <p role="alert" className="rounded-lg bg-[var(--status-err)]/10 p-2.5 text-xs text-[var(--status-err)] break-words">{topic.error}</p>}
       </section>
-
-      {(topic.goal || topic.background) && (
-        <section className="pt-4 border-t border-[var(--border-subtle)] space-y-2.5">
-          <h3 className="text-[11px] font-medium tracking-wide text-[var(--text-tertiary)]">任务说明</h3>
-          <div className="rounded-xl bg-[var(--bg-subtle)]/70 p-3 space-y-2">
-            {topic.goal && <p className="text-[13px] leading-6 text-[var(--text-primary)] whitespace-pre-wrap break-words">{topic.goal}</p>}
-            {topic.background && (
-              <p className="pt-2 border-t border-[var(--border-subtle)] text-xs leading-5 text-[var(--text-secondary)] whitespace-pre-wrap break-words">{topic.background}</p>
-            )}
-          </div>
-        </section>
-      )}
 
       <section className="pt-4 border-t border-[var(--border-subtle)] space-y-2">
         <h3 className="text-[11px] font-medium tracking-wide text-[var(--text-tertiary)]">协作配置</h3>

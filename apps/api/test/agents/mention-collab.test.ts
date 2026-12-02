@@ -342,7 +342,8 @@ it("allows creating a task with title only and dispatching work directly via gro
     participants: [{ kind: "pi", role: "开发" }],
     collaborationMode: "direct",
   }).expect(201);
-  expect(created.body.discussion.goal).toBe("");
+  expect(created.body.discussion).not.toHaveProperty("goal");
+  expect(created.body.discussion).not.toHaveProperty("background");
 
   await request(platform.app)
     .post(`/api/agent-discussions/${created.body.discussion.id}/messages`)

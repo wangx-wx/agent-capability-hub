@@ -10,7 +10,7 @@
 | 全仓类型检查 | 通过 | [05-typecheck.txt](05-typecheck.txt) |
 | 全仓构建 | 通过 | [06-build.txt](06-build.txt) |
 | Agent 协作浏览器 E2E（含删除任务与项目） | 3/3 通过 | [07-browser-agent.txt](07-browser-agent.txt) |
-| 工作区菜单显隐与极简建任务 E2E 复测 | 3/3 通过（API 9 文件 / 84 测试通过） | [09-workbench-ui-verify.txt](09-workbench-ui-verify.txt) |
+| 工作区菜单重构与删除 goal/background 全量验证 | API 59 文件 / 177 测试通过，浏览器 E2E 3/3 通过 | [10-api-final.txt](10-api-final.txt)、[11-browser-final.txt](11-browser-final.txt) |
 | 全仓 API 测试 | 59 文件 / 176 测试通过 | [08-api-full.txt](08-api-full.txt) |
 
 ## 核心改动摘要

@@ -78,8 +78,6 @@ export function defaultMemberPrompt(
 export interface BuildPromptParams {
   workspacePath: string;
   title: string;
-  goal: string;
-  background: string;
   kind: string;
   isHost: boolean;
   collaborationMode: string;
@@ -99,10 +97,7 @@ export function buildAgentPrompt(params: BuildPromptParams): string {
       || defaultMemberPrompt(params.kind, member?.role ?? "", params.isHost, params.members, params.collaborationMode);
     if (guide) sections.push(guide);
     sections.push(`项目目录：${params.workspacePath}`);
-    const taskLines = [`任务：${params.title}`];
-    if (params.goal.trim()) taskLines.push(`目标：${params.goal.trim()}`);
-    if (params.background.trim()) taskLines.push(`背景与约束：${params.background.trim()}`);
-    sections.push(taskLines.join("\n"));
+    sections.push(`任务：${params.title}`);
     if (params.members.length > 1) {
       sections.push(`当前协作团队：${params.members.map(item => `@${item.kind}${item.role ? `（${item.role}）` : ""}`).join("，")}`);
     }

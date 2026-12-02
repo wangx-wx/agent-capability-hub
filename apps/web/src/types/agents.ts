@@ -6,7 +6,7 @@ export interface ApprovalOption { id: string; label: string; kind?: string }
 export interface CodingAgent { kind: AgentKind; name: string; installed: boolean; executable: string }
 export interface AgentWorkspace { id: string; name: string; path: string; createdAt: string }
 export interface Discussion {
-  id: string; workspaceId: string; title: string; goal: string; background: string;
+  id: string; workspaceId: string; title: string;
   status: string; stage: number; result: string | null; error: string | null; createdAt: string; updatedAt: string;
   hostKind: AgentKind; mode: "readonly" | "workspace_write";
   permissionMode?: PermissionMode;

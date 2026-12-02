@@ -348,8 +348,6 @@ export class Discussions extends EventEmitter {
     const prompt = buildAgentPrompt({
       workspacePath: workspace.path,
       title: detail.discussion.title,
-      goal: detail.discussion.goal,
-      background: detail.discussion.background,
       kind,
       isHost: kind === detail.discussion.hostKind,
       collaborationMode: detail.discussion.collaborationMode || "leader",

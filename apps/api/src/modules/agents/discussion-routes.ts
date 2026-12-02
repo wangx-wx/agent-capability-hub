@@ -18,13 +18,11 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
 
   router.post("/agent-discussions", async (request, response) => {
     const {
-      workspaceId, title, goal = "", background = "", participants,
+      workspaceId, title, participants,
       mode = "workspace_write", permissionMode = "full_auto", collaborationMode = "leader",
     } = request.body ?? {};
     if (
       typeof title !== "string" || !title.trim() || title.length > 200
-      || typeof goal !== "string"
-      || typeof background !== "string" || Buffer.byteLength(goal + background) > 32768
       || !Array.isArray(participants) || participants.length < 1 || participants.length > 4
       || participants.some((member: any) =>
         !member || !AGENT_KINDS.includes(member.kind)
@@ -58,8 +56,6 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
       collaborationMode,
       relayCount: 0,
       title: title.trim(),
-      goal: goal.trim(),
-      background,
       status: "draft",
       result: null,
       error: null,

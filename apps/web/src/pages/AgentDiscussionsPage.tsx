@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, FolderOpen, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Play, Plus, Trash2 } from "lucide-react";
+import { ArrowUp, FolderOpen, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Play, Plus } from "lucide-react";
 import { useAgentDiscussions } from "../hooks/useAgentDiscussions";
 import { AGENT_NAMES, type AgentKind, type CollaborationMode, type PermissionMode } from "../types/agents";
 import { AgentRunPanel } from "../components/AgentRunPanel";
 import { AgentTaskInspector } from "../components/AgentTaskInspector";
 import { AgentTimeline, ApprovalCard } from "../components/AgentTimeline";
 import { AgentTranscript } from "../components/AgentTranscript";
+import { AgentWorkspaceSidebar } from "../components/AgentWorkspaceSidebar";
 import { PublicHeader } from "../components/layout/PublicHeader";
 import { Button, ConfirmDialog, Drawer, Field, Input, Modal, Select, Textarea, cn } from "../components/ui";
 import type { SessionUser } from "../types";
@@ -154,47 +155,22 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   };
 
   const projects = (
-    <div className="h-full flex flex-col">
-      <div className="h-12 px-4 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] shrink-0">
-        <h1 className="font-semibold text-[13px] tracking-tight">Agent 协作</h1>
-        <Button size="sm" variant="ghost" onClick={() => { setWorkspaceOpen(true); setMobileOpen(false); }}><Plus size={14} />添加项目</Button>
-      </div>
-      <nav aria-label="项目列表" className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
-        {!state.workspaces.length && <p className="p-3 text-xs leading-6 text-[var(--text-tertiary)]">选择本机项目文件夹，然后创建任务。</p>}
-        {state.workspaces.map(item => {
-          const itemTasks = state.topics.filter(task => task.workspaceId === item.id);
-          return (
-            <section key={item.id} aria-label={`项目 ${item.name}`} className="min-w-0">
-              <div className={cn("group rounded-lg flex items-center gap-0.5 px-2 py-1.5 transition-colors", projectId === item.id ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--bg-subtle)]")}>
-                <button className="flex-1 flex items-center gap-2 min-w-0 text-left text-[13px] font-medium cursor-pointer" onClick={() => {
-                  setProjectId(item.id); localStorage.setItem("ach.project", item.id); if (topic?.workspaceId !== item.id) state.select("");
-                }}><FolderOpen size={15} className="shrink-0 text-[var(--primary)]" /><span className="truncate">{item.name}</span></button>
-                <Button size="sm" variant="ghost" aria-label={`为 ${item.name} 新建任务`} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity" onClick={() => openCreate(item.id)}><Plus size={13} /></Button>
-                <Button size="sm" variant="ghost" aria-label={`删除项目 ${item.name}`} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity hover:text-[var(--status-err)]" onClick={() => setDeleteTarget({ type: "workspace", id: item.id, name: item.name, taskCount: itemTasks.length })}><Trash2 size={12} /></Button>
-              </div>
-              <div className="ml-3.5 mt-1 border-l border-[var(--border-subtle)] pl-2 space-y-0.5">
-                {itemTasks.map(task => (
-                  <div key={task.id} className={cn("group rounded-lg flex items-center gap-1 transition-colors",
-                    state.selected === task.id ? "bg-[var(--bg-hover)] text-[var(--text-primary)] font-medium" : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]")}>
-                    <button aria-label={`任务 ${task.title}`} aria-current={state.selected === task.id ? "page" : undefined}
-                      onClick={() => { state.select(task.id); setMobileOpen(false); }}
-                      className="flex-1 min-w-0 text-left px-2.5 py-1.5 text-xs cursor-pointer flex items-center gap-2">
-                      <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", statusDot(task.status))} />
-                      <span className="truncate flex-1">{task.title}</span>
-                    </button>
-                    <button type="button" aria-label={`删除任务 ${task.title}`} onClick={() => setDeleteTarget({ type: "task", id: task.id, title: task.title })}
-                      className="shrink-0 p-1 mr-1 rounded text-[var(--text-tertiary)] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity hover:text-[var(--status-err)] cursor-pointer">
-                      <Trash2 size={12} />
-                    </button>
-                  </div>
-                ))}
-                {!itemTasks.length && <p className="px-2.5 py-1 text-[11px] text-[var(--text-tertiary)]">尚无任务</p>}
-              </div>
-            </section>
-          );
-        })}
-      </nav>
-    </div>
+    <AgentWorkspaceSidebar
+      workspaces={state.workspaces}
+      topics={state.topics}
+      projectId={projectId}
+      selectedTaskId={state.selected}
+      onSelectProject={id => {
+        setProjectId(id);
+        localStorage.setItem("ach.project", id);
+        if (topic?.workspaceId !== id) state.select("");
+      }}
+      onSelectTask={id => { state.select(id); setMobileOpen(false); }}
+      onAddProject={() => { setWorkspaceOpen(true); setMobileOpen(false); }}
+      onCreateTask={openCreate}
+      onDeleteProject={(ws, taskCount) => setDeleteTarget({ type: "workspace", id: ws.id, name: ws.name, taskCount })}
+      onDeleteTask={task => setDeleteTarget({ type: "task", id: task.id, title: task.title })}
+    />
   );
 
   const inspectorNode = topic && detail ? (
@@ -217,7 +193,7 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
           aria-label="项目与任务栏"
           className={cn(
             "hidden min-[769px]:block shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-[width] duration-200 overflow-hidden",
-            sidebarOpen ? "w-[236px]" : "w-0 border-r-0",
+            sidebarOpen ? "w-[260px]" : "w-0 border-r-0",
           )}
         >
           {sidebarOpen && projects}
@@ -261,9 +237,9 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
 
             <div className="flex items-center gap-1.5 shrink-0">
               {project && !topic && <Button size="sm" variant="primary" onClick={() => openCreate(project.id)}><Plus size={13} />新建任务</Button>}
-              {topic && (topic.status === "waiting_continue" || (topic.status === "draft" && !!topic.goal)) && (
-                <Button size="sm" variant="primary" loading={state.busy} onClick={() => attempt(state.action(topic.status === "waiting_continue" ? "continue" : "start"))}>
-                  <Play size={12} />{topic.status === "waiting_continue" ? "继续" : "开始"}
+              {topic && topic.status === "waiting_continue" && (
+                <Button size="sm" variant="primary" loading={state.busy} onClick={() => attempt(state.action("continue"))}>
+                  <Play size={12} />继续
                 </Button>
               )}
               {topic && (
