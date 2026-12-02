@@ -1,8 +1,8 @@
 import type { AgentKind } from "./session.js";
 
 export interface TranscriptEntry {
-  id: string; sessionId: string; type: "input" | "message" | "thinking" | "tool_call" | "tool_result" | "activity" | "error";
-  text: string; source: "native" | "platform"; timestamp?: string; tool?: string; callId?: string; input?: unknown; channel?: string;
+  id: string; sessionId: string; type: "input" | "message" | "thinking" | "tool_call" | "tool_result" | "image" | "activity" | "error";
+  text: string; source: "native" | "platform"; timestamp?: string; tool?: string; callId?: string; input?: unknown; channel?: string; imageDataUrl?: string;
   truncated?: boolean;
 }
 export interface TranscriptNode { key: string; parent?: string | null; entries: TranscriptEntry[] }
@@ -16,6 +16,18 @@ export function transcriptRecord(kind: AgentKind, sessionId: string, record: Rec
     const value = body(text);
     entries.push({ id: `${sessionId}:${key}:${entries.length}`, sessionId, type, text: value.slice(0, 262144), source: "native",
       timestamp: record.timestamp ?? record.created_at, ...(value.length > 262144 ? { truncated: true } : {}), ...extra });
+  };
+  const addImage = (mimeType: unknown, data: unknown, callId?: string) => {
+    if (typeof mimeType !== "string" || !/^image\/(png|jpeg|gif|webp)$/.test(mimeType) || typeof data !== "string" || data.length > 600_000) return;
+    add("image", "图片结果", { callId, imageDataUrl: `data:${mimeType};base64,${data}` });
+  };
+  const contentText = (content: any): string => typeof content === "string" ? content
+    : Array.isArray(content) ? content.filter((part: any) => part.type === "text").map((part: any) => part.text ?? "").join("\n") : "";
+  const contentImages = (content: any, callId?: string) => {
+    if (!Array.isArray(content)) return;
+    for (const part of content) {
+      if (part.type === "image") addImage(part.source?.media_type ?? part.mimeType, part.source?.data ?? part.data, callId);
+    }
   };
   if (kind === "codex" && record.type === "response_item") {
     const item = record.payload ?? {};
@@ -35,18 +47,26 @@ export function transcriptRecord(kind: AgentKind, sessionId: string, record: Rec
       if (part.type === "text") add(message.role === "assistant" ? "message" : "input", part.text);
       if (part.type === "thinking" && part.thinking) add("thinking", part.thinking);
       if (part.type === "tool_use") add("tool_call", part.name, { tool: part.name, callId: part.id, input: part.input });
-      if (part.type === "tool_result") add("tool_result", typeof part.content === "string" ? part.content : (part.content ?? []).map((item: any) => item.text ?? "").join("\n"), { callId: part.tool_use_id });
+      if (part.type === "image") addImage(part.source?.media_type ?? part.mimeType, part.source?.data ?? part.data);
+      if (part.type === "tool_result") {
+        add("tool_result", contentText(part.content), { callId: part.tool_use_id });
+        contentImages(part.content, part.tool_use_id);
+      }
     }
   }
   if (kind === "pi" && record.type === "message") {
     const message = record.message ?? {};
     const content = message.content;
-    if (message.role === "toolResult") add("tool_result", typeof content === "string" ? content : (content ?? []).map((part: any) => part.text ?? "").join("\n"), { callId: message.toolCallId, tool: message.toolName });
+    if (message.role === "toolResult") {
+      add("tool_result", contentText(content), { callId: message.toolCallId, tool: message.toolName });
+      contentImages(content, message.toolCallId);
+    }
     else if (typeof content === "string") add(message.role === "assistant" ? "message" : "input", content);
     else for (const part of content ?? []) {
       if (part.type === "text") add(message.role === "assistant" ? "message" : "input", part.text);
       if (part.type === "thinking" && part.thinking) add("thinking", part.thinking);
       if (part.type === "toolCall") add("tool_call", part.name, { tool: part.name, callId: part.id, input: part.arguments });
+      if (part.type === "image") addImage(part.mimeType, part.data);
     }
     if (message.errorMessage) add("error", message.errorMessage);
   }

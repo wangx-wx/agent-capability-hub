@@ -46,8 +46,8 @@ export const PERMISSION_MODE_NAMES: Record<PermissionMode, string> = {
 export interface RunEvent { sequence: number; runId: string | null; type: string; createdAt: string; data: Record<string, unknown> }
 export interface RunDetail { run: AgentRun & { prompt: string; output: string | null; changes: string | null }; events: RunEvent[] }
 export interface DiscussionDetail { discussion: Discussion; members: DiscussionMember[]; messages: DiscussionMessage[]; assignments: AgentAssignment[]; runs: AgentRun[]; approvals?: PendingApproval[] }
-export interface TranscriptEntry { id: string; sessionId: string; order: number; type: "input" | "message" | "thinking" | "tool_call" | "tool_result" | "activity" | "error";
-  text: string; source: "native" | "platform"; timestamp?: string; tool?: string; callId?: string; input?: unknown; channel?: string; truncated?: boolean }
+export interface TranscriptEntry { id: string; sessionId: string; order: number; type: "input" | "message" | "thinking" | "tool_call" | "tool_result" | "image" | "activity" | "error";
+  text: string; source: "native" | "platform"; timestamp?: string; tool?: string; callId?: string; input?: unknown; channel?: string; imageDataUrl?: string; truncated?: boolean }
 export interface TranscriptPage { entries: TranscriptEntry[]; sessions: Array<{ id: string; source: string; path?: string }>; previousCursor: string | null; total: number; generation: string }
 export const AGENT_NAMES: Record<string, string> = { codex: "Codex", claude: "Claude Code", antigravity: "Antigravity CLI", pi: "Pi", user: "你" };
 export const STAGE_NAMES = ["等待开始", "独立提案", "相互审阅", "修订方案", "汇总结果"];

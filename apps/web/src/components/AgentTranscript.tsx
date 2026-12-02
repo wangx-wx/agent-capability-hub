@@ -15,6 +15,7 @@ type PairedTool = {
   summary: string;
   inputText: string;
   outputText: string;
+  images: string[];
   failed: boolean;
   isDiff: boolean;
   truncated?: boolean;
@@ -25,6 +26,7 @@ type DisplayBlock =
   | { kind: "thinking"; id: string; text: string; truncated?: boolean }
   | { kind: "message"; id: string; text: string; truncated?: boolean }
   | { kind: "error"; id: string; text: string }
+  | { kind: "image"; id: string; dataUrl: string }
   | { kind: "tool"; id: string; item: PairedTool }
   | { kind: "tool_group"; id: string; items: PairedTool[] };
 
@@ -88,6 +90,7 @@ function buildDisplayBlocks(entries: TranscriptEntry[]): DisplayBlock[] {
         summary: summarizeToolInput(tool, entry.input),
         inputText: entry.input === undefined ? "" : typeof entry.input === "string" ? entry.input : JSON.stringify(entry.input, null, 2),
         outputText: "",
+        images: [],
         failed: false,
         isDiff: isDiffTool(tool),
         truncated: entry.truncated,
@@ -107,8 +110,14 @@ function buildDisplayBlocks(entries: TranscriptEntry[]): DisplayBlock[] {
       raw.push({
         kind: "tool",
         id: entry.id,
-        item: { id: entry.id, tool, callId: entry.callId, summary: entry.text.split("\n")[0]?.slice(0, 80) ?? "", inputText: "", outputText: entry.text, failed: false, isDiff: isDiffTool(tool), truncated: entry.truncated },
+        item: { id: entry.id, tool, callId: entry.callId, summary: entry.text.split("\n")[0]?.slice(0, 80) ?? "", inputText: "", outputText: entry.text, images: [], failed: false, isDiff: isDiffTool(tool), truncated: entry.truncated },
       });
+      continue;
+    }
+    if (entry.type === "image") {
+      const existing = entry.callId ? toolIndex.get(entry.callId) : undefined;
+      if (existing && entry.imageDataUrl) existing.images.push(entry.imageDataUrl);
+      else if (entry.imageDataUrl) raw.push({ kind: "image", id: entry.id, dataUrl: entry.imageDataUrl });
     }
   }
 
@@ -155,6 +164,7 @@ function ToolRow({ item, defaultOpen }: { item: PairedTool; defaultOpen: boolean
             : item.outputText}
         </pre>
       )}
+      {item.images.map((src, index) => <img key={index} src={src} alt={`${item.tool} 图片结果 ${index + 1}`} loading="lazy" className="mt-2 max-h-80 max-w-full rounded border border-[var(--border-subtle)] object-contain" />)}
     </details>
   );
 }
@@ -267,6 +277,9 @@ export function AgentTranscript({
             }
             if (block.kind === "error") {
               return <div key={block.id} role="alert" className="rounded-xl border border-[var(--status-err)]/40 bg-[var(--status-err)]/5 p-3 text-[13px] text-[var(--status-err)]">{block.text}</div>;
+            }
+            if (block.kind === "image") {
+              return <figure key={block.id} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2"><img src={block.dataUrl} alt="Agent 图片结果" loading="lazy" className="max-h-96 max-w-full rounded object-contain" /><figcaption className="mt-1 text-[10px] text-[var(--text-tertiary)]">图片结果</figcaption></figure>;
             }
             return (
               <article key={block.id} aria-label="message 记录" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-[var(--text-primary)]">

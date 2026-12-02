@@ -23,6 +23,7 @@ test("projects own their tasks with dual timeline and collapsible native transcr
   await page.getByLabel("任务名称").fill("Refund architecture");
   await expect(page.getByLabel("权限模式")).toContainText("全自动放行");
   await page.getByLabel("选择 Claude Code").check();
+  await page.getByLabel("选择 Pi").check();
   await page.getByText("编辑 Codex 协作提示词").click();
   await page.getByLabel("Codex 协作提示词").fill("请先分析并与 @claude 协作完成退款设计。");
   await page.getByRole("button", { name: "预览新建任务 Codex 提示词", exact: true }).click();
@@ -58,6 +59,15 @@ test("projects own their tasks with dual timeline and collapsible native transcr
   await page.getByRole("button", { name: "展开过程", exact: true }).click();
   await expect(transcript).toContainText("后端需要检查幂等约束");
   await expect(transcript).toContainText("原生文件中的仓库说明");
+  await expect(transcript.locator("img[alt='Read 图片结果 1']")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Pi", exact: true }).click();
+  await page.getByLabel("补充要求").fill("请检查异步回调实现");
+  await page.getByRole("button", { name: "发送", exact: true }).click();
+  const piTranscript = page.getByRole("region", { name: "Agent 会话记录", exact: true });
+  await expect(piTranscript).toContainText("Pi 原生读取结果");
+  await expect(piTranscript.locator("img[alt='read 图片结果 1']")).toBeVisible();
+  await page.getByRole("tab", { name: "Claude Code", exact: true }).click();
 
   await page.reload();
   await expect(page.getByRole("tab", { name: "Claude Code", exact: true })).toHaveAttribute("aria-selected", "true");

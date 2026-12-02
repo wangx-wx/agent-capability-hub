@@ -2,6 +2,7 @@ import { mkdirSync, appendFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 const tails = new Map();
+const tinyPng = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jgN8AAAAASUVORK5CYII=';
 
 export function recordTranscript(root, sessionId, input, output, sequence) {
   const now = new Date().toISOString();
@@ -28,7 +29,9 @@ export function recordTranscript(root, sessionId, input, output, sequence) {
       { uuid: assistant, parentUuid: user, sessionId, cwd, type: 'assistant', message: { role: 'assistant', content: [
         { type: 'thinking', thinking: '后端需要检查幂等约束' }, { type: 'text', text: '我正在检查后端接口。' },
         { type: 'tool_use', id: `read-${sequence}`, name: 'Read', input: { file_path: 'README.md' } }] } },
-      { uuid: result, parentUuid: assistant, sessionId, cwd, type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: `read-${sequence}`, content: '原生文件中的仓库说明' }] } },
+      { uuid: result, parentUuid: assistant, sessionId, cwd, type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: `read-${sequence}`, content: [
+        { type: 'text', text: '原生文件中的仓库说明' }, { type: 'image', source: { type: 'base64', media_type: 'image/png', data: tinyPng } },
+      ] }] } },
       { uuid: randomUUID(), parentUuid: result, sessionId, cwd, type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: output }] } },
     ];
   } else if (input.kind === 'pi') {
@@ -38,7 +41,9 @@ export function recordTranscript(root, sessionId, input, output, sequence) {
       ...(!existsSync(path) ? [{ type: 'session', id: sessionId, cwd, version: 3 }] : []),
       { type: 'message', id: user, parentId: tails.get(sessionId) ?? null, message: { role: 'user', content: prompt } },
       { type: 'message', id: assistant, parentId: user, message: { role: 'assistant', content: [{ type: 'thinking', thinking: '快速核对状态转移' }, { type: 'text', text: '我先读取状态机。' }, { type: 'toolCall', id: `pi-read-${sequence}`, name: 'read', arguments: { path: 'README.md' } }] } },
-      { type: 'message', id: result, parentId: assistant, message: { role: 'toolResult', toolCallId: `pi-read-${sequence}`, toolName: 'read', content: [{ type: 'text', text: 'Pi 原生读取结果' }] } },
+      { type: 'message', id: result, parentId: assistant, message: { role: 'toolResult', toolCallId: `pi-read-${sequence}`, toolName: 'read', content: [
+        { type: 'text', text: 'Pi 原生读取结果' }, { type: 'image', mimeType: 'image/png', data: tinyPng },
+      ] } },
       { type: 'message', id: randomUUID(), parentId: result, message: { role: 'assistant', content: [{ type: 'text', text: output }] } },
     ];
   } else {

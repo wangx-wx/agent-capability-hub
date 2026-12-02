@@ -143,3 +143,11 @@
    - 浏览器 E2E 测试（Playwright）：覆盖创建任务编辑提示词、协作主线与单 Agent 双视角切换、原生记录折叠与工具配对、审批卡片点击放行、6 步上限点击继续、`@` 补全与刷新恢复。
 4. **阶段 4：全仓回归与真实 CLI 冒烟验证**
    - 跑通全量 API 测试、浏览器测试、类型检查、构建，并在隔离目录用真实 CLI 验证一次「鳄鱼骑自行车」类多 Agent `@` 协作与原生会话渲染截图，证据归档到 `dev-artifacts/`，完成后等待你确认再合并 `main`。
+
+## 7. 2026-12-03 原生图片内容补充
+
+本机原生 Pi 与 Claude Code 会话核查发现，工具结果包含图片内容块，而原解析器只提取文本，导致图片在 API 层被丢弃。当前解析补充以下规则：
+
+- Pi `toolResult.content[]` 的 `image`（`mimeType` + base64 `data`）和 Claude Code `tool_result.content[]` 的 `image`（`source.media_type` + base64 `source.data`）转成独立图片记录，并保留对应 `callId`。
+- 支持 PNG、JPEG、GIF、WebP，单图片 base64 上限 600 KB；前端在对应工具结果中显示图片预览。
+- 图片记录作为原生会话历史的一部分，仍只读本地会话文件，不写数据库。

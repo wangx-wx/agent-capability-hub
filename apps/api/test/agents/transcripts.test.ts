@@ -58,6 +58,24 @@ it("a visitor reads Pi's native conversation and tool records", async () => {
   expect(response.body.entries.find((entry: any) => entry.type === "tool_result").text).toBe("Pi 原生读取结果");
 });
 
+it("native Pi and Claude tool results preserve image content for transcript rendering", async () => {
+  const image = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jgN8AAAAASUVORK5CYII=";
+  for (const kind of ["claude", "pi"] as const) {
+    const { visitor, id } = await team(kind);
+    const url = `/api/agent-discussions/${id}/agents/${kind}/transcript`;
+    const session = (await visitor.get(url).expect(200)).body.sessions[0];
+    const records = readFileSync(session.path, "utf8").trim().split("\n").map((line: string) => JSON.parse(line));
+    const parent = kind === "claude" ? records.at(-1).uuid : records.at(-1).id;
+    const media = kind === "claude"
+      ? { uuid: "tool-image-result", parentUuid: parent, type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "image-tool", content: [{ type: "text", text: "截图结果" }, { type: "image", source: { type: "base64", media_type: "image/png", data: image } }] }] } }
+      : { type: "message", id: "tool-image-result", parentId: parent, message: { role: "toolResult", toolCallId: "image-tool", toolName: "read", content: [{ type: "text", text: "截图结果" }, { type: "image", mimeType: "image/png", data: image }] } };
+    appendFileSync(session.path, `${JSON.stringify(media)}\n`);
+    const replay = (await visitor.get(url).expect(200)).body;
+    expect(replay.entries.find((entry: any) => entry.type === "tool_result" && entry.callId === "image-tool").text).toBe("截图结果");
+    expect(replay.entries.find((entry: any) => entry.type === "image" && entry.callId === "image-tool").imageDataUrl).toBe(`data:image/png;base64,${image}`);
+  }
+});
+
 it("a visitor reads Antigravity's native thinking and execution steps", async () => {
   const { visitor, id } = await team("antigravity");
   const response = await visitor.get(`/api/agent-discussions/${id}/agents/antigravity/transcript`).expect(200);
