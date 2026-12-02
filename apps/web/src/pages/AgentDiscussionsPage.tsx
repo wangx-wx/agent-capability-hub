@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, FolderOpen, MessageSquare, MessagesSquare, PanelRightClose, PanelRightOpen, Play, Plus } from "lucide-react";
+import { ArrowUp, FolderOpen, MessageSquare, MessagesSquare, PanelRightClose, PanelRightOpen, Play, Plus, Trash2 } from "lucide-react";
 import { useAgentDiscussions } from "../hooks/useAgentDiscussions";
 import { AGENT_NAMES, type AgentKind, type CollaborationMode, type PermissionMode } from "../types/agents";
 import { AgentRunPanel } from "../components/AgentRunPanel";
@@ -7,10 +7,13 @@ import { AgentTaskInspector } from "../components/AgentTaskInspector";
 import { AgentTimeline, ApprovalCard } from "../components/AgentTimeline";
 import { AgentTranscript } from "../components/AgentTranscript";
 import { PublicHeader } from "../components/layout/PublicHeader";
-import { Button, Drawer, Field, Input, Modal, Select, Textarea, cn } from "../components/ui";
+import { Button, ConfirmDialog, Drawer, Field, Input, Modal, Select, Textarea, cn } from "../components/ui";
 import type { SessionUser } from "../types";
 
 type ActiveView = "timeline" | AgentKind;
+type DeleteTarget =
+  | { type: "workspace"; id: string; name: string; taskCount: number }
+  | { type: "task"; id: string; title: string };
 
 const statusDot = (status: string) => {
   if (status === "running" || status === "starting") return "bg-[var(--primary)] animate-pulse";
@@ -24,10 +27,11 @@ function buildDefaultPrompt(kind: AgentKind, role: string, isHost: boolean, chos
   const others = chosen.filter(item => item !== kind).map(item => `@${item}`);
   const rolePrefix = role ? `你的角色：${role}。` : "";
   if (!others.length) return `${rolePrefix}直接用自然语言回复并在当前项目目录中完成任务。`;
-  if (mode === "direct") return `${rolePrefix}协作成员：${others.join("、")}。如需交接请用 @成员名 说明（建议一次只 @ 一位成员）；若已可收尾直接给出结果。`;
+  const groupNote = "你们在一个共享工作群聊中协作，协作主线只保留各成员最终回复（不含过程），被 @ 时可以看到群聊记录。";
+  if (mode === "direct") return `${rolePrefix}${groupNote}协作成员：${others.join("、")}。需要其他成员回答或接力时直接用 @成员名 点名（建议一次只 @ 一位成员）；若已可收尾直接给出结果。`;
   return isHost
-    ? `${rolePrefix}协作成员：${others.join("、")}。你可以自己直接完成，也可以用 @成员名 邀请成员协作（建议一次只 @ 一位成员）。`
-    : `${rolePrefix}协作成员：${others.join("、")}。请聚焦完成分配给你的部分；如需转交请用 @成员名，否则完成后自动回到主理人。`;
+    ? `${rolePrefix}${groupNote}协作成员：${others.join("、")}。你可以自己直接完成，需要其他成员回答或协作时直接用 @成员名 点名（建议一次只 @ 一位成员）。`
+    : `${rolePrefix}${groupNote}协作成员：${others.join("、")}。请聚焦完成分配给你的部分；需要其他成员回答或转交时直接用 @成员名 点名，否则完成后自动回到主理人。`;
 }
 
 export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser | null; onWorkspace: () => void }) {
@@ -52,6 +56,7 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const [input, setInput] = useState("");
   const [hostKind, setHostKind] = useState<AgentKind>("codex");
   const [activeView, setActiveView] = useState<ActiveView>("timeline");
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const { detail } = state;
   const topic = detail?.discussion;
   const ended = topic && topic.status === "cancelled";
@@ -131,6 +136,16 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const mentionCandidates = mentionMatch && detail ? detail.members.filter(item => item.kind.startsWith(mentionMatch[1].toLowerCase())) : [];
   const insertMention = (kind: AgentKind) => setInput(current => current.replace(/@([a-z]*)$/i, `@${kind} `));
 
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    const work = deleteTarget.type === "workspace"
+      ? state.removeWorkspace(deleteTarget.id).then(() => {
+        if (projectId === deleteTarget.id) { setProjectId(""); localStorage.removeItem("ach.project"); }
+      })
+      : state.removeDiscussion(deleteTarget.id).then(() => { localStorage.removeItem(`ach.view.${deleteTarget.id}`); });
+    attempt(work.then(() => setDeleteTarget(null)));
+  };
+
   const projects = (
     <div className="h-full flex flex-col">
       <div className="h-12 px-4 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] shrink-0">
@@ -139,28 +154,38 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
       </div>
       <nav aria-label="项目列表" className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
         {!state.workspaces.length && <p className="p-3 text-xs leading-6 text-[var(--text-tertiary)]">选择本机项目文件夹，然后创建任务。</p>}
-        {state.workspaces.map(item => (
-          <section key={item.id} aria-label={`项目 ${item.name}`} className="min-w-0">
-            <div className={cn("rounded-lg flex items-center gap-1 px-2 py-1.5 transition-colors", projectId === item.id ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--bg-subtle)]")}>
-              <button className="flex-1 flex items-center gap-2 min-w-0 text-left text-[13px] font-medium cursor-pointer" onClick={() => {
-                setProjectId(item.id); localStorage.setItem("ach.project", item.id); if (topic?.workspaceId !== item.id) state.select("");
-              }}><FolderOpen size={15} className="shrink-0 text-[var(--primary)]" /><span className="truncate">{item.name}</span></button>
-              <Button size="sm" variant="ghost" aria-label={`为 ${item.name} 新建任务`} onClick={() => openCreate(item.id)}><Plus size={13} /></Button>
-            </div>
-            <div className="ml-3.5 mt-1 border-l border-[var(--border-subtle)] pl-2 space-y-0.5">
-              {state.topics.filter(task => task.workspaceId === item.id).map(task => (
-                <button key={task.id} aria-label={`任务 ${task.title}`} aria-current={state.selected === task.id ? "page" : undefined}
-                  onClick={() => { state.select(task.id); setMobileOpen(false); }}
-                  className={cn("w-full text-left rounded-lg px-2.5 py-1.5 text-xs cursor-pointer flex items-center gap-2 transition-colors",
+        {state.workspaces.map(item => {
+          const itemTasks = state.topics.filter(task => task.workspaceId === item.id);
+          return (
+            <section key={item.id} aria-label={`项目 ${item.name}`} className="min-w-0">
+              <div className={cn("group rounded-lg flex items-center gap-0.5 px-2 py-1.5 transition-colors", projectId === item.id ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--bg-subtle)]")}>
+                <button className="flex-1 flex items-center gap-2 min-w-0 text-left text-[13px] font-medium cursor-pointer" onClick={() => {
+                  setProjectId(item.id); localStorage.setItem("ach.project", item.id); if (topic?.workspaceId !== item.id) state.select("");
+                }}><FolderOpen size={15} className="shrink-0 text-[var(--primary)]" /><span className="truncate">{item.name}</span></button>
+                <Button size="sm" variant="ghost" aria-label={`为 ${item.name} 新建任务`} onClick={() => openCreate(item.id)}><Plus size={13} /></Button>
+                <Button size="sm" variant="ghost" aria-label={`删除项目 ${item.name}`} className="opacity-60 hover:opacity-100 hover:text-[var(--status-err)]" onClick={() => setDeleteTarget({ type: "workspace", id: item.id, name: item.name, taskCount: itemTasks.length })}><Trash2 size={12} /></Button>
+              </div>
+              <div className="ml-3.5 mt-1 border-l border-[var(--border-subtle)] pl-2 space-y-0.5">
+                {itemTasks.map(task => (
+                  <div key={task.id} className={cn("group rounded-lg flex items-center gap-1 transition-colors",
                     state.selected === task.id ? "bg-[var(--bg-hover)] text-[var(--text-primary)] font-medium" : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]")}>
-                  <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", statusDot(task.status))} />
-                  <span className="truncate flex-1">{task.title}</span>
-                </button>
-              ))}
-              {!state.topics.some(task => task.workspaceId === item.id) && <p className="px-2.5 py-1 text-[11px] text-[var(--text-tertiary)]">尚无任务</p>}
-            </div>
-          </section>
-        ))}
+                    <button aria-label={`任务 ${task.title}`} aria-current={state.selected === task.id ? "page" : undefined}
+                      onClick={() => { state.select(task.id); setMobileOpen(false); }}
+                      className="flex-1 min-w-0 text-left px-2.5 py-1.5 text-xs cursor-pointer flex items-center gap-2">
+                      <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", statusDot(task.status))} />
+                      <span className="truncate flex-1">{task.title}</span>
+                    </button>
+                    <button type="button" aria-label={`删除任务 ${task.title}`} onClick={() => setDeleteTarget({ type: "task", id: task.id, title: task.title })}
+                      className="shrink-0 p-1 mr-1 rounded text-[var(--text-tertiary)] opacity-60 hover:opacity-100 hover:text-[var(--status-err)] cursor-pointer">
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                ))}
+                {!itemTasks.length && <p className="px-2.5 py-1 text-[11px] text-[var(--text-tertiary)]">尚无任务</p>}
+              </div>
+            </section>
+          );
+        })}
       </nav>
     </div>
   );
@@ -387,6 +412,19 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
         </form>
       </Modal>
       <AgentRunPanel detail={state.runDetail} close={state.closeRun} />
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={open => { if (!open) setDeleteTarget(null); }}
+        title={deleteTarget?.type === "workspace" ? "删除项目" : "删除任务"}
+        description={deleteTarget?.type === "workspace" ? "仅从平台移除该项目登记，不会删除本机磁盘上的文件夹。" : "仅删除平台中的任务记录，不会影响本机代码文件。"}
+        entity={deleteTarget?.type === "workspace" ? deleteTarget.name : deleteTarget?.title}
+        consequences={deleteTarget?.type === "workspace"
+          ? [deleteTarget.taskCount > 0 ? `将同时中止并删除该项目下的 ${deleteTarget.taskCount} 条任务记录` : "该项目下暂无任务记录", "本机项目文件夹与代码不会被删除"]
+          : ["如任务正在运行，将先中止关联 Agent 进程", "本机代码与 CLI 原生会话文件不会被删除"]}
+        confirmLabel={deleteTarget?.type === "workspace" ? "确认删除项目" : "确认删除任务"}
+        busy={state.busy}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

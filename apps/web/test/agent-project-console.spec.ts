@@ -67,4 +67,13 @@ test("projects own their tasks with dual timeline and collapsible native transcr
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: "../../dev-artifacts/agent-native-collab-20261130/transcript-mobile.png", fullPage: true });
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole("region", { name: "项目 Project Alpha", exact: true }).getByRole("button", { name: "删除任务 Refund architecture", exact: true }).click();
+  await page.getByRole("button", { name: "确认删除任务", exact: true }).click();
+  await expect(page.getByRole("region", { name: "项目 Project Alpha", exact: true })).not.toContainText("Refund architecture");
+
+  await page.getByRole("button", { name: "删除项目 Project Beta", exact: true }).click();
+  await page.getByRole("button", { name: "确认删除项目", exact: true }).click();
+  await expect(page.getByRole("region", { name: "项目 Project Beta", exact: true })).toHaveCount(0);
 });

@@ -111,6 +111,20 @@ export function useAgentDiscussions() {
     const value = await api<{ workspace: AgentWorkspace }>("/api/agent-workspaces", { method: "POST", body: JSON.stringify({ name, path }) });
     setWorkspaces((list) => [...list, value.workspace]); return value.workspace;
   });
+  const removeWorkspace = (id: string) => perform(async () => {
+    await api(`/api/agent-workspaces/${id}`, { method: "DELETE" });
+    setWorkspaces((list) => list.filter((item) => item.id !== id));
+    setTopics((list) => {
+      const removedIds = new Set(list.filter((item) => item.workspaceId === id).map((item) => item.id));
+      if (selected && removedIds.has(selected)) { select(""); setDetail(null); }
+      return list.filter((item) => item.workspaceId !== id);
+    });
+  });
+  const removeDiscussion = (id: string) => perform(async () => {
+    await api(`/api/agent-discussions/${id}`, { method: "DELETE" });
+    setTopics((list) => list.filter((item) => item.id !== id));
+    if (selected === id) { select(""); setDetail(null); }
+  });
   const create = (input: unknown) => perform(async () => {
     const value = await api<DiscussionDetail>("/api/agent-discussions", { method: "POST", body: JSON.stringify(input) });
     select(value.discussion.id); accept(value);
@@ -126,5 +140,5 @@ export function useAgentDiscussions() {
   });
   const viewRun = (id: string) => perform(async () => { setRunDetail(await api<RunDetail>(`/api/agent-discussions/${selected}/runs/${id}`)); });
   const chooseFolder = () => perform(async () => (await api<{ path: string | null }>("/api/agent-workspaces/select-folder", { method: "POST" })).path);
-  return { workspaces, agents, topics, detail, selected, select, error, connected, busy, saveWorkspace, create, action, resolveApproval, send, runDetail, viewRun, chooseFolder, recordRevision, closeRun: () => setRunDetail(null) };
+  return { workspaces, agents, topics, detail, selected, select, error, connected, busy, saveWorkspace, removeWorkspace, removeDiscussion, create, action, resolveApproval, send, runDetail, viewRun, chooseFolder, recordRevision, closeRun: () => setRunDetail(null) };
 }
