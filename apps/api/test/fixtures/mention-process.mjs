@@ -31,6 +31,12 @@ const buildReply = (prompt) => {
     if (kind === "codex") return "交给你了 @pi，直接做完就行。";
     if (kind === "pi") return "Pi 已独立收尾完成，无需再转交。";
   }
+  if (scenario === "group-relay") {
+    if (kind === "codex" && turnCount === 1) return "Codex 第一步完成，请 @pi 实现动画模块。";
+    if (kind === "pi") return "Pi 动画模块已完成，请 @claude 补齐接口校验。";
+    if (kind === "claude") return "Claude 接口校验已完成，请 @codex 最终汇总。";
+    if (kind === "codex") return "Codex 最终汇总完成。";
+  }
   if (scenario === "multi-mention") {
     if (kind === "codex" && turnCount === 1) return "请 @pi 先做前端，再请 @claude 补文档。";
     if (kind === "codex") return "全部汇总完成。";

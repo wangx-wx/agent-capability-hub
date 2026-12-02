@@ -338,8 +338,12 @@ export class Discussions extends EventEmitter {
     const trigger = triggerMessageId
       ? detail.messages.find(msg => msg.id === triggerMessageId)
       : unreadUsers.at(-1);
-    const hadPreviousRuns = detail.runs.some(run => run.kind === kind && run.status === "completed");
-    const fallbackHistory = !resumedInThisCall && hadPreviousRuns ? detail.messages.slice(-6) : undefined;
+    const lastSeq = member.lastSequence ?? 0;
+    const isIncremental = resumedInThisCall;
+    const groupMessages = isIncremental
+      ? detail.messages.filter(msg => msg.sequence > lastSeq && msg.sender !== kind)
+      : detail.messages;
+    const fedMaxSequence = groupMessages.length ? groupMessages[groupMessages.length - 1].sequence : lastSeq;
 
     const prompt = buildAgentPrompt({
       workspacePath: workspace.path,
@@ -352,9 +356,8 @@ export class Discussions extends EventEmitter {
       memberPrompt: member.prompt ?? "",
       members: detail.members.map(item => ({ kind: item.kind, role: item.role, prompt: item.prompt })),
       resumed: resumedInThisCall,
-      triggerMessage: trigger ? { sender: trigger.sender, text: trigger.text, recipient: trigger.recipient } : undefined,
-      userMessages: unreadUsers.map(item => ({ sender: item.sender, text: item.text, recipient: item.recipient })),
-      fallbackHistory: fallbackHistory?.map(item => ({ sender: item.sender, text: item.text, recipient: item.recipient })),
+      isIncremental,
+      groupMessages: groupMessages.map(item => ({ sender: item.sender, text: item.text, recipient: item.recipient })),
     });
 
     await this.database.insertInto("agent_runs").values({
@@ -416,7 +419,9 @@ export class Discussions extends EventEmitter {
         createdAt: now(),
       }).returningAll().executeTakeFirstOrThrow();
 
-      await this.database.updateTable("agent_members").set({ status: "ready", error: null, sessionId: session.id, lastSequence: savedMessage.sequence }).where("id", "=", member.id).execute();
+      await this.database.updateTable("agent_members")
+        .set({ status: "ready", error: null, sessionId: session.id, lastSequence: Math.max(lastSeq, fedMaxSequence) })
+        .where("id", "=", member.id).execute();
       const mentions = parseMentions(trimmed, detail.members.map(item => item.kind), kind);
       await this.journal.write(discussion.id, "message", { message: { ...savedMessage, replyTo: trigger ? [trigger.id] : [], mentions } }, runId);
       await this.journal.write(discussion.id, "run_completed", { status: "completed", memberId: member.id }, runId);

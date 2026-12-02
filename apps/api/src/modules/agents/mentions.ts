@@ -14,13 +14,15 @@ const stripCode = (text: string) => text
   .replace(/```[\s\S]*?```/g, " ")
   .replace(/`[^`\n]*`/g, " ");
 
+const BOUNDARY = String.raw`(?:^|[\s，。！？；：、（）【】《》“”‘’([{"'<>])`;
+
 export function parseMentions(text: string, members: readonly string[], selfKind?: string): string[] {
   const allowed = new Set(members.map(value => value.toLowerCase()));
   const self = selfKind?.toLowerCase();
   const cleaned = stripCode(text);
   const found: string[] = [];
   const seen = new Set<string>();
-  const regex = /(?:^|[\s，。！？；：、（）【】《》“”‘’([{"'<>])@([a-z][a-z0-9_-]*)(?=$|[^a-z0-9_.-])/gi;
+  const regex = new RegExp(`${BOUNDARY}@([a-z][a-z0-9_-]*)(?=$|[^a-z0-9_.-])`, "gi");
   for (const match of cleaned.matchAll(regex)) {
     const candidate = match[1].toLowerCase();
     if (!allowed.has(candidate) || candidate === self || seen.has(candidate)) continue;
@@ -28,6 +30,28 @@ export function parseMentions(text: string, members: readonly string[], selfKind
     found.push(candidate);
   }
   return found;
+}
+
+export function stripMentionsForAgent(text: string, members: readonly string[]): string {
+  const allowed = new Set(members.map(value => value.toLowerCase()));
+  if (!allowed.size) return text.trim();
+  const parts = text.split(/(```[\s\S]*?```|`[^`\n]*`)/g);
+  const inlineRegex = new RegExp(`(${BOUNDARY})@([a-z][a-z0-9_-]*)(?=$|[^a-z0-9_.-])`, "gi");
+  let leadingHandled = false;
+  const cleaned = parts.map((part, index) => {
+    if (index % 2 === 1) return part;
+    let current = part;
+    if (!leadingHandled) {
+      leadingHandled = true;
+      current = current.replace(/^\s*@([a-z][a-z0-9_-]*)(?=$|[^a-z0-9_.-])[\s,，:：]*/i, (match, name: string) => (
+        allowed.has(name.toLowerCase()) ? "" : match
+      ));
+    }
+    return current.replace(inlineRegex, (match, prefix: string, name: string) => (
+      allowed.has(name.toLowerCase()) ? `${prefix}${name}` : match
+    ));
+  }).join("").trim();
+  return cleaned || text.trim();
 }
 
 export function defaultMemberPrompt(
@@ -42,12 +66,13 @@ export function defaultMemberPrompt(
   if (!others.length) {
     return `${roleLine}你可以直接用自然语言回复并在当前项目目录中完成任务。`.trim();
   }
+  const groupNote = "你们在一个共享工作群聊中协作，协作主线只保留各成员的最终回复（不含思考和工具过程），被 @ 时可以看到群聊记录。";
   const relayHint = collaborationMode === "direct"
-    ? `如需其他成员继续推进，请在回复中用 @成员名 点名并说明要他做什么（同一时间建议只 @ 一位成员）；若已可收尾，直接给出结果即可。`
+    ? "需要其他成员回答或继续推进时，直接在回复中用 @成员名 点名并说明要他做什么（建议同一时间只 @ 一位成员）；若已可收尾，直接给出结果即可。"
     : isHost
-      ? `你可以直接完成任务，也可以在回复中用 @成员名 邀请成员协作（同一时间建议只 @ 一位成员）；若无需其他人，直接给出最终结果即可。`
-      : `请聚焦完成分配给你的部分并给出清晰结果；如需交给其他成员，请在回复中用 @成员名 说明（同一时间建议只 @ 一位成员），否则完成后会自动回到主理人汇总。`;
-  return `${roleLine}协作成员：${others.join("、")}。${relayHint}`.trim();
+      ? "你可以直接完成任务，需要其他成员回答或协作时直接在回复中用 @成员名 点名（建议同一时间只 @ 一位成员）；若无需其他人，直接给出最终结果即可。"
+      : "请聚焦完成分配给你的部分并给出清晰结果；需要其他成员回答或接力时直接在回复中用 @成员名 点名（建议同一时间只 @ 一位成员），否则完成后会自动回到主理人汇总。";
+  return `${roleLine}${groupNote}协作成员：${others.join("、")}。${relayHint}`.trim();
 }
 
 export interface BuildPromptParams {
@@ -61,13 +86,13 @@ export interface BuildPromptParams {
   memberPrompt: string;
   members: readonly PromptMember[];
   resumed: boolean;
-  triggerMessage?: MainlineMessage;
-  userMessages: readonly MainlineMessage[];
-  fallbackHistory?: readonly MainlineMessage[];
+  isIncremental?: boolean;
+  groupMessages: readonly MainlineMessage[];
 }
 
 export function buildAgentPrompt(params: BuildPromptParams): string {
   const sections: string[] = [];
+  const memberKinds = params.members.map(item => item.kind);
   if (!params.resumed) {
     const member = params.members.find(item => item.kind === params.kind);
     const guide = params.memberPrompt.trim()
@@ -78,17 +103,14 @@ export function buildAgentPrompt(params: BuildPromptParams): string {
     if (params.members.length > 1) {
       sections.push(`当前协作团队：${params.members.map(item => `@${item.kind}${item.role ? `（${item.role}）` : ""}`).join("，")}`);
     }
-    if (params.fallbackHistory?.length) {
-      sections.push(`最近主线记录：\n${params.fallbackHistory.map(msg => `[${msg.sender === "user" ? "用户" : `@${msg.sender}`}] ${msg.text}`).join("\n\n")}`);
-    }
   }
-  if (params.triggerMessage) {
-    const label = params.triggerMessage.sender === "user" ? "用户消息" : `来自 @${params.triggerMessage.sender} 的协作消息`;
-    sections.push(`${label}：\n${params.triggerMessage.text}`);
-  }
-  const extraUsers = params.userMessages.filter(msg => msg !== params.triggerMessage);
-  if (extraUsers.length) {
-    sections.push(`用户补充消息：\n${extraUsers.map(msg => msg.text).join("\n\n")}`);
+  if (params.groupMessages.length) {
+    const heading = params.isIncremental ? "最新群聊消息：" : "协作主线群聊记录：";
+    const lines = params.groupMessages.map(msg => {
+      const label = msg.sender === "user" ? "[用户]" : `[${msg.sender}]`;
+      return `${label}: ${stripMentionsForAgent(msg.text, memberKinds)}`;
+    });
+    sections.push(`${heading}\n${lines.join("\n\n")}`);
   }
   return sections.join("\n\n");
 }

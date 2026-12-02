@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import request from "supertest";
 import { startPlatform } from "../fixtures/platform.js";
 import { createDatabase } from "../../src/database/client.js";
-import { parseMentions } from "../../src/modules/agents/mentions.js";
+import { parseMentions, stripMentionsForAgent } from "../../src/modules/agents/mentions.js";
 
 const cleanups: Array<() => Promise<void>> = [];
 afterEach(async () => {
@@ -100,12 +100,13 @@ it("relays @mentions in leader mode with incremental final-only context and retu
   expect(detail.messages.map((m: any) => m.sender)).toEqual(["codex", "pi", "codex"]);
 
   const piSeen = JSON.parse(readFileSync(resolve(workspaceDir, ".mention-seen-pi.json"), "utf8"));
-  expect(piSeen.seenPrompts[0]).toContain("请 @pi 实现动画模块");
+  expect(piSeen.seenPrompts[0]).toContain("[codex]: 我先拆一下，请 pi 实现动画模块。");
+  expect(piSeen.seenPrompts[0]).not.toContain("@pi 实现动画模块");
   expect(piSeen.seenPrompts[0]).not.toContain("SECRET-THINKING-CODEX");
 
   const codexSeen = JSON.parse(readFileSync(resolve(workspaceDir, ".mention-seen-codex.json"), "utf8"));
   expect(codexSeen.turnCount).toBe(2);
-  expect(codexSeen.seenPrompts[1]).toContain("Pi 已完成动画模块实现");
+  expect(codexSeen.seenPrompts[1]).toContain("[pi]: Pi 已完成动画模块实现。");
   expect(codexSeen.seenPrompts[1]).not.toContain("SECRET-THINKING-PI");
 });
 
@@ -270,4 +271,59 @@ it("auto-approves subsequent identical tool approvals after allow_session", asyn
   );
   expect(finished.messages[0].text).toContain("审批后任务已完成");
   expect(finished.approvals).toEqual([]);
+});
+
+it("stripMentionsForAgent removes @agent noise while preserving code blocks and readability", () => {
+  const members = ["codex", "pi", "claude"];
+  expect(stripMentionsForAgent("@pi 帮我看下样式", members)).toBe("帮我看下样式");
+  expect(stripMentionsForAgent("我做好了，请 @claude 复核一下 `@pi` 代码", members)).toBe("我做好了，请 claude 复核一下 `@pi` 代码");
+});
+
+it("syncs full group-chat mainline on first wakeup and incremental unseen messages on resumed turns", async () => {
+  const workspaceDir = mkdtempSync(resolve(tmpdir(), "ach-group-chat-"));
+  const platform = await startPlatform({
+    agents: {
+      commands: {
+        codex: fixture("codex", "group-relay"),
+        pi: fixture("pi", "group-relay"),
+        claude: fixture("claude", "group-relay"),
+      },
+      timeoutMs: 3000,
+    },
+  });
+  cleanups.push(async () => { await platform.close(); rmSync(workspaceDir, { recursive: true, force: true }); });
+
+  const ws = await request(platform.app).post("/api/agent-workspaces").send({ name: "proj", path: workspaceDir }).expect(201);
+  const created = await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "三人工作群聊",
+    goal: "协同开发动画与接口",
+    participants: [
+      { kind: "codex", role: "主理人" },
+      { kind: "pi", role: "前端" },
+      { kind: "claude", role: "后端" },
+    ],
+    hostKind: "codex",
+    collaborationMode: "direct",
+  }).expect(201);
+
+  await request(platform.app).post(`/api/agent-discussions/${created.body.discussion.id}/start`).expect(202);
+  const detail = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${created.body.discussion.id}`).then(r => r.body),
+    (body) => body.discussion.status === "waiting_user" && body.messages.length === 4,
+  );
+  expect(detail.messages.map((m: any) => m.sender)).toEqual(["codex", "pi", "claude", "codex"]);
+
+  // Claude is woken up on turn 3 (first time): must see BOTH codex and pi from the group chat, with @ stripped.
+  const claudeSeen = JSON.parse(readFileSync(resolve(workspaceDir, ".mention-seen-claude.json"), "utf8"));
+  expect(claudeSeen.seenPrompts[0]).toContain("[codex]: Codex 第一步完成，请 pi 实现动画模块。");
+  expect(claudeSeen.seenPrompts[0]).toContain("[pi]: Pi 动画模块已完成，请 claude 补齐接口校验。");
+  expect(claudeSeen.seenPrompts[0]).not.toContain("SECRET-THINKING");
+
+  // Codex is resumed on turn 4: must see incremental unseen messages (pi + claude), without repeating codex turn 1.
+  const codexSeen = JSON.parse(readFileSync(resolve(workspaceDir, ".mention-seen-codex.json"), "utf8"));
+  expect(codexSeen.turnCount).toBe(2);
+  expect(codexSeen.seenPrompts[1]).toContain("[pi]: Pi 动画模块已完成，请 claude 补齐接口校验。");
+  expect(codexSeen.seenPrompts[1]).toContain("[claude]: Claude 接口校验已完成，请 codex 最终汇总。");
+  expect(codexSeen.seenPrompts[1]).not.toContain("Codex 第一步完成");
 });

@@ -1,0 +1,96 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/mention-collab.test.ts (10 tests | 3 failed) 1691ms
+   ✓ parseMentions extracts valid member mentions while ignoring code blocks, emails, and self 1ms
+   ✓ allows a single agent to complete a task naturally without JSON protocol and writes zero agent_run_events 226ms
+   × relays @mentions in leader mode with incremental final-only context and returns to leader 252ms
+     → expected '你是前端\n\n项目目录：/private/var/folders/np/…' to contain '[codex]: 我先拆一下，请 pi 实现动画模块。'
+   ✓ stops naturally in direct mode when member does not @mention anyone 215ms
+   ✓ pauses at 6 relay steps and resumes when user calls continue 248ms
+   ✓ exposes native approval requests over API and resumes agent after user allows 192ms
+   ✓ persists task permissionMode with full_auto default and validates invalid values 60ms
+   ✓ auto-approves subsequent identical tool approvals after allow_session 216ms
+   × stripMentionsForAgent removes @agent noise while preserving code blocks and readability 0ms
+     → (0 , stripMentionsForAgent) is not a function
+   × syncs full group-chat mainline on first wakeup and incremental unseen messages on resumed turns 282ms
+     → expected '你的角色：后端。协作成员：@codex（主理人）、@pi（前端）。如需其他…' to contain '[codex]: Codex 第一步完成，请 pi 实现动画模块。'
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/mention-collab.test.ts > relays @mentions in leader mode with incremental final-only context and returns to leader
+AssertionError: expected '你是前端\n\n项目目录：/private/var/folders/np/…' to contain '[codex]: 我先拆一下，请 pi 实现动画模块。'
+
+- Expected
++ Received
+
+- [codex]: 我先拆一下，请 pi 实现动画模块。
++ 你是前端
++
++ 项目目录：/private/var/folders/np/_8xqsbq55vgg8hsfyjy2vlcc0000gn/T/ach-mention-leader-eUYHsX
++
++ 任务：队长接力
++ 目标：实现鳄鱼骑自行车
++
++ 当前协作团队：@codex（主理人），@pi（前端）
++
++ 来自 @codex 的协作消息：
++ 我先拆一下，请 @pi 实现动画模块。
+
+ ❯ test/agents/mention-collab.test.ts:103:33
+    101| 
+    102|   const piSeen = JSON.parse(readFileSync(resolve(workspaceDir, ".menti…
+    103|   expect(piSeen.seenPrompts[0]).toContain("[codex]: 我先拆一下，请 pi 实现动画模块。…
+       |                                 ^
+    104|   expect(piSeen.seenPrompts[0]).not.toContain("@pi 实现动画模块");
+    105|   expect(piSeen.seenPrompts[0]).not.toContain("SECRET-THINKING-CODEX");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  test/agents/mention-collab.test.ts > stripMentionsForAgent removes @agent noise while preserving code blocks and readability
+TypeError: (0 , stripMentionsForAgent) is not a function
+ ❯ test/agents/mention-collab.test.ts:278:10
+    276| it("stripMentionsForAgent removes @agent noise while preserving code b…
+    277|   const members = ["codex", "pi", "claude"];
+    278|   expect(stripMentionsForAgent("@pi 帮我看下样式", members)).toBe("帮我看下样式");
+       |          ^
+    279|   expect(stripMentionsForAgent("我做好了，请 @claude 复核一下 `@pi` 代码", members…
+    280| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  test/agents/mention-collab.test.ts > syncs full group-chat mainline on first wakeup and incremental unseen messages on resumed turns
+AssertionError: expected '你的角色：后端。协作成员：@codex（主理人）、@pi（前端）。如需其他…' to contain '[codex]: Codex 第一步完成，请 pi 实现动画模块。'
+
+- Expected
++ Received
+
+- [codex]: Codex 第一步完成，请 pi 实现动画模块。
++ 你的角色：后端。协作成员：@codex（主理人）、@pi（前端）。如需其他成员继续推进，请在回复中用 @成员名 点名并说明要他做什么（同一时间建议只 @ 一位成员）；若已可收尾，直接给出结果即可。
++
++ 项目目录：/private/var/folders/np/_8xqsbq55vgg8hsfyjy2vlcc0000gn/T/ach-group-chat-Vx43mq
++
++ 任务：三人工作群聊
++ 目标：协同开发动画与接口
++
++ 当前协作团队：@codex（主理人），@pi（前端），@claude（后端）
++
++ 来自 @pi 的协作消息：
++ Pi 动画模块已完成，请 @claude 补齐接口校验。
+
+ ❯ test/agents/mention-collab.test.ts:319:37
+    317|   // Claude is woken up on turn 3 (first time): must see BOTH codex an…
+    318|   const claudeSeen = JSON.parse(readFileSync(resolve(workspaceDir, ".m…
+    319|   expect(claudeSeen.seenPrompts[0]).toContain("[codex]: Codex 第一步完成，请 …
+       |                                     ^
+    320|   expect(claudeSeen.seenPrompts[0]).toContain("[pi]: Pi 动画模块已完成，请 clau…
+    321|   expect(claudeSeen.seenPrompts[0]).not.toContain("SECRET-THINKING");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 7 passed (10)
+   Start at  11:28:13
+   Duration  2.37s (transform 178ms, setup 0ms, collect 475ms, tests 1.69s, environment 0ms, prepare 35ms)
+
