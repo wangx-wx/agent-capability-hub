@@ -93,7 +93,9 @@ export function buildAgentPrompt(params: BuildPromptParams): string {
   if (params.groupMessages.length) {
     const heading = params.isIncremental ? "最新群聊消息：" : "协作主线群聊记录：";
     const lines = params.groupMessages.map(msg => {
-      const label = msg.sender === "user" ? "[用户]" : `[${msg.sender}]`;
+      const label = msg.sender === "user"
+        ? (msg.recipient ? `[用户 -> ${msg.recipient}]` : "[用户]")
+        : `[${msg.sender}]`;
       return `${label}: ${stripMentionsForAgent(msg.text, memberKinds)}`;
     });
     return `${heading}\n${lines.join("\n\n")}`;

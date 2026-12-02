@@ -356,6 +356,6 @@ it("allows creating a task with title only and dispatching work directly via gro
   );
   expect(detail.messages[1].sender).toBe("pi");
   const piSeen = JSON.parse(readFileSync(resolve(workspaceDir, ".mention-seen-pi.json"), "utf8"));
-  expect(piSeen.seenPrompts[0]).toContain("[用户]: 帮我实现一个极简计数器");
+  expect(piSeen.seenPrompts[0]).toContain("[用户 -> pi]: 帮我实现一个极简计数器");
   expect(piSeen.seenPrompts[0]).not.toContain("目标：");
 });
