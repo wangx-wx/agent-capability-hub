@@ -1,6 +1,8 @@
-import { Bot, ChevronRight, FolderOpen, Play, ShieldAlert, Square } from "lucide-react";
-import { AGENT_NAMES, PERMISSION_MODE_NAMES, STATUS_NAMES, type AgentKind, type AgentWorkspace, type DiscussionDetail } from "../types/agents";
-import { Badge, Button, CopyButton, cn } from "./ui";
+import { useState } from "react";
+import { Bot, Eye, FolderOpen, Play, ShieldAlert, Square } from "lucide-react";
+import { api, errorMessage } from "../lib/api";
+import { AGENT_NAMES, DEFAULT_AGENT_ROLE, PERMISSION_MODE_NAMES, STATUS_NAMES, type AgentKind, type AgentWorkspace, type DiscussionDetail, type TeamPromptPreview } from "../types/agents";
+import { Badge, Button, CopyButton, Modal, cn } from "./ui";
 
 const statusDot = (status: string) => {
   if (status === "running" || status === "starting") return "bg-[var(--primary)] animate-pulse";
@@ -30,6 +32,22 @@ export function AgentTaskInspector({
   const { discussion: topic, members } = detail;
   const approvals = detail.approvals ?? [];
   const ended = topic.status === "cancelled";
+  const [preview, setPreview] = useState<TeamPromptPreview | null>(null);
+  const [previewLoading, setPreviewLoading] = useState<AgentKind | null>(null);
+  const [previewError, setPreviewError] = useState("");
+
+  const openPreview = async (kind: AgentKind) => {
+    setPreviewLoading(kind);
+    setPreviewError("");
+    try {
+      const data = await api<TeamPromptPreview>(`/api/agent-discussions/${topic.id}/agents/${kind}/prompt`);
+      setPreview(data);
+    } catch (reason) {
+      setPreviewError(errorMessage(reason));
+    } finally {
+      setPreviewLoading(null);
+    }
+  };
 
   return (
     <div className="h-full flex flex-col overflow-y-auto px-4 py-4 space-y-5 text-[12px]">
@@ -114,18 +132,23 @@ export function AgentTaskInspector({
                 </button>
                 <span className="text-[11px] text-[var(--text-tertiary)] shrink-0">{STATUS_NAMES[member.status] ?? member.status}</span>
               </div>
-              {member.role && <p className="text-[11px] text-[var(--text-secondary)] pl-4">{member.role}</p>}
-              {member.prompt && (
-                <details className="pl-4 text-[11px] text-[var(--text-tertiary)]">
-                  <summary className="cursor-pointer flex items-center gap-1 list-none hover:text-[var(--text-secondary)]">
-                    <ChevronRight size={11} />查看协作提示词
-                  </summary>
-                  <p className="mt-1.5 rounded-md bg-[var(--bg-subtle)] p-2 leading-5 text-[var(--text-secondary)] whitespace-pre-wrap break-words">{member.prompt}</p>
-                </details>
-              )}
+              <p className="text-[11px] text-[var(--text-secondary)] pl-4">{member.role || DEFAULT_AGENT_ROLE}</p>
+              <div className="pl-4 flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label={`预览 ${AGENT_NAMES[member.kind]} 提示词`}
+                  disabled={previewLoading === member.kind}
+                  onClick={() => void openPreview(member.kind)}
+                  className="inline-flex items-center gap-1 text-[11px] text-[var(--primary)] hover:underline cursor-pointer disabled:opacity-50"
+                >
+                  <Eye size={11} />
+                  {previewLoading === member.kind ? "加载中…" : "预览完整提示词"}
+                </button>
+              </div>
             </div>
           ))}
         </div>
+        {previewError && <p role="alert" className="text-[11px] text-[var(--status-err)]">{previewError}</p>}
       </section>
 
       {topic.result && (
@@ -137,6 +160,30 @@ export function AgentTaskInspector({
           </div>
         </section>
       )}
+
+      <Modal
+        open={!!preview}
+        onOpenChange={open => { if (!open) setPreview(null); }}
+        title={preview ? `${AGENT_NAMES[preview.kind]} · 完整团队提示词` : "完整团队提示词"}
+        description={preview?.injectionLabel}
+      >
+        {preview && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Badge tone={preview.isNativeSystemPrompt ? "ok" : "warn"}>
+                {preview.isNativeSystemPrompt ? "原生 System / Developer 通道" : "Bootstrap Context（非原生 System Prompt）"}
+              </Badge>
+              <CopyButton value={preview.prompt} label="复制完整提示词" />
+            </div>
+            <pre
+              aria-label="完整团队提示词预览"
+              className="max-h-[60vh] overflow-auto rounded-xl bg-[var(--bg-subtle)] p-3.5 text-xs leading-6 font-mono whitespace-pre-wrap break-words text-[var(--text-primary)]"
+            >
+              {preview.prompt}
+            </pre>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

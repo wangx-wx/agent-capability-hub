@@ -29,6 +29,15 @@ test("projects own their tasks with dual timeline and collapsible native transcr
   await expect(page.getByRole("region", { name: "项目 Project Alpha", exact: true })).toContainText("Refund architecture");
   await expect(page.getByRole("complementary", { name: "任务详情面板", exact: true })).toContainText("全自动放行");
 
+  await page.getByRole("button", { name: "预览 Codex 提示词", exact: true }).click();
+  const promptPreview = page.getByLabel("完整团队提示词预览");
+  await expect(promptPreview).toContainText("## Team Protocol");
+  await expect(promptPreview).toContainText("## Collaboration Protocol");
+  await expect(promptPreview).toContainText("## Agent Identity");
+  await expect(promptPreview).toContainText("## Team Context");
+  await expect(promptPreview).toContainText("请先分析并与 @claude 协作完成退款设计。");
+  await page.keyboard.press("Escape");
+
   await page.getByLabel("补充要求").fill("设计退款状态机，增加 REQUIRE-901");
   await page.getByRole("button", { name: "发送", exact: true }).click();
   await expect(page.getByRole("status", { name: "任务状态" })).toContainText("等待你的指令");

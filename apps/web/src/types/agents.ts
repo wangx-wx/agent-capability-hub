@@ -17,6 +17,28 @@ export interface DiscussionMessage { id: string; sequence: number; stage: number
 export interface AgentAssignment { id: string; agent: AgentKind; task: string; plan: string; round: number; mode: string; status: string }
 export interface AgentRun { id: string; sequence: number; assignmentId: string | null; kind: AgentKind; role: string; mode: string; status: string; sessionId: string | null; error: string | null; startedAt: string; completedAt: string | null; partialText: string }
 export interface PendingApproval { id: string; discussionId: string; runId: string; kind: AgentKind; tool?: string; command?: string; path?: string; detail?: unknown; options?: ApprovalOption[]; createdAt: string }
+export interface TeamPromptPreview {
+  kind: AgentKind;
+  injectionMode: "native_append_system_prompt" | "native_developer_instructions" | "bootstrap_context";
+  injectionLabel: string;
+  isNativeSystemPrompt: boolean;
+  prompt: string;
+  sections: {
+    teamProtocol: string;
+    collaborationProtocol: string;
+    agentIdentity: string;
+    teamContext: string;
+    additionalInstructions: string;
+  };
+}
+export const DEFAULT_AGENT_ROLE = "通用软件工程师";
+export const ROLE_PRESETS = [
+  DEFAULT_AGENT_ROLE,
+  "后端与架构工程师",
+  "前端与交互工程师",
+  "测试与质量工程师",
+  "产品与需求分析",
+] as const;
 export const PERMISSION_MODE_NAMES: Record<PermissionMode, string> = {
   full_auto: "全自动放行",
   workspace_approval: "工作区审批",

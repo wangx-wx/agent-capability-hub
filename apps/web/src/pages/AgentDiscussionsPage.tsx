@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowUp, FolderOpen, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Play, Plus } from "lucide-react";
 import { useAgentDiscussions } from "../hooks/useAgentDiscussions";
-import { AGENT_NAMES, type AgentKind, type CollaborationMode, type PermissionMode } from "../types/agents";
+import { AGENT_NAMES, DEFAULT_AGENT_ROLE, ROLE_PRESETS, type AgentKind, type CollaborationMode, type PermissionMode } from "../types/agents";
 import { AgentRunPanel } from "../components/AgentRunPanel";
 import { AgentTaskInspector } from "../components/AgentTaskInspector";
 import { AgentTimeline, ApprovalCard } from "../components/AgentTimeline";
@@ -24,17 +24,6 @@ const statusDot = (status: string) => {
   return "bg-[var(--text-tertiary)]/40";
 };
 
-function buildDefaultPrompt(kind: AgentKind, role: string, isHost: boolean, chosen: AgentKind[], mode: CollaborationMode): string {
-  const others = chosen.filter(item => item !== kind).map(item => `@${item}`);
-  const rolePrefix = role ? `你的角色：${role}。` : "";
-  if (!others.length) return `${rolePrefix}直接用自然语言回复并在当前项目目录中完成任务。`;
-  const groupNote = "你们在一个共享工作群聊中协作，协作主线只保留各成员最终回复（不含过程），被 @ 时可以看到群聊记录。";
-  if (mode === "direct") return `${rolePrefix}${groupNote}协作成员：${others.join("、")}。需要其他成员回答或接力时直接用 @成员名 点名（建议一次只 @ 一位成员）；若已可收尾直接给出结果。`;
-  return isHost
-    ? `${rolePrefix}${groupNote}协作成员：${others.join("、")}。你可以自己直接完成，需要其他成员回答或协作时直接用 @成员名 点名（建议一次只 @ 一位成员）。`
-    : `${rolePrefix}${groupNote}协作成员：${others.join("、")}。请聚焦完成分配给你的部分；需要其他成员回答或转交时直接用 @成员名 点名，否则完成后自动回到主理人。`;
-}
-
 export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser | null; onWorkspace: () => void }) {
   const state = useAgentDiscussions();
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
@@ -48,7 +37,12 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const [path, setPath] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
   const [title, setTitle] = useState("");
-  const [roles, setRoles] = useState<Record<AgentKind, string>>({ codex: "主理与整体实现", claude: "后端与架构", antigravity: "前端与交互", pi: "快速实现与核对" });
+  const [roles, setRoles] = useState<Record<AgentKind, string>>({
+    codex: DEFAULT_AGENT_ROLE,
+    claude: DEFAULT_AGENT_ROLE,
+    antigravity: DEFAULT_AGENT_ROLE,
+    pi: DEFAULT_AGENT_ROLE,
+  });
   const [prompts, setPrompts] = useState<Partial<Record<AgentKind, string>>>({});
   const [chosen, setChosen] = useState<AgentKind[]>(["codex", "pi"]);
   const [collaborationMode, setCollaborationMode] = useState<CollaborationMode>("direct");
@@ -118,8 +112,9 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
     attempt(state.create({
       workspaceId, title, hostKind, collaborationMode, permissionMode,
       participants: chosen.map(kind => ({
-        kind, role: roles[kind],
-        prompt: prompts[kind] ?? buildDefaultPrompt(kind, roles[kind], kind === hostKind, chosen, collaborationMode),
+        kind,
+        role: roles[kind]?.trim() || DEFAULT_AGENT_ROLE,
+        prompt: (prompts[kind] ?? "").trim(),
       })),
     }).then(() => { setCreateOpen(false); setTitle(""); setPrompts({}); setPermissionMode("full_auto"); setCollaborationMode("direct"); }));
   };
@@ -382,14 +377,37 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
           <fieldset className="space-y-2"><legend className="font-medium text-[13px] mb-2">参与 Agent（1–4 位）</legend>
             {state.agents.map(agent => {
               const selected = chosen.includes(agent.kind);
-              const promptValue = prompts[agent.kind] ?? buildDefaultPrompt(agent.kind, roles[agent.kind], agent.kind === hostKind, chosen, collaborationMode);
+              const promptValue = prompts[agent.kind] ?? "";
               return <div key={agent.kind} className="rounded-md border border-[var(--border-subtle)] p-3 space-y-2">
                 <label className="flex gap-2 items-center text-[13px]"><input type="checkbox" aria-label={`选择 ${agent.name}`} checked={selected} disabled={!agent.installed} onChange={event => setChosen(list => event.target.checked ? [...list, agent.kind] : list.filter(kind => kind !== agent.kind))} />{agent.name}<span className="ml-auto text-[11px] text-[var(--text-tertiary)]">{agent.installed ? "已安装" : "未找到"}</span></label>
                 {selected && <>
-                  <Input aria-label={`${agent.name} 职责`} value={roles[agent.kind]} onChange={event => setRoles(values => ({ ...values, [agent.kind]: event.target.value }))} placeholder="简短角色说明" />
+                  <Input aria-label={`${agent.name} 职责`} value={roles[agent.kind]} onChange={event => setRoles(values => ({ ...values, [agent.kind]: event.target.value }))} placeholder={DEFAULT_AGENT_ROLE} />
+                  <div className="flex flex-wrap gap-1">
+                    {ROLE_PRESETS.map(preset => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setRoles(values => ({ ...values, [agent.kind]: preset }))}
+                        className={cn(
+                          "px-2 py-0.5 rounded-full text-[11px] border transition-colors cursor-pointer",
+                          roles[agent.kind] === preset
+                            ? "border-[var(--primary)]/50 bg-[var(--accent-soft)] text-[var(--primary)]"
+                            : "border-[var(--border-subtle)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]",
+                        )}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
                   <details className="text-xs">
                     <summary className="cursor-pointer text-[var(--text-tertiary)]">编辑 {agent.name} 协作提示词</summary>
-                    <Textarea aria-label={`${agent.name} 协作提示词`} className="mt-2 min-h-[72px] text-xs" value={promptValue} onChange={event => setPrompts(values => ({ ...values, [agent.kind]: event.target.value }))} />
+                    <Textarea
+                      aria-label={`${agent.name} 协作提示词`}
+                      className="mt-2 min-h-[68px] text-xs"
+                      value={promptValue}
+                      placeholder="可选：补充针对该成员的额外工作要求（将追加在团队基础协议之后，不覆盖团队规则）"
+                      onChange={event => setPrompts(values => ({ ...values, [agent.kind]: event.target.value }))}
+                    />
                   </details>
                 </>}
               </div>;
