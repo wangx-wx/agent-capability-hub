@@ -161,6 +161,31 @@ export class Discussions extends EventEmitter {
     await job?.done;
   }
 
+  async remove(id: string): Promise<boolean> {
+    const exists = await this.database.selectFrom("agent_discussions").select("id").where("id", "=", id).executeTakeFirst();
+    if (!exists) return false;
+    this.denyAllApprovals(id);
+    const job = this.jobs.get(id);
+    if (job) {
+      await this.database.updateTable("agent_discussions").set({ status: "cancelled", updatedAt: now() }).where("id", "=", id).execute();
+      job.controller.abort();
+      job.wake();
+      await job.done;
+    }
+    this.trustedTools.delete(id);
+    this.journal.clearDiscussion(id);
+    await this.database.transaction().execute(async (tx) => {
+      await tx.deleteFrom("agent_run_events").where("discussionId", "=", id).execute();
+      await tx.deleteFrom("agent_runs").where("discussionId", "=", id).execute();
+      await tx.deleteFrom("agent_assignments").where("discussionId", "=", id).execute();
+      await tx.deleteFrom("agent_messages").where("discussionId", "=", id).execute();
+      await tx.deleteFrom("agent_members").where("discussionId", "=", id).execute();
+      await tx.deleteFrom("agent_discussions").where("id", "=", id).execute();
+    });
+    this.emit("change", id);
+    return true;
+  }
+
   async resolveApproval(discussionId: string, approvalId: string, response: ApprovalResponse) {
     const pending = this.approvals.get(approvalId);
     if (!pending || pending.discussionId !== discussionId) throw new Error("审批请求不存在或已处理");

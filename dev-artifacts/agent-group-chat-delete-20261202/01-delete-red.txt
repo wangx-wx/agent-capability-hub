@@ -1,0 +1,56 @@
+
+ RUN  v3.2.7 /Users/wangx/workspace/aaa/github/agent-capability-hub/apps/api
+
+ ❯ test/agents/workspaces.test.ts (5 tests | 2 failed) 492ms
+   ✓ administrator can register a local workspace and retrieve its canonical path 83ms
+   ✓ administrator can inspect installed agent executables without starting a model conversation 47ms
+   ✓ anonymous visitors and ordinary members cannot access local workspaces or launch agents 94ms
+   × deletes a single discussion (including while running) without removing workspace files 212ms
+     → expected 200 "OK", got 404 "Not Found"
+   × deletes a workspace and cascades its discussions without touching disk directory 56ms
+     → expected 200 "OK", got 404 "Not Found"
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/agents/workspaces.test.ts > deletes a single discussion (including while running) without removing workspace files
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ test/agents/workspaces.test.ts:61:88
+     59|     await new Promise(done => setTimeout(done, 150));
+     60| 
+     61|     const deleted = await request(platform.app).delete(`/api/agent-dis…
+       |                                                                                        ^
+     62|     expect(deleted.body).toEqual({ deleted: true, id });
+     63|     await request(platform.app).get(`/api/agent-discussions/${id}`).ex…
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  test/agents/workspaces.test.ts > deletes a workspace and cascades its discussions without touching disk directory
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ test/agents/workspaces.test.ts:85:85
+     83|     }).expect(201);
+     84| 
+     85|     const res = await request(platform.app).delete(`/api/agent-workspa…
+       |                                                                                     ^
+     86|     expect(res.body).toEqual({ deleted: true, id: wsId, deletedDiscuss…
+     87|     const listWs = await request(platform.app).get("/api/agent-workspa…
+ ❯ Test._assertStatus ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:535:14
+ ❯ ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:591:13
+ ❯ Test._assertFunction ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:568:13
+ ❯ Test.assert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:432:23
+ ❯ localAssert ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:382:38
+ ❯ Server.<anonymous> ../../node_modules/.pnpm/supertest@7.3.2/node_modules/supertest/lib/test.js:126:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 3 passed (5)
+   Start at  11:26:08
+   Duration  1.47s (transform 275ms, setup 0ms, collect 692ms, tests 492ms, environment 0ms, prepare 56ms)
+

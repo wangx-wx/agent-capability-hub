@@ -89,6 +89,12 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
     response.json(detail);
   });
 
+  router.delete("/agent-discussions/:id", async (request, response) => {
+    const deleted = await discussions.remove(request.params.id);
+    if (!deleted) { response.status(404).json({ error: "话题不存在" }); return; }
+    response.json({ deleted: true, id: request.params.id });
+  });
+
   router.get("/agent-discussions/:id/runs/:runId", async (request, response) => {
     const run = await database.selectFrom("agent_runs").selectAll().where("discussionId", "=", request.params.id).where("id", "=", request.params.runId).executeTakeFirst();
     if (!run) { response.status(404).json({ error: "运行不存在" }); return; }

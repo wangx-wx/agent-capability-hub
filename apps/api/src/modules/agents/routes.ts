@@ -69,6 +69,15 @@ export function registerAgentRoutes(app: Express, database: Kysely<DatabaseSchem
     response.status(201).json({ workspace });
   });
   const discussions = registerDiscussions(router, database, options, canAccess);
+  router.delete("/agent-workspaces/:id", async (request, response) => {
+    const workspaceId = request.params.id;
+    const exists = await database.selectFrom("agent_workspaces").select("id").where("id", "=", workspaceId).executeTakeFirst();
+    if (!exists) { response.status(404).json({ error: "工作区不存在" }); return; }
+    const rows = await database.selectFrom("agent_discussions").select("id").where("workspaceId", "=", workspaceId).execute();
+    for (const row of rows) await discussions.remove(row.id);
+    await database.deleteFrom("agent_workspaces").where("id", "=", workspaceId).execute();
+    response.json({ deleted: true, id: workspaceId, deletedDiscussions: rows.length });
+  });
   app.use("/api", router);
   app.use("/api/admin", router);
   return () => discussions.close();
