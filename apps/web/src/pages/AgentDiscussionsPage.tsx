@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, FolderOpen, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Play, Plus } from "lucide-react";
+import { ArrowUp, FolderOpen, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Play, Plus, X } from "lucide-react";
 import { useAgentDiscussions } from "../hooks/useAgentDiscussions";
-import { AGENT_NAMES, type AgentKind } from "../types/agents";
+import { AGENT_NAMES, STATUS_NAMES, type AgentKind } from "../types/agents";
+import { AGENT_VISUAL_THEMES, AgentAvatar, AgentBrandIcon, AgentBrandSprite } from "../components/AgentBrandIcon";
 import { AgentCreateTaskModal } from "../components/AgentCreateTaskModal";
 import { AgentRunPanel } from "../components/AgentRunPanel";
 import { AgentTaskInspector } from "../components/AgentTaskInspector";
@@ -31,8 +32,7 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const [createOpen, setCreateOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem("ach.projectsSidebar") !== "closed");
-  const [inspectorDrawerOpen, setInspectorDrawerOpen] = useState(false);
-  const [inspectorOpen, setInspectorOpen] = useState(() => localStorage.getItem("ach.inspector") !== "closed");
+  const [inspectorOpen, setInspectorOpen] = useState(() => localStorage.getItem("ach.inspector") === "open");
   const [projectId, setProjectId] = useState(() => localStorage.getItem("ach.project") ?? "");
   const [name, setName] = useState("");
   const [path, setPath] = useState("");
@@ -70,13 +70,12 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
     });
   };
 
-  const toggleInspector = () => {
-    setInspectorOpen(prev => {
-      const next = !prev;
-      localStorage.setItem("ach.inspector", next ? "open" : "closed");
-      return next;
-    });
+  const setInspector = (next: boolean) => {
+    setInspectorOpen(next);
+    localStorage.setItem("ach.inspector", next ? "open" : "closed");
   };
+
+  const toggleInspector = () => setInspector(!inspectorOpen);
 
   const openCreate = (id: string) => { setWorkspaceId(id); setCreateOpen(true); setMobileOpen(false); };
   const selectView = (view: ActiveView) => { setActiveView(view); if (topic) localStorage.setItem(`ach.view.${topic.id}`, view); };
@@ -111,6 +110,10 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const mentionMatch = /(?:^|\s)@([a-z]*)$/i.exec(input);
   const mentionCandidates = mentionMatch && detail ? detail.members.filter(item => item.kind.startsWith(mentionMatch[1].toLowerCase())) : [];
   const insertMention = (kind: AgentKind) => setInput(current => current.replace(/@([a-z]*)$/i, `@${kind} `));
+  const appendQuickMention = (kind: AgentKind) => setInput(current => {
+    const prefix = current && !current.endsWith(" ") ? " " : "";
+    return `${current}${prefix}@${kind} `;
+  });
 
   const confirmDelete = () => {
     if (!deleteTarget) return;
@@ -148,15 +151,16 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
       connected={state.connected}
       busy={state.busy}
       onAction={name => attempt(state.action(name))}
-      onSelectAgent={kind => { selectView(kind); setInspectorDrawerOpen(false); }}
+      onSelectAgent={kind => { selectView(kind); setInspector(false); }}
       onDownload={download}
     />
   ) : null;
 
   return (
     <div className="h-[100dvh] flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden">
+      <AgentBrandSprite />
       <PublicHeader active="agent-discussions" user={user} onWorkspace={onWorkspace} />
-      <div className="flex flex-1 min-h-0">
+      <div className="flex flex-1 min-h-0 relative overflow-hidden">
         <aside
           aria-label="项目与任务栏"
           className={cn(
@@ -168,8 +172,8 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
         </aside>
         <Drawer open={mobileOpen} onOpenChange={setMobileOpen} title="项目与任务" side="left" size="sm">{projects}</Drawer>
 
-        <main className="flex-1 flex flex-col min-w-0 min-h-0">
-          <header className="h-12 px-4 flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 backdrop-blur shrink-0">
+        <main className="flex-1 flex flex-col min-w-0 min-h-0 relative ach-mission-stage">
+          <header className="min-h-12 px-4 py-1.5 flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-xl shrink-0 z-20">
             <div className="flex items-center gap-2 min-w-0">
               <Button size="sm" variant="ghost" aria-label="打开项目栏" className="min-[769px]:hidden" onClick={() => setMobileOpen(true)}><FolderOpen size={14} /></Button>
               <Button size="sm" variant="ghost" aria-label={sidebarOpen ? "收起项目栏" : "展开项目栏"} className="hidden min-[769px]:inline-flex" onClick={toggleSidebar}>
@@ -178,7 +182,19 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
               {topic ? (
                 <div className="flex items-center gap-2 min-w-0">
                   <span className={cn("w-2 h-2 rounded-full shrink-0", statusDot(topic.status))} />
-                  <h2 className="font-semibold text-[14px] truncate">{topic.title}</h2>
+                  <h2 className="font-semibold text-[13.5px] tracking-tight truncate">{topic.title}</h2>
+                  <span
+                    role="status"
+                    aria-label="任务状态"
+                    className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-secondary)] shrink-0"
+                  >
+                    {STATUS_NAMES[topic.status] ?? topic.status}
+                  </span>
+                  {typeof topic.relayCount === "number" && (
+                    <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-tertiary)] shrink-0">
+                      接力 <strong className="text-[var(--primary)]">{topic.relayCount}/6</strong>
+                    </span>
+                  )}
                 </div>
               ) : (
                 <span className="text-[13px] text-[var(--text-tertiary)] truncate">{project ? project.name : "选择项目与任务"}</span>
@@ -186,20 +202,46 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
             </div>
 
             {topic && detail && (
-              <div role="tablist" aria-label="协作视图" className="hidden sm:flex items-center gap-0.5 rounded-lg bg-[var(--bg-subtle)] p-0.5 overflow-x-auto max-w-[50%]">
-                <button role="tab" aria-label="协作主线" aria-selected={activeView === "timeline"} onClick={() => selectView("timeline")}
-                  className={cn("shrink-0 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer flex items-center gap-1.5 transition-colors",
-                    activeView === "timeline" ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]")}>
+              <div role="tablist" aria-label="协作视图" className="hidden sm:flex items-center gap-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] p-1 overflow-x-auto max-w-[54%]">
+                <button
+                  role="tab"
+                  aria-label="协作主线"
+                  aria-selected={activeView === "timeline"}
+                  onClick={() => selectView("timeline")}
+                  className={cn(
+                    "shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer flex items-center gap-1.5 transition-all",
+                    activeView === "timeline"
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] ring-1 ring-[var(--border-subtle)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]/60",
+                  )}
+                >
                   <MessagesSquare size={13} />协作主线
                 </button>
-                {detail.members.map(item => (
-                  <button key={item.id} role="tab" aria-label={AGENT_NAMES[item.kind]} aria-selected={activeView === item.kind} onClick={() => selectView(item.kind)}
-                    className={cn("shrink-0 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer flex items-center gap-1.5 transition-colors",
-                      activeView === item.kind ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]")}>
-                    <span className={cn("w-1.5 h-1.5 rounded-full", statusDot(item.status))} />
-                    {AGENT_NAMES[item.kind]}
-                  </button>
-                ))}
+                <span aria-hidden="true" className="w-px h-4 bg-[var(--border-subtle)] mx-0.5 shrink-0" />
+                {detail.members.map(item => {
+                  const selected = activeView === item.kind;
+                  const theme = AGENT_VISUAL_THEMES[item.kind];
+                  return (
+                    <button
+                      key={item.id}
+                      role="tab"
+                      aria-label={AGENT_NAMES[item.kind]}
+                      aria-selected={selected}
+                      onClick={() => selectView(item.kind)}
+                      style={selected ? { borderColor: theme.borderVar } : undefined}
+                      className={cn(
+                        "shrink-0 px-2 py-1 rounded-lg text-xs font-medium cursor-pointer flex items-center gap-1.5 transition-all border",
+                        selected
+                          ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]"
+                          : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]/60",
+                      )}
+                    >
+                      <AgentAvatar kind={item.kind} size="xs" />
+                      <span>{AGENT_NAMES[item.kind]}</span>
+                      <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", statusDot(item.status))} />
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -211,26 +253,31 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
                 </Button>
               )}
               {topic && (
-                <>
-                  <Button size="sm" variant="ghost" aria-label={inspectorOpen ? "收起任务详情" : "展开任务详情"} className="hidden min-[1180px]:inline-flex relative" onClick={toggleInspector}>
-                    {inspectorOpen ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}
-                    {!inspectorOpen && approvals.length > 0 && <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500" />}
-                  </Button>
-                  <Button size="sm" variant="ghost" aria-label="打开任务详情" className="min-[1180px]:hidden relative" onClick={() => setInspectorDrawerOpen(true)}>
-                    <PanelRightOpen size={15} />
-                    {approvals.length > 0 && <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500" />}
-                  </Button>
-                </>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  aria-label={inspectorOpen ? "收起任务详情" : "展开任务详情"}
+                  className="relative rounded-lg"
+                  onClick={toggleInspector}
+                >
+                  {inspectorOpen ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
+                  <span className="hidden sm:inline">详情</span>
+                  {!inspectorOpen && approvals.length > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                  )}
+                </Button>
               )}
             </div>
           </header>
 
           {topic && detail && (
-            <div role="tablist" aria-label="移动端协作视图" className="sm:hidden px-3 py-1.5 flex gap-1 overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] shrink-0">
-              <button role="tab" aria-selected={activeView === "timeline"} onClick={() => selectView("timeline")} className={cn("shrink-0 px-2.5 py-1 rounded-md text-xs cursor-pointer", activeView === "timeline" ? "bg-[var(--accent-soft)] text-[var(--primary)] font-medium" : "text-[var(--text-secondary)]")}>协作主线</button>
+            <div role="tablist" aria-label="移动端协作视图" className="sm:hidden px-3 py-1.5 flex items-center gap-1 overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] shrink-0">
+              <button role="tab" aria-selected={activeView === "timeline"} onClick={() => selectView("timeline")} className={cn("shrink-0 px-2.5 py-1 rounded-lg text-xs cursor-pointer", activeView === "timeline" ? "bg-[var(--accent-soft)] text-[var(--primary)] font-medium" : "text-[var(--text-secondary)]")}>协作主线</button>
               {detail.members.map(item => (
-                <button key={item.id} role="tab" aria-selected={activeView === item.kind} onClick={() => selectView(item.kind)} className={cn("shrink-0 px-2.5 py-1 rounded-md text-xs cursor-pointer flex items-center gap-1.5", activeView === item.kind ? "bg-[var(--accent-soft)] text-[var(--primary)] font-medium" : "text-[var(--text-secondary)]")}>
-                  <span className={cn("w-1.5 h-1.5 rounded-full", statusDot(item.status))} />{AGENT_NAMES[item.kind]}
+                <button key={item.id} role="tab" aria-selected={activeView === item.kind} onClick={() => selectView(item.kind)} className={cn("shrink-0 px-2 py-1 rounded-lg text-xs cursor-pointer flex items-center gap-1.5", activeView === item.kind ? "bg-[var(--accent-soft)] text-[var(--primary)] font-medium" : "text-[var(--text-secondary)]")}>
+                  <AgentBrandIcon kind={item.kind} size={12} />
+                  <span>{AGENT_NAMES[item.kind]}</span>
+                  <span className={cn("w-1.5 h-1.5 rounded-full", statusDot(item.status))} />
                 </button>
               ))}
             </div>
@@ -239,8 +286,8 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
           {state.error && <p role="alert" className="px-5 py-2 text-xs text-[var(--status-err)] bg-[var(--status-err)]/5 border-b border-[var(--border-subtle)]">{state.error}</p>}
 
           {topic && detail && approvals.length > 0 && (
-            <div aria-label="待处理权限审批" className="shrink-0 max-h-[40vh] overflow-y-auto px-5 py-3 border-b border-amber-500/30 bg-[var(--bg-surface)]">
-              <div className="max-w-[780px] mx-auto space-y-2.5">
+            <div aria-label="待处理权限审批" className="shrink-0 max-h-[40vh] overflow-y-auto px-5 py-3 border-b border-amber-500/30 bg-[var(--bg-glass)] backdrop-blur-md z-10">
+              <div className="max-w-[860px] mx-auto space-y-2.5">
                 {approvals.map(approval => (
                   <ApprovalCard
                     key={approval.id}
@@ -255,13 +302,15 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
 
           {!topic || !detail ? (
             <div className="flex-1 grid place-items-center p-6">
-              <div className="text-center max-w-sm">
-                <MessageSquare className="mx-auto mb-4 text-[var(--primary)]" size={32} />
-                <h2 className="text-lg font-semibold">{project ? "给 Agent 一个任务" : "从一个项目开始"}</h2>
-                <p className="mt-2.5 text-[13px] leading-6 text-[var(--text-tertiary)]">
-                  {project ? "选择左侧已有任务，或创建新任务，支持单 Agent 直接完成或多 Agent 通过 @ 接力协作。" : "添加本机项目文件夹，任务和 Agent 的原生执行记录会保留在项目下。"}
+              <div className="text-center max-w-sm rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)]/85 backdrop-blur-md p-7 shadow-[var(--shadow-sm)]">
+                <div style={{ background: "var(--brand-gradient)" }} className="mx-auto mb-4 w-11 h-11 rounded-xl grid place-items-center text-white shadow-[var(--primary-shadow)]">
+                  <MessageSquare size={20} />
+                </div>
+                <h2 className="text-base font-semibold">{project ? "给 Agent 小队一个任务" : "从一个本机项目开始"}</h2>
+                <p className="mt-2 text-[12.5px] leading-6 text-[var(--text-tertiary)]">
+                  {project ? "选择左侧已有任务，或创建新任务，支持单 Agent 独立执行或多 Agent 通过 @ 接力协作。" : "添加本机项目文件夹，任务和 Agent 的原生执行记录会保留在项目下。"}
                 </p>
-                <Button className="mt-5" variant="primary" onClick={() => project ? openCreate(project.id) : setWorkspaceOpen(true)}>
+                <Button className="mt-5 rounded-xl" variant="primary" onClick={() => project ? openCreate(project.id) : setWorkspaceOpen(true)}>
                   <Plus size={14} />{project ? "创建新任务" : "添加第一个项目"}
                 </Button>
               </div>
@@ -273,50 +322,87 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
                 : <AgentTranscript taskId={topic.id} kind={activeView} revision={state.recordRevision} />}
 
               {!ended && (
-                <div className="shrink-0 px-4 pb-4 pt-2 bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)] to-transparent">
-                  <form className="max-w-[780px] mx-auto relative" onSubmit={event => { event.preventDefault(); submitMessage(); }}>
+                <div className="shrink-0 px-4 pb-4 pt-2 bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)]/95 to-transparent">
+                  <form className="max-w-[860px] mx-auto relative" onSubmit={event => { event.preventDefault(); submitMessage(); }}>
                     {mentionCandidates.length > 0 && (
-                      <div role="listbox" aria-label="成员 @ 补全" className="absolute bottom-full left-0 mb-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-lg p-1 flex flex-wrap gap-1 z-10">
+                      <div role="listbox" aria-label="成员 @ 补全" className="absolute bottom-full left-0 mb-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] p-1.5 flex flex-wrap gap-1 z-20">
                         {mentionCandidates.map(item => (
                           <button key={item.id} type="button" onClick={() => insertMention(item.kind)} className="px-2.5 py-1 rounded-lg text-xs hover:bg-[var(--bg-hover)] cursor-pointer flex items-center gap-1.5">
-                            <span className="font-mono text-[var(--primary)]">@{item.kind}</span>
+                            <AgentAvatar kind={item.kind} size="xs" />
+                            <span className="font-mono font-medium" style={{ color: AGENT_VISUAL_THEMES[item.kind].colorVar }}>@{item.kind}</span>
                             <span className="text-[var(--text-tertiary)]">{AGENT_NAMES[item.kind]}</span>
                           </button>
                         ))}
                       </div>
                     )}
-                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm focus-within:border-[var(--primary)]/60 transition-colors p-2 pl-3.5 flex items-end gap-2">
-                      <Textarea
-                        aria-label="补充要求"
-                        value={input}
-                        onChange={event => setInput(event.target.value)}
-                        onKeyDown={handleKeyDown}
-                        placeholder={activeView === "timeline" ? `输入要求或 @成员（默认交给 ${AGENT_NAMES[topic.hostKind]}，⌘↵ 发送）…` : `给 ${AGENT_NAMES[activeView]} 发送消息（⌘↵ 发送）…`}
-                        className="border-0 bg-transparent shadow-none focus:ring-0 p-1 min-h-[40px] max-h-[140px] resize-none flex-1 text-[13px]"
-                      />
-                      <Button size="sm" type="submit" variant="primary" aria-label="发送" disabled={!input.trim() || state.busy} className="rounded-xl shrink-0">
-                        <ArrowUp size={15} />发送
-                      </Button>
+                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-md)] focus-within:border-[var(--primary)]/60 transition-all overflow-hidden">
+                      <div className="px-3 py-1.5 border-b border-[var(--border-subtle)]/80 bg-[var(--bg-subtle)]/35 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[11px] text-[var(--text-tertiary)]">快捷点名：</span>
+                          {detail.members.map(item => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => appendQuickMention(item.kind)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+                            >
+                              <AgentBrandIcon kind={item.kind} size={11} />
+                              <span>@{item.kind}</span>
+                            </button>
+                          ))}
+                        </div>
+                        <span className="hidden sm:inline text-[11px] text-[var(--text-tertiary)] shrink-0">⌘ ↵ 发送</span>
+                      </div>
+                      <div className="p-2 pl-3.5 flex items-end gap-2">
+                        <Textarea
+                          aria-label="补充要求"
+                          value={input}
+                          onChange={event => setInput(event.target.value)}
+                          onKeyDown={handleKeyDown}
+                          placeholder={activeView === "timeline" ? `输入要求或 @成员（默认交给 ${AGENT_NAMES[topic.hostKind]}，⌘↵ 发送）…` : `给 ${AGENT_NAMES[activeView]} 发送消息（⌘↵ 发送）…`}
+                          className="border-0 bg-transparent shadow-none focus:ring-0 p-1 min-h-[40px] max-h-[140px] resize-none flex-1 text-[13px]"
+                        />
+                        <Button size="sm" type="submit" variant="primary" aria-label="发送" disabled={!input.trim() || state.busy} className="rounded-xl shrink-0">
+                          <ArrowUp size={15} />发送
+                        </Button>
+                      </div>
                     </div>
                   </form>
                 </div>
               )}
             </>
           )}
-        </main>
 
-        {topic && detail && (
-          <aside
-            aria-label="任务详情面板"
-            className={cn(
-              "hidden min-[1180px]:block shrink-0 border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-[width] duration-200 overflow-hidden",
-              inspectorOpen ? "w-[296px]" : "w-0 border-l-0",
-            )}
-          >
-            {inspectorOpen && inspectorNode}
-          </aside>
-        )}
-        <Drawer open={inspectorDrawerOpen} onOpenChange={setInspectorDrawerOpen} title="任务详情" side="right" size="sm">{inspectorNode}</Drawer>
+          {topic && detail && (
+            <>
+              {inspectorOpen && (
+                <div
+                  aria-hidden="true"
+                  onClick={() => setInspector(false)}
+                  className="absolute inset-0 bg-[var(--bg-backdrop)]/45 backdrop-blur-[1px] z-20 transition-opacity"
+                />
+              )}
+              <aside
+                aria-label="任务详情面板"
+                aria-hidden={!inspectorOpen}
+                className={cn(
+                  "absolute top-0 right-0 bottom-0 w-[340px] max-w-[92vw] border-l border-[var(--border-strong)] bg-[var(--bg-surface)]/95 backdrop-blur-2xl shadow-[var(--shadow-lg)] z-30 flex flex-col transition-transform duration-200 ease-out",
+                  inspectorOpen ? "translate-x-0" : "translate-x-full pointer-events-none",
+                )}
+              >
+                <div className="h-12 px-4 border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0">
+                  <span className="text-[13px] font-semibold tracking-tight">任务详情与编排配置</span>
+                  <Button size="sm" variant="ghost" aria-label="关闭任务详情" onClick={() => setInspector(false)}>
+                    <X size={15} />
+                  </Button>
+                </div>
+                <div className="flex-1 min-h-0 overflow-hidden">
+                  {inspectorOpen && inspectorNode}
+                </div>
+              </aside>
+            </>
+          )}
+        </main>
       </div>
 
       <Modal open={workspaceOpen} onOpenChange={setWorkspaceOpen} title="添加项目" description="选择这台机器上的项目文件夹。">
