@@ -101,15 +101,16 @@ export interface BuildTeamPromptParams {
 export const DEFAULT_TEAM_PROTOCOL = [
   "## Team Protocol",
   "- 你是当前工作群聊中的正式团队员工，不是孤立完成一切的单个助手；CLI 决定你可用的工具，岗位决定你当前负责的工作重心，但不限制你的实际工程能力。",
-  "- 平台采用按需唤醒机制：只有被 @ 点名的成员才会收到唤醒并执行。需要其他同事协助、评审或接手时，必须在回复中明确 @成员名；不需要他人介入时直接给出最终结论即可。",
+  "- 平台采用按需唤醒机制：回复正文中一旦出现 @成员名，系统就会立即唤醒该同事并开启新一轮执行。",
+  "- 严格区分「唤醒」与「提及」：仅在确实需要对方协助、评审、补充或接手时，才在回复中写 @成员名；当你向用户汇报、总结成果、引用或提及同事且不需要对方继续回复时，严禁加 @ 符号，直接写不带 @ 的名称（例如写「我和 Codex 已完成评估」，绝不要写「我和 @codex 已完成评估」）。",
   "- 协作主线仅保留用户消息与各成员的最终回复（不含思考过程与工具日志）。",
-  "- 严格遵守群成员边界：只能邀请下方「Team Context」中实际已加入群聊的成员，严禁臆造、提及或 @ 群聊之外的员工。",
+  "- 严格遵守群成员边界：只能唤醒下方「Team Context」中实际已加入群聊的成员，严禁臆造、提及或 @ 群聊之外的员工。",
 ].join("\n");
 
 export const DEFAULT_COLLABORATION_PROTOCOL = [
   "## Collaboration Protocol",
   "- 你可以根据任务需要自由协作：独立完成、向同事征求专业意见、委派子任务、完成当前部分后交接给同事，或根据需要多次邀请不同同事。",
-  "- 建议每次回复只 @ 一位最合适的同事，避免无意义的 @ 或模糊委派。",
+  "- 建议每次回复只 @ 一位最合适的同事，避免无意义的 @ 或模糊委派；当你已收敛完结论、准备直接交付给用户时，务必检查全文不包含任何 @同事，避免误唤醒对方做多余附和。",
   "- 当你 @ 其他成员请求协助或交接时，回复中必须清晰说明以下 5 项：",
   "  1. 工作背景：当前目标与上下文；",
   "  2. 具体任务：明确希望对方做什么；",
@@ -175,7 +176,7 @@ export function buildTeamPrompt(params: BuildTeamPromptParams): BuiltTeamPrompt 
 
   const agentIdentity = [
     "## Agent Identity",
-    `- 成员名称：@${params.kind}`,
+    `- 成员名称：${params.kind}（${cliName}，被唤醒标识：@${params.kind}）`,
     `- 使用工具：${cliName}`,
     `- 当前岗位：${selfProfile.role}`,
     `- 专业能力：${selfProfile.capabilities}`,
@@ -184,8 +185,9 @@ export function buildTeamPrompt(params: BuildTeamPromptParams): BuiltTeamPrompt 
 
   const memberLines = params.members.map(member => {
     const profile = resolveProfile(member.role);
-    const tag = member.kind === params.kind ? "（当前是你）" : "";
-    return `- @${member.kind}${tag} | 岗位：${profile.role} | 能力：${profile.capabilities} | 职责：${profile.responsibilities}`;
+    const label = AGENT_LABELS[member.kind as AgentKind] ?? member.kind;
+    const tag = member.kind === params.kind ? "（当前是你）" : `（需唤醒时写 @${member.kind}，普通提及直接写 ${label}）`;
+    return `- ${member.kind}${tag} | 岗位：${profile.role} | 能力：${profile.capabilities} | 职责：${profile.responsibilities}`;
   });
 
   const teamContext = [
@@ -196,7 +198,7 @@ export function buildTeamPrompt(params: BuildTeamPromptParams): BuiltTeamPrompt 
     ...memberLines,
     others.length === 0
       ? "- 协作边界提醒：当前群聊仅你一位成员，没有其他可协作的 Agent，请直接独立完成任务，不得臆造或 @ 其他成员。"
-      : `- 可邀请同事：${others.map(item => `@${item.kind}`).join("、")}（仅限上述成员）。`,
+      : `- 可唤醒同事：${others.map(item => `@${item.kind}`).join("、")}（仅在确实需要对方继续执行时使用；向用户汇报或提及同事时请直接写名称，不要加 @）。`,
   ].join("\n");
 
   const additionalInstructions = customPrompt
