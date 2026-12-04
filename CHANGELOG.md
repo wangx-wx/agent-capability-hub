@@ -11,3 +11,4 @@
 - **统一 MCP & REST 工具网关**：支持原生 MCP（Streamable HTTP / SSE）差异同步，以及手工定义、OpenAPI 文档与 cURL 导入映射为标准 MCP 工具并在线试调用。
 - **细粒度 RBAC 与审计分析**：支持多用户、多 API Key 生命周期管理、按服务/工具/受限 Skills 授权及 `/mcp` 调用趋势与明细审计。
 - **开源工程配置**：新增 GitHub Actions CI 工作流、Dependabot 自动依赖更新、`.editorconfig`、`.node-version` 与中英文项目文档同步。
+- **前后端分离部署配置**：新增 `MCP_PUBLIC_ORIGIN`、`CORS_ALLOWED_ORIGINS`、`SESSION_COOKIE_SAME_SITE`（后端）及 `VITE_API_BASE_URL`、`VITE_MCP_BASE_URL`、`VITE_BASE_PATH`（前端），支持 GitHub Pages 等静态托管对接独立后端域名。

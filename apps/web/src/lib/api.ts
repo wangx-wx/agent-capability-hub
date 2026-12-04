@@ -92,10 +92,24 @@ export function translateApiError(raw: string): string {
   return raw;
 }
 
+const trimTrailingSlashes = (value: string) => value.trim().replace(/\/+$/, "");
+
+export const API_BASE_URL = trimTrailingSlashes(import.meta.env.VITE_API_BASE_URL ?? "");
+export const MCP_BASE_URL = trimTrailingSlashes(import.meta.env.VITE_MCP_BASE_URL ?? "");
+
+export function apiUrl(path: string): string {
+  return API_BASE_URL ? `${API_BASE_URL}${path}` : path;
+}
+
+export function resolveMcpOrigin(configuredOrigin?: string | null): string {
+  const candidate = trimTrailingSlashes(configuredOrigin ?? "") || MCP_BASE_URL || API_BASE_URL;
+  return candidate || window.location.origin;
+}
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetch(apiUrl(path), {
     ...options,
-    credentials: "same-origin",
+    credentials: API_BASE_URL ? "include" : "same-origin",
     headers: {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...options.headers,

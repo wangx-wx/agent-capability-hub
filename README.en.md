@@ -164,6 +164,9 @@ See [`.env.example`](./.env.example) for the full template:
 | `DATABASE_DIALECT` | `sqlite` | Database type: `sqlite` or `postgres` |
 | `DATABASE_PATH` | `data/agent-capability-hub.sqlite` | SQLite database file path (SQLite only; optional) |
 | `DATABASE_URL` | — | PostgreSQL connection string (required when `DATABASE_DIALECT=postgres`) |
+| `MCP_PUBLIC_ORIGIN` | — | Public origin displayed for MCP endpoints (e.g. `https://api.example.com`); falls back to `VITE_MCP_BASE_URL` → `VITE_API_BASE_URL` → `window.location.origin` |
+| `CORS_ALLOWED_ORIGINS` | — | Comma-separated browser origins allowed to call `/api/*` for split frontend/backend deployments |
+| `SESSION_COOKIE_SAME_SITE` | `strict` | Session cookie `SameSite` attribute: `strict`, `lax`, or `none` (`none` enforces `Secure` for cross-site HTTPS) |
 | `MCP_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated allowed browser origins |
 | `MCP_MAX_IMPORT_BYTES` | `10485760` | Max OpenAPI / import payload size in bytes |
 | `MCP_MAX_REQUEST_BYTES` | `10485760` | Max MCP request body size in bytes |

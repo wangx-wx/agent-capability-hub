@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FileInput, Pencil, Plug, RefreshCw, Trash2 } from "lucide-react";
 import { connectionKindLabels, type RegisteredTool, type Service } from "../../types";
+import { resolveMcpOrigin } from "../../lib/api";
 import { Badge, Button, CopyButton, Drawer, Switch } from "../ui";
 import { ToolPanel } from "../ToolPanel";
 import { serviceStatusMeta } from "./ServiceCard";
@@ -20,6 +21,7 @@ export interface ServiceDrawerProps {
   onRequestDelete: (service: Service) => void;
   onToolsChanged: () => Promise<void>;
   readOnly?: boolean;
+  mcpOrigin?: string;
 }
 
 /** 760px right drawer displaying service metadata, quick actions, and its ToolPanel catalog. */
@@ -38,6 +40,7 @@ export function ServiceDrawer({
   onRequestDelete,
   onToolsChanged,
   readOnly = false,
+  mcpOrigin,
 }: ServiceDrawerProps) {
   const [toolModalOpen, setToolModalOpen] = useState(false);
   const status = service ? serviceStatusMeta(service) : null;
@@ -95,8 +98,8 @@ export function ServiceDrawer({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-2">
-              <code className="font-mono text-[12px] text-[var(--text-primary)] break-all">{readOnly ? `${window.location.origin}${service.url}` : service.url}</code>
-              <CopyButton size="sm" iconOnly value={readOnly ? `${window.location.origin}${service.url}` : service.url} ariaLabel="复制服务地址" />
+              <code className="font-mono text-[12px] text-[var(--text-primary)] break-all">{readOnly ? `${mcpOrigin ?? resolveMcpOrigin()}${service.url}` : service.url}</code>
+              <CopyButton size="sm" iconOnly value={readOnly ? `${mcpOrigin ?? resolveMcpOrigin()}${service.url}` : service.url} ariaLabel="复制服务地址" />
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">

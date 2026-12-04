@@ -219,6 +219,9 @@ Agent 协作入口为 `http://localhost:5173/#/agent-discussions`，无需登录
 | `DATABASE_DIALECT` | `sqlite` | 数据库类型：`sqlite` 或 `postgres` |
 | `DATABASE_PATH` | `data/agent-capability-hub.sqlite` | SQLite 数据库文件路径（仅 SQLite；可选） |
 | `DATABASE_URL` | — | PostgreSQL 连接字符串（`DATABASE_DIALECT=postgres` 时必填） |
+| `MCP_PUBLIC_ORIGIN` | — | 对外展示的 MCP 服务基址（如 `https://api.example.com`）；留空时前端依次回退到 `VITE_MCP_BASE_URL` → `VITE_API_BASE_URL` → `window.location.origin` |
+| `CORS_ALLOWED_ORIGINS` | — | 允许跨域访问 `/api/*` 的浏览器 Origin（逗号分隔，前后端分离部署时配置） |
+| `SESSION_COOKIE_SAME_SITE` | `strict` | 会话 Cookie 的 `SameSite` 策略：`strict`、`lax` 或 `none`（`none` 自动启用 `Secure`，用于跨站 HTTPS 部署） |
 | `MCP_ALLOWED_ORIGINS` | `http://localhost:5173` | 允许的浏览器 Origin（逗号分隔；无 Origin 请求默认放行） |
 | `MCP_MAX_IMPORT_BYTES` | `10485760` | OpenAPI / 导入内容最大字节数 |
 | `MCP_MAX_REQUEST_BYTES` | `10485760` | 单次 MCP 请求最大字节数 |

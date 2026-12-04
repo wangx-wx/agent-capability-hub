@@ -3,9 +3,15 @@ import type { Express } from "express";
 import type { Kysely } from "kysely";
 import type { DatabaseSchema } from "../../database/schema.js";
 import { hashPassword, verifyPassword } from "./password.js";
+import { sessionCookieOptions } from "../../config/features.js";
 import { hashSessionToken, readCookie, sessionCookieName, sessionDurationSeconds, type ResolveSessionUser } from "./session.js";
 
-export function registerAuthRoutes(app: Express, database: Kysely<DatabaseSchema>, resolveUser: ResolveSessionUser) {
+export function registerAuthRoutes(
+  app: Express,
+  database: Kysely<DatabaseSchema>,
+  resolveUser: ResolveSessionUser,
+  cookieOptions = sessionCookieOptions(),
+) {
   app.post("/api/auth/login", async (request, response) => {
     const username = typeof request.body?.username === "string" ? request.body.username.trim() : "";
     const password = typeof request.body?.password === "string" ? request.body.password : "";
@@ -33,10 +39,7 @@ export function registerAuthRoutes(app: Express, database: Kysely<DatabaseSchema
       .execute();
 
     response.cookie(sessionCookieName, token, {
-      httpOnly: true,
-      sameSite: "strict",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
+      ...cookieOptions,
       maxAge: sessionDurationSeconds * 1000,
     });
     response.json({ user: { id: user.id, username: user.username, isAdmin: Boolean(user.isAdmin) } });
@@ -54,7 +57,7 @@ export function registerAuthRoutes(app: Express, database: Kysely<DatabaseSchema
   app.post("/api/auth/logout", async (request, response) => {
     const token = readCookie(request, sessionCookieName);
     if (token) await database.deleteFrom("sessions").where("id", "=", hashSessionToken(token)).execute();
-    response.clearCookie(sessionCookieName, { httpOnly: true, sameSite: "strict", path: "/" });
+    response.clearCookie(sessionCookieName, cookieOptions);
     response.status(204).end();
   });
 

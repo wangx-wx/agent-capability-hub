@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, errorMessage } from "../lib/api";
+import { API_BASE_URL, api, apiUrl, errorMessage } from "../lib/api";
 import type { AgentWorkspace, ApprovalDecision, CodingAgent, Discussion, DiscussionDetail, AgentRun, DiscussionMessage, AgentAssignment, PendingApproval, RunDetail, RunEvent } from "../types/agents";
 
 export function useAgentDiscussions(routeDiscussionId = "", onSelectDiscussion?: (id: string) => void) {
@@ -40,7 +40,9 @@ export function useAgentDiscussions(routeDiscussionId = "", onSelectDiscussion?:
     if (!selected) return;
     let active = true, received = false;
     const controller = new AbortController();
-    const stream = new EventSource(`/api/agent-discussions/${selected}/events`);
+    const stream = new EventSource(apiUrl(`/api/agent-discussions/${selected}/events`), {
+      withCredentials: Boolean(API_BASE_URL),
+    });
     stream.onopen = () => { if (active) setConnected(true); };
     stream.addEventListener("snapshot", (event) => {
       if (!active) return;

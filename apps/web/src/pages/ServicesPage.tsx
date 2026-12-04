@@ -22,7 +22,7 @@ import { ServiceOnboardingDrawer } from "../components/domain/ServiceOnboardingD
 import { SyncPreviewModal } from "../components/domain/SyncPreviewModal";
 import type { Service } from "../types";
 
-export function ServicesPage({ isAdmin = true }: { isAdmin?: boolean }) {
+export function ServicesPage({ isAdmin = true, mcpOrigin }: { isAdmin?: boolean; mcpOrigin?: string }) {
   const readOnly = !isAdmin;
   const catalog = useServicesCatalog(isAdmin);
   const [onboarding, setOnboarding] = useState<{ open: boolean; sessionKey: number; target?: Service }>({
@@ -256,6 +256,7 @@ export function ServicesPage({ isAdmin = true }: { isAdmin?: boolean }) {
         tools={catalog.tools}
         loadingTools={catalog.loadingTools}
         busyAction={catalog.drawerBusyAction}
+        mcpOrigin={mcpOrigin}
         externalModalOpen={
           Boolean(editingService) || onboarding.open || catalog.syncModal.open || Boolean(deleteTarget)
         }

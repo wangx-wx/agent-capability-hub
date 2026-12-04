@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, RefreshCw, Server, Shield, Terminal, Users } from "lucide-react";
-import { api, isAbortError } from "../lib/api";
+import { api, isAbortError, resolveMcpOrigin } from "../lib/api";
 import type { HealthState } from "../hooks/useHealth";
 import { PageHeader } from "../components/layout/PageHeader";
 import { UsageCard } from "../components/UsageCard";
@@ -11,6 +11,7 @@ interface OverviewPageProps {
   user: SessionUser;
   health: HealthState;
   healthRefreshing: boolean;
+  mcpOrigin?: string;
   onRefreshHealth: () => Promise<void> | void;
   onNavigate: (view: ViewId) => void;
 }
@@ -21,6 +22,7 @@ export function OverviewPage({
   user,
   health,
   healthRefreshing,
+  mcpOrigin,
   onRefreshHealth,
   onNavigate,
 }: OverviewPageProps) {
@@ -74,7 +76,7 @@ export function OverviewPage({
   const activeKeyCount = keys.filter(
     (key) => !key.revokedAt && (!key.expiresAt || key.expiresAt > nowIso),
   ).length;
-  const mcpEndpoint = `${window.location.origin}/mcp`;
+  const mcpEndpoint = `${mcpOrigin ?? resolveMcpOrigin()}/mcp`;
 
   const apiBadge =
     health.status === "loading"

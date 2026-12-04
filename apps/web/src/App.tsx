@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { api, setUnauthorizedHandler } from "./lib/api";
+import { api, resolveMcpOrigin, setUnauthorizedHandler } from "./lib/api";
 import { useHashRoute } from "./lib/router";
 import { useHealth } from "./hooks/useHealth";
 import { ThemeProvider } from "./hooks/useTheme";
@@ -25,6 +25,7 @@ import type { SecretReveal, SessionUser } from "./types";
 export default function App() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [agentCollaborationEnabled, setAgentCollaborationEnabled] = useState(true);
+  const [mcpPublicOrigin, setMcpPublicOrigin] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [reveal, setReveal] = useState<SecretReveal | null>(null);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
@@ -60,12 +61,17 @@ export default function App() {
   useEffect(() => {
     void Promise.allSettled([
       api<{ user: SessionUser }>("/api/auth/me"),
-      api<{ agentCollaboration?: boolean }>("/api/features"),
+      api<{ agentCollaboration?: boolean; mcpPublicOrigin?: string | null }>("/api/features"),
     ])
       .then(([meResult, featuresResult]) => {
         setUser(meResult.status === "fulfilled" ? meResult.value.user : null);
-        if (featuresResult.status === "fulfilled" && typeof featuresResult.value.agentCollaboration === "boolean") {
-          setAgentCollaborationEnabled(featuresResult.value.agentCollaboration);
+        if (featuresResult.status === "fulfilled") {
+          if (typeof featuresResult.value.agentCollaboration === "boolean") {
+            setAgentCollaborationEnabled(featuresResult.value.agentCollaboration);
+          }
+          if (featuresResult.value.mcpPublicOrigin !== undefined) {
+            setMcpPublicOrigin(featuresResult.value.mcpPublicOrigin);
+          }
         }
       })
       .finally(() => setLoading(false));
@@ -140,11 +146,14 @@ export default function App() {
                 user={user}
                 health={health}
                 healthRefreshing={healthRefreshing}
+                mcpOrigin={resolveMcpOrigin(mcpPublicOrigin)}
                 onRefreshHealth={refreshHealth}
                 onNavigate={(nextView) => navigate(nextView)}
               />
             )}
-            {route.view === "services" && <ServicesPage isAdmin={user.isAdmin} />}
+            {route.view === "services" && (
+              <ServicesPage isAdmin={user.isAdmin} mcpOrigin={resolveMcpOrigin(mcpPublicOrigin)} />
+            )}
             {route.view === "skill-sources" && user.isAdmin && <SkillSourcesPage />}
             {route.view === "audit" && <AuditPage />}
             {route.view === "users" && user.isAdmin && (

@@ -43,7 +43,7 @@ describe("AGENT_COLLABORATION_ENABLED feature flag", () => {
     const app = createApp(database);
     const features = await request(app).get("/api/features");
     expect(features.status).toBe(200);
-    expect(features.body).toEqual({ agentCollaboration: true });
+    expect(features.body).toEqual({ agentCollaboration: true, mcpPublicOrigin: null });
 
     const workspaces = await request(app).get("/api/agent-workspaces");
     expect(workspaces.status).toBe(200);
@@ -61,7 +61,7 @@ describe("AGENT_COLLABORATION_ENABLED feature flag", () => {
 
     const features = await request(app).get("/api/features");
     expect(features.status).toBe(200);
-    expect(features.body).toEqual({ agentCollaboration: false });
+    expect(features.body).toEqual({ agentCollaboration: false, mcpPublicOrigin: null });
 
     for (const path of [
       "/api/agent-workspaces",

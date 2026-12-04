@@ -8,7 +8,13 @@ import { registerServiceRoutes } from "./modules/services/routes.js";
 import { McpSources } from "./modules/mcp/sources.js";
 import { registerAuditRoutes } from "./modules/audit/routes.js";
 import { gatewayLimits } from "./config/limits.js";
-import { isAgentCollaborationEnabled } from "./config/features.js";
+import {
+  isAgentCollaborationEnabled,
+  parseOriginList,
+  resolveMcpPublicOrigin,
+  sessionCookieOptions,
+  type SessionCookieSameSite,
+} from "./config/features.js";
 import { registerImportRoutes } from "./modules/imports/routes.js";
 import { getSessionUser } from "./modules/auth/session.js";
 import { registerAuthRoutes } from "./modules/auth/routes.js";
@@ -30,21 +36,55 @@ const AGENT_ROUTE_PATHS = [
 
 export function createApp(
   database: Kysely<DatabaseSchema>,
-  options: McpOptions & { skills?: SkillOptions; agents?: DiscussionOptions; agentCollaborationEnabled?: boolean } = {},
+  options: McpOptions & {
+    skills?: SkillOptions;
+    agents?: DiscussionOptions;
+    agentCollaborationEnabled?: boolean;
+    mcpPublicOrigin?: string | null;
+    corsAllowedOrigins?: string[];
+    sessionCookieSameSite?: SessionCookieSameSite;
+  } = {},
 ) {
   const app = express();
   const limits = gatewayLimits(options.limits);
   const agentCollaborationEnabled = options.agentCollaborationEnabled ?? isAgentCollaborationEnabled();
+  const mcpPublicOrigin =
+    options.mcpPublicOrigin !== undefined
+      ? resolveMcpPublicOrigin(options.mcpPublicOrigin ?? "")
+      : resolveMcpPublicOrigin();
+  const corsOrigins = new Set(
+    (options.corsAllowedOrigins ?? parseOriginList()).map((item) => item.trim().replace(/\/+$/, "")),
+  );
+  const cookieOptions = sessionCookieOptions(options.sessionCookieSameSite);
+
+  if (corsOrigins.size > 0) {
+    app.use("/api", (request, response, next) => {
+      const origin = request.get("Origin")?.trim().replace(/\/+$/, "");
+      if (origin && corsOrigins.has(origin)) {
+        response.setHeader("Access-Control-Allow-Origin", origin);
+        response.setHeader("Access-Control-Allow-Credentials", "true");
+        response.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+        response.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+        response.append("Vary", "Origin");
+        if (request.method === "OPTIONS") {
+          response.status(204).end();
+          return;
+        }
+      }
+      next();
+    });
+  }
+
   app.use("/mcp", express.json({ limit: limits.requestBytes }));
   app.use(express.json({ limit: Math.max(limits.requestBytes, limits.importBytes * 6) + 65536 }));
 
   const resolveUser = (request: express.Request) => getSessionUser(database, request);
-  registerAuthRoutes(app, database, resolveUser);
+  registerAuthRoutes(app, database, resolveUser, cookieOptions);
   registerRoleRoutes(app, database, resolveUser);
   registerUserRoutes(app, database, resolveUser);
 
   app.get("/api/features", (_request, response) => {
-    response.json({ agentCollaboration: agentCollaborationEnabled });
+    response.json({ agentCollaboration: agentCollaborationEnabled, mcpPublicOrigin });
   });
 
   let closeAgents: () => Promise<void> = async () => {};
