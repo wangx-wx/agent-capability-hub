@@ -12,6 +12,7 @@ import {
   type PermissionMode,
   type TeamPromptPreview,
 } from "../types/agents";
+import { AGENT_VISUAL_THEMES, AgentAvatar } from "./AgentBrandIcon";
 import { Badge, Button, CopyButton, Field, Input, Modal, Select, Textarea, cn } from "./ui";
 
 interface PromptDefaultsResponse {
@@ -173,72 +174,85 @@ export function AgentCreateTaskModal({
             <p className="text-xs text-[var(--text-tertiary)]">提示：Pi 原生不支持逐条工具审批，将按自主模式执行。</p>
           )}
 
-          <fieldset className="space-y-2">
-            <legend className="font-medium text-[13px] mb-2">参与 Agent（1–4 位）</legend>
-            {agents.map(agent => {
-              const selected = chosen.includes(agent.kind);
-              const promptValue = prompts[agent.kind] ?? "";
-              return (
-                <div key={agent.kind} className="rounded-md border border-[var(--border-subtle)] p-3 space-y-2">
-                  <div className="flex items-center gap-2 text-[13px]">
-                    <label className="flex gap-2 items-center flex-1 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        aria-label={`选择 ${agent.name}`}
-                        checked={selected}
-                        disabled={!agent.installed}
-                        onChange={event => setChosen(list => event.target.checked ? [...list, agent.kind] : list.filter(kind => kind !== agent.kind))}
-                      />
-                      <span>{agent.name}</span>
-                    </label>
-                    {selected && (
-                      <button
-                        type="button"
-                        aria-label={`预览新建任务 ${agent.name} 提示词`}
-                        disabled={previewLoading === agent.kind}
-                        onClick={() => void openPreview(agent.kind)}
-                        className="inline-flex items-center gap-1 text-[11px] text-[var(--primary)] hover:underline cursor-pointer disabled:opacity-50"
-                      >
-                        <Eye size={12} />{previewLoading === agent.kind ? "加载中…" : "预览提示词"}
-                      </button>
+          <fieldset className="space-y-2.5">
+            <legend className="font-semibold text-[13px] mb-2">参与 Agent（1–4 位）</legend>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {agents.map(agent => {
+                const selected = chosen.includes(agent.kind);
+                const promptValue = prompts[agent.kind] ?? "";
+                const theme = AGENT_VISUAL_THEMES[agent.kind];
+                return (
+                  <div
+                    key={agent.kind}
+                    style={selected ? { borderColor: theme.borderVar, background: theme.softVar } : undefined}
+                    className={cn(
+                      "rounded-xl border p-3 space-y-2.5 transition-all",
+                      !selected && "border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 hover:border-[var(--border-strong)]",
                     )}
-                    <span className="text-[11px] text-[var(--text-tertiary)]">{agent.installed ? "已安装" : "未找到"}</span>
-                  </div>
-                  {selected && (
-                    <>
-                      <Input aria-label={`${agent.name} 职责`} value={roles[agent.kind]} onChange={event => setRoles(values => ({ ...values, [agent.kind]: event.target.value }))} placeholder={DEFAULT_AGENT_ROLE} />
-                      <div className="flex flex-wrap gap-1">
-                        {ROLE_PRESETS.map(preset => (
-                          <button
-                            key={preset}
-                            type="button"
-                            onClick={() => setRoles(values => ({ ...values, [agent.kind]: preset }))}
-                            className={cn(
-                              "px-2 py-0.5 rounded-full text-[11px] border transition-colors cursor-pointer",
-                              roles[agent.kind] === preset
-                                ? "border-[var(--primary)]/50 bg-[var(--accent-soft)] text-[var(--primary)]"
-                                : "border-[var(--border-subtle)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]",
-                            )}
-                          >
-                            {preset}
-                          </button>
-                        ))}
-                      </div>
-                      <details className="text-xs">
-                        <summary className="cursor-pointer text-[var(--text-tertiary)]">编辑 {agent.name} 协作提示词</summary>
-                        <Textarea
-                          aria-label={`${agent.name} 协作提示词`}
-                          className="mt-2 min-h-[68px] text-xs"
-                          value={promptValue}
-                          placeholder="可选：补充针对该成员的额外工作要求（将追加在团队基础协议之后，不覆盖团队规则）"
-                          onChange={event => setPrompts(values => ({ ...values, [agent.kind]: event.target.value }))}
+                  >
+                    <div className="flex items-center gap-2 text-[13px]">
+                      <label className="flex gap-2 items-center flex-1 min-w-0 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          aria-label={`选择 ${agent.name}`}
+                          checked={selected}
+                          disabled={!agent.installed}
+                          onChange={event => setChosen(list => event.target.checked ? [...list, agent.kind] : list.filter(kind => kind !== agent.kind))}
                         />
-                      </details>
-                    </>
-                  )}
-                </div>
-              );
-            })}
+                        <AgentAvatar kind={agent.kind} size="sm" />
+                        <span className="font-semibold truncate">{agent.name}</span>
+                      </label>
+                      {selected && (
+                        <button
+                          type="button"
+                          aria-label={`预览新建任务 ${agent.name} 提示词`}
+                          disabled={previewLoading === agent.kind}
+                          onClick={() => void openPreview(agent.kind)}
+                          className="inline-flex items-center gap-1 text-[11px] text-[var(--primary)] hover:underline cursor-pointer disabled:opacity-50 shrink-0"
+                        >
+                          <Eye size={12} />{previewLoading === agent.kind ? "加载中…" : "预览"}
+                        </button>
+                      )}
+                      {!selected && (
+                        <span className="text-[11px] text-[var(--text-tertiary)] shrink-0">{agent.installed ? "已安装" : "未找到"}</span>
+                      )}
+                    </div>
+                    {selected && (
+                      <>
+                        <Input aria-label={`${agent.name} 职责`} value={roles[agent.kind]} onChange={event => setRoles(values => ({ ...values, [agent.kind]: event.target.value }))} placeholder={DEFAULT_AGENT_ROLE} />
+                        <div className="flex flex-wrap gap-1">
+                          {ROLE_PRESETS.map(preset => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setRoles(values => ({ ...values, [agent.kind]: preset }))}
+                              className={cn(
+                                "px-2 py-0.5 rounded-full text-[10.5px] border transition-colors cursor-pointer",
+                                roles[agent.kind] === preset
+                                  ? "border-[var(--primary)]/50 bg-[var(--bg-surface)] text-[var(--primary)] font-medium"
+                                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]",
+                              )}
+                            >
+                              {preset}
+                            </button>
+                          ))}
+                        </div>
+                        <details className="text-xs">
+                          <summary className="cursor-pointer text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]">编辑 {agent.name} 协作提示词</summary>
+                          <Textarea
+                            aria-label={`${agent.name} 协作提示词`}
+                            className="mt-2 min-h-[68px] text-xs"
+                            value={promptValue}
+                            placeholder="可选：补充针对该成员的额外工作要求（将追加在团队基础协议之后，不覆盖团队规则）"
+                            onChange={event => setPrompts(values => ({ ...values, [agent.kind]: event.target.value }))}
+                          />
+                        </details>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </fieldset>
 
           <details className="rounded-md border border-[var(--border-subtle)] px-3 py-2 text-xs">

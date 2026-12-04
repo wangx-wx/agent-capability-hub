@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ChevronRight, Folder, FolderOpen, MessageSquarePlus, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
 import type { AgentWorkspace, Discussion } from "../types/agents";
+import { AgentAvatar } from "./AgentBrandIcon";
 import { Button, cn } from "./ui";
 
 const COLLAPSED_KEY = "ach.collapsedProjects";
@@ -221,21 +222,21 @@ export function AgentWorkspaceSidebar({
               </div>
 
               {!isCollapsed && (
-                <div className="pl-3 space-y-0.5">
+                <div className="relative pl-3 space-y-0.5 before:content-[''] before:absolute before:left-[13px] before:top-1 before:bottom-1.5 before:w-px before:bg-[var(--border-subtle)]">
                   {tasks.map(task => {
                     const active = selectedTaskId === task.id;
                     return (
                       <div
                         key={task.id}
                         className={cn(
-                          "group relative rounded-xl flex items-center gap-1.5 transition-all",
+                          "group relative rounded-xl flex items-center gap-1.5 transition-all border",
                           active
-                            ? "bg-[var(--bg-canvas)] text-[var(--text-primary)] font-medium shadow-xs ring-1 ring-[var(--border-subtle)]"
-                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]/70 hover:text-[var(--text-primary)]",
+                            ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium shadow-[var(--shadow-xs)] border-[var(--accent-border)]"
+                            : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]/75 hover:text-[var(--text-primary)]",
                         )}
                       >
                         {active && (
-                          <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[var(--primary)]" />
+                          <span style={{ background: "var(--brand-gradient)" }} className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full" />
                         )}
                         <button
                           type="button"
@@ -245,6 +246,7 @@ export function AgentWorkspaceSidebar({
                           className="flex-1 min-w-0 text-left pl-3 pr-1 py-2 text-[12px] cursor-pointer flex items-center gap-2"
                         >
                           <StatusIndicator status={task.status} />
+                          <AgentAvatar kind={task.hostKind} size="xs" />
                           <span className="truncate flex-1">{task.title}</span>
                         </button>
                         <div className="relative shrink-0 pr-2 flex items-center">
@@ -285,9 +287,10 @@ export function AgentWorkspaceSidebar({
           <button
             type="button"
             onClick={() => onCreateTask(activeProject.id)}
-            className="w-full flex items-center justify-center gap-1.5 h-8 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 hover:bg-[var(--accent-soft)] hover:border-[var(--primary)]/40 hover:text-[var(--primary)] text-xs font-medium text-[var(--text-secondary)] transition-all cursor-pointer"
+            style={{ background: "var(--brand-soft-gradient)" }}
+            className="w-full flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-[var(--accent-border)] hover:brightness-105 text-xs font-semibold text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-all cursor-pointer"
           >
-            <MessageSquarePlus size={13} />
+            <MessageSquarePlus size={13} className="text-[var(--primary)] shrink-0" />
             <span className="truncate">新建群聊 · {activeProject.name}</span>
           </button>
         </div>
