@@ -29,14 +29,24 @@ const statusDot = (status: string) => {
   return "bg-[var(--text-tertiary)]/40";
 };
 
-export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser | null; onWorkspace: () => void }) {
-  const state = useAgentDiscussions();
+export function AgentDiscussionsPage({
+  user,
+  discussionId,
+  onSelectDiscussion,
+  onWorkspace,
+}: {
+  user: SessionUser | null;
+  discussionId?: string;
+  onSelectDiscussion?: (id: string) => void;
+  onWorkspace: () => void;
+}) {
+  const state = useAgentDiscussions(discussionId ?? "", onSelectDiscussion);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem("ach.projectsSidebar") !== "closed");
-  const [inspectorOpen, setInspectorOpen] = useState(() => localStorage.getItem("ach.inspector") === "open");
-  const [projectId, setProjectId] = useState(() => localStorage.getItem("ach.project") ?? "");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [projectId, setProjectId] = useState("");
   const [name, setName] = useState("");
   const [path, setPath] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
@@ -52,42 +62,28 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const attempt = (work: Promise<unknown>) => { void work.catch(() => undefined); };
 
   useEffect(() => {
-    if (topic) { setProjectId(topic.workspaceId); localStorage.setItem("ach.project", topic.workspaceId); }
+    if (topic) setProjectId(topic.workspaceId);
   }, [topic?.workspaceId]);
 
   useEffect(() => {
-    if (!topic || !detail) return;
-    const saved = localStorage.getItem(`ach.view.${topic.id}`) as ActiveView | null;
-    if (saved === "timeline" || detail.members.some(item => item.kind === saved)) setActiveView(saved!);
-    else setActiveView("timeline");
+    setActiveView("timeline");
   }, [topic?.id]);
 
   useEffect(() => {
     if (state.workspaces.length && !state.workspaces.some(item => item.id === projectId)) setProjectId(state.workspaces[0].id);
   }, [state.workspaces, projectId]);
 
-  const toggleSidebar = () => {
-    setSidebarOpen(prev => {
-      const next = !prev;
-      localStorage.setItem("ach.projectsSidebar", next ? "open" : "closed");
-      return next;
-    });
-  };
-
-  const setInspector = (next: boolean) => {
-    setInspectorOpen(next);
-    localStorage.setItem("ach.inspector", next ? "open" : "closed");
-  };
-
+  const toggleSidebar = () => setSidebarOpen(prev => !prev);
+  const setInspector = (next: boolean) => setInspectorOpen(next);
   const toggleInspector = () => setInspector(!inspectorOpen);
 
   const openCreate = (id: string) => { setWorkspaceId(id); setCreateOpen(true); setMobileOpen(false); };
-  const selectView = (view: ActiveView) => { setActiveView(view); if (topic) localStorage.setItem(`ach.view.${topic.id}`, view); };
+  const selectView = (view: ActiveView) => setActiveView(view);
 
   const saveWorkspace = (event: FormEvent) => {
     event.preventDefault();
     attempt(state.saveWorkspace(name, path).then(value => {
-      setWorkspaceOpen(false); setName(""); setPath(""); setProjectId(value.id); localStorage.setItem("ach.project", value.id); state.select("");
+      setWorkspaceOpen(false); setName(""); setPath(""); setProjectId(value.id); state.select("");
     }));
   };
 
@@ -135,9 +131,9 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
     if (!deleteTarget) return;
     const work = deleteTarget.type === "workspace"
       ? state.removeWorkspace(deleteTarget.id).then(() => {
-        if (projectId === deleteTarget.id) { setProjectId(""); localStorage.removeItem("ach.project"); }
+        if (projectId === deleteTarget.id) setProjectId("");
       })
-      : state.removeDiscussion(deleteTarget.id).then(() => { localStorage.removeItem(`ach.view.${deleteTarget.id}`); });
+      : state.removeDiscussion(deleteTarget.id);
     attempt(work.then(() => setDeleteTarget(null)));
   };
 
@@ -149,7 +145,6 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
       selectedTaskId={state.selected}
       onSelectProject={id => {
         setProjectId(id);
-        localStorage.setItem("ach.project", id);
         if (topic?.workspaceId !== id) state.select("");
       }}
       onSelectTask={id => { state.select(id); setMobileOpen(false); }}

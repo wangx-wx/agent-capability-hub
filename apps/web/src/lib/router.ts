@@ -4,6 +4,7 @@ import type { ViewId } from "../types";
 export interface RouteState {
   view: ViewId;
   keyOwnerId?: string;
+  discussionId?: string;
 }
 
 const ADMIN_VIEWS = new Set<ViewId>(["users", "roles", "skill-sources"]);
@@ -29,6 +30,9 @@ export function parseHashRoute(hash: string): RouteState {
   if (segments[0] === "users" && segments.length === 3 && segments[2] === "keys") {
     return { view: "keys", keyOwnerId: decodeURIComponent(segments[1]) };
   }
+  if (segments[0] === "agent-discussions" && segments.length >= 2) {
+    return { view: "agent-discussions", discussionId: decodeURIComponent(segments[1]) };
+  }
   const candidate = segments[0] as ViewId;
   if (ALL_VIEWS.has(candidate)) {
     return { view: candidate };
@@ -37,9 +41,12 @@ export function parseHashRoute(hash: string): RouteState {
 }
 
 /** Formats a RouteState into a canonical hash URL. */
-export function buildHashRoute(view: ViewId, keyOwnerId?: string): string {
+export function buildHashRoute(view: ViewId, keyOwnerId?: string, discussionId?: string): string {
   if (view === "keys" && keyOwnerId) {
     return `#/users/${encodeURIComponent(keyOwnerId)}/keys`;
+  }
+  if (view === "agent-discussions" && discussionId) {
+    return `#/agent-discussions/${encodeURIComponent(discussionId)}`;
   }
   return `#/${view}`;
 }
@@ -70,7 +77,7 @@ export function useHashRoute(isAdmin: boolean, guardActive = true) {
       }
       const next = normalizeForUser(parsed, isAdmin);
       if (next.view !== "skills" || window.location.hash) {
-        const targetHash = buildHashRoute(next.view, next.keyOwnerId);
+        const targetHash = buildHashRoute(next.view, next.keyOwnerId, next.discussionId);
         if (window.location.hash !== targetHash) {
           window.history.replaceState(null, "", targetHash);
         }
@@ -88,12 +95,12 @@ export function useHashRoute(isAdmin: boolean, guardActive = true) {
         ? "Agent Hub · Skills 广场"
         : `${VIEW_TITLES[route.view]} · Agent 能力中台`;
     window.scrollTo(0, 0);
-  }, [route.view, route.keyOwnerId]);
+  }, [route.view, route.keyOwnerId, route.discussionId]);
 
   const navigate = useCallback(
-    (view: ViewId, keyOwnerId?: string) => {
-      const next = normalizeForUser({ view, keyOwnerId }, isAdmin);
-      const targetHash = buildHashRoute(next.view, next.keyOwnerId);
+    (view: ViewId, keyOwnerId?: string, discussionId?: string) => {
+      const next = normalizeForUser({ view, keyOwnerId, discussionId }, isAdmin);
+      const targetHash = buildHashRoute(next.view, next.keyOwnerId, next.discussionId);
       setRoute(next);
       if (window.location.hash !== targetHash) {
         window.location.hash = targetHash;

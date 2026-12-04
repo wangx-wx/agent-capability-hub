@@ -4,16 +4,6 @@ import { AGENT_NAMES, STATUS_NAMES, type AgentWorkspace, type Discussion } from 
 import { AgentAvatar } from "./AgentBrandIcon";
 import { Button, cn } from "./ui";
 
-const COLLAPSED_KEY = "ach.collapsedProjects";
-
-function readCollapsed(): Record<string, boolean> {
-  try {
-    return JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? "{}") as Record<string, boolean>;
-  } catch {
-    return {};
-  }
-}
-
 function compactPath(fullPath: string): string {
   const parts = fullPath.split("/").filter(Boolean);
   if (parts.length <= 2) return fullPath;
@@ -77,14 +67,10 @@ export function AgentWorkspaceSidebar({
   onDeleteTask,
 }: AgentWorkspaceSidebarProps) {
   const [query, setQuery] = useState("");
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(readCollapsed);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   const toggleProject = (id: string) => {
-    setCollapsed(prev => {
-      const next = { ...prev, [id]: !prev[id] };
-      localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next));
-      return next;
-    });
+    setCollapsed(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
   const normalizedQuery = query.trim().toLowerCase();

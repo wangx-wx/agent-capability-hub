@@ -95,9 +95,10 @@ test("projects own their tasks with dual timeline and collapsible native transcr
   await expect(piTranscript.locator("img[alt='read 图片结果 1']")).toBeVisible();
   await page.getByRole("tab", { name: "Claude Code", exact: true }).click();
 
+  await expect(page).toHaveURL(/#\/agent-discussions\/[^/]+$/);
   await page.reload();
-  await expect(page.getByRole("tab", { name: "Claude Code", exact: true })).toHaveAttribute("aria-selected", "true");
-  await expect(transcript).toContainText("我正在检查后端接口。");
+  await expect(page.getByRole("tab", { name: "协作主线", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("region", { name: "协作主线", exact: true })).toContainText("异步回调需要幂等处理");
 
   await page.getByLabel("补充要求").fill("@cl");
   await expect(page.getByRole("listbox", { name: "成员 @ 补全" })).toContainText("@claude");

@@ -183,11 +183,8 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.localStorage.getItem("ach_sidebar_collapsed") === "true");
-  const toggleSidebar = () => setSidebarCollapsed((current) => {
-    window.localStorage.setItem("ach_sidebar_collapsed", String(!current));
-    return !current;
-  });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const toggleSidebar = () => setSidebarCollapsed((current) => !current);
 
   const navGroups: NavGroup[] = user.isAdmin
     ? [

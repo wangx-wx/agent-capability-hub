@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "../lib/api";
 import type { AgentWorkspace, ApprovalDecision, CodingAgent, Discussion, DiscussionDetail, AgentRun, DiscussionMessage, AgentAssignment, PendingApproval, RunDetail, RunEvent } from "../types/agents";
 
-export function useAgentDiscussions() {
+export function useAgentDiscussions(routeDiscussionId = "", onSelectDiscussion?: (id: string) => void) {
   const [workspaces, setWorkspaces] = useState<AgentWorkspace[]>([]);
   const [agents, setAgents] = useState<CodingAgent[]>([]);
   const [topics, setTopics] = useState<Discussion[]>([]);
-  const [selected, setSelected] = useState(() => localStorage.getItem("ach.discussion") ?? "");
+  const [selected, setSelected] = useState(routeDiscussionId);
   const [detail, setDetail] = useState<DiscussionDetail | null>(null);
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(false);
@@ -18,17 +18,22 @@ export function useAgentDiscussions() {
     setTopics((list) => list.some((topic) => topic.id === value.discussion.id)
       ? list.map((topic) => topic.id === value.discussion.id ? value.discussion : topic) : [value.discussion, ...list]);
   }, []);
-  const select = useCallback((id: string) => { setSelected(id); localStorage.setItem("ach.discussion", id); }, []);
+  const select = useCallback((id: string) => {
+    setSelected(id);
+    onSelectDiscussion?.(id);
+  }, [onSelectDiscussion]);
+  useEffect(() => {
+    setSelected(routeDiscussionId);
+  }, [routeDiscussionId]);
   useEffect(() => {
     let active = true;
     void Promise.all([api<{ workspaces: AgentWorkspace[] }>("/api/agent-workspaces"), api<{ agents: CodingAgent[] }>("/api/coding-agents"),
       api<{ discussions: Discussion[] }>("/api/agent-discussions")]).then(([workspace, agent, topic]) => {
       if (!active) return;
       setWorkspaces(workspace.workspaces); setAgents(agent.agents); setTopics(topic.discussions);
-      if (selected && !topic.discussions.some((item) => item.id === selected)) select("");
+      if (routeDiscussionId && !topic.discussions.some((item) => item.id === routeDiscussionId)) select("");
     }).catch((reason) => { if (active) setError(errorMessage(reason)); });
     return () => { active = false; };
-  // The remembered topic is checked only when this page mounts.
   }, []);
   useEffect(() => {
     setDetail(null); setRunDetail(null); setConnected(false);

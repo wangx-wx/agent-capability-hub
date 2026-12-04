@@ -84,7 +84,12 @@ export default function App() {
       ) : route.view === "skills" ? (
         <SkillsPage user={user} onWorkspace={() => navigate("overview")} />
       ) : route.view === "agent-discussions" ? (
-        <AgentDiscussionsPage user={user} onWorkspace={() => navigate("overview")} />
+        <AgentDiscussionsPage
+          user={user}
+          discussionId={route.discussionId}
+          onSelectDiscussion={(id) => navigate("agent-discussions", undefined, id || undefined)}
+          onWorkspace={() => navigate("overview")}
+        />
       ) : !user ? (
         <LoginPage
           onLogin={(loggedIn) => {

@@ -18,10 +18,12 @@ test("administrator can collapse and expand the desktop sidebar", async ({ page 
   await page.getByRole("button", { name: "MCP 服务", exact: true }).hover();
   await expect(page.getByRole("tooltip")).toHaveText("MCP 服务");
   await page.reload();
-  await expect(sidebar).toHaveCSS("width", "72px");
+  await expect(sidebar).toHaveCSS("width", "232px");
   const favicon = await page.request.get("/favicon.svg");
   expect(favicon.ok()).toBe(true);
   expect(await favicon.text()).toContain("M2.97 12.92");
+  await page.getByRole("button", { name: "收起侧栏", exact: true }).click();
+  await expect(sidebar).toHaveCSS("width", "72px");
   await page.getByRole("button", { name: "展开侧栏", exact: true }).click();
   await expect(sidebar).toHaveCSS("width", "232px");
 });
