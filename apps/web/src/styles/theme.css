@@ -65,6 +65,22 @@
   --status-info-bg: #EEF2FF;
   --status-info-border: #C7D2FE;
 
+  /* Agent Signature Tokens */
+  --agent-codex: #4F5BFF;
+  --agent-codex-soft: rgba(79, 91, 255, 0.10);
+  --agent-codex-border: rgba(79, 91, 255, 0.30);
+  --agent-claude: #C86042;
+  --agent-claude-soft: rgba(200, 96, 66, 0.10);
+  --agent-claude-border: rgba(200, 96, 66, 0.30);
+  --agent-antigravity: #2563EB;
+  --agent-antigravity-soft: rgba(37, 99, 235, 0.10);
+  --agent-antigravity-border: rgba(37, 99, 235, 0.30);
+  --agent-pi: #2D7CA1;
+  --agent-pi-soft: rgba(45, 124, 161, 0.10);
+  --agent-pi-border: rgba(45, 124, 161, 0.30);
+  --mission-grid: radial-gradient(rgba(79, 70, 229, 0.10) 1px, transparent 1px);
+  --mission-glow: radial-gradient(58% 45% at 50% 0%, rgba(79, 70, 229, 0.09) 0%, rgba(14, 165, 233, 0.04) 44%, transparent 78%);
+
   --hero-glow: radial-gradient(62% 95% at 50% -15%, rgba(79, 70, 229, 0.14) 0%, rgba(124, 58, 237, 0.06) 44%, rgba(255, 255, 255, 0) 75%);
   --hero-dots: radial-gradient(rgba(99, 102, 241, 0.17) 1px, transparent 1px);
   --search-shadow: 0 12px 32px -12px rgba(79, 70, 229, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
@@ -147,6 +163,22 @@
   --status-info-bg: rgba(99, 102, 241, 0.16);
   --status-info-border: rgba(129, 140, 248, 0.32);
 
+  /* Agent Signature Tokens */
+  --agent-codex: #7A9DFF;
+  --agent-codex-soft: rgba(122, 157, 255, 0.14);
+  --agent-codex-border: rgba(122, 157, 255, 0.36);
+  --agent-claude: #D97757;
+  --agent-claude-soft: rgba(217, 119, 87, 0.14);
+  --agent-claude-border: rgba(217, 119, 87, 0.38);
+  --agent-antigravity: #3186FF;
+  --agent-antigravity-soft: rgba(49, 134, 255, 0.14);
+  --agent-antigravity-border: rgba(49, 134, 255, 0.38);
+  --agent-pi: #4D9ABF;
+  --agent-pi-soft: rgba(77, 154, 191, 0.14);
+  --agent-pi-border: rgba(77, 154, 191, 0.38);
+  --mission-grid: radial-gradient(rgba(129, 140, 248, 0.11) 1px, transparent 1px);
+  --mission-glow: radial-gradient(58% 45% at 50% 0%, rgba(99, 102, 241, 0.15) 0%, rgba(34, 211, 238, 0.05) 42%, transparent 78%);
+
   --hero-glow: radial-gradient(62% 95% at 50% -15%, rgba(99, 102, 241, 0.26) 0%, rgba(139, 92, 246, 0.11) 44%, rgba(11, 14, 20, 0) 75%);
   --hero-dots: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
   --search-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(129, 140, 248, 0.12);
@@ -228,6 +260,34 @@
 
 .ach-pulse {
   animation: ach-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes ach-scan-bar {
+  0% { left: -50%; }
+  100% { left: 110%; }
+}
+
+.ach-mission-stage {
+  background-color: var(--bg-canvas);
+  background-image: var(--mission-glow), var(--mission-grid);
+  background-size: 100% 340px, 24px 24px;
+  background-repeat: no-repeat, repeat;
+}
+
+.ach-live-scan {
+  position: relative;
+  overflow: hidden;
+}
+
+.ach-live-scan::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -50%;
+  width: 50%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--live-accent, var(--primary)), transparent);
+  animation: ach-scan-bar 2.2s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
