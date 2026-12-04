@@ -160,6 +160,7 @@ See [`.env.example`](./.env.example) for the full template:
 | `ADMIN_PASSWORD` | — | Initial admin password (required; use a strong random secret) |
 | `API_HOST` | `0.0.0.0` | API server bind host |
 | `API_PORT` | `3100` | API server bind port |
+| `AGENT_COLLABORATION_ENABLED` | `true` | Enable the local Agent collaboration workbench (`true` to enable, `false` to disable without loading backend agent routes/resources or the frontend workbench bundle) |
 | `DATABASE_DIALECT` | `sqlite` | Database type: `sqlite` or `postgres` |
 | `DATABASE_PATH` | `data/agent-capability-hub.sqlite` | SQLite database file path (SQLite only; optional) |
 | `DATABASE_URL` | — | PostgreSQL connection string (required when `DATABASE_DIALECT=postgres`) |

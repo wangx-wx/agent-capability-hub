@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, setUnauthorizedHandler } from "./lib/api";
 import { useHashRoute } from "./lib/router";
@@ -17,11 +17,14 @@ import { RolesPage } from "./pages/RolesPage";
 import { KeysPage } from "./pages/KeysPage";
 import { SkillsPage } from "./pages/SkillsPage";
 import { SkillSourcesPage } from "./pages/SkillSourcesPage";
-import { AgentDiscussionsPage } from "./pages/AgentDiscussionsPage";
+const AgentDiscussionsPage = lazy(() =>
+  import("./pages/AgentDiscussionsPage").then((module) => ({ default: module.AgentDiscussionsPage })),
+);
 import type { SecretReveal, SessionUser } from "./types";
 
 export default function App() {
   const [user, setUser] = useState<SessionUser | null>(null);
+  const [agentCollaborationEnabled, setAgentCollaborationEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
   const [reveal, setReveal] = useState<SecretReveal | null>(null);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
@@ -30,7 +33,11 @@ export default function App() {
   const userRef = useRef<SessionUser | null>(null);
   userRef.current = user;
 
-  const { route, navigate } = useHashRoute(Boolean(user?.isAdmin), !loading && Boolean(user));
+  const { route, navigate } = useHashRoute(
+    Boolean(user?.isAdmin),
+    !loading && Boolean(user),
+    agentCollaborationEnabled,
+  );
   const { health, refreshing: healthRefreshing, refresh: refreshHealth } = useHealth(Boolean(user));
 
   const resetSessionState = useCallback(() => {
@@ -51,9 +58,16 @@ export default function App() {
   }, [resetSessionState]);
 
   useEffect(() => {
-    void api<{ user: SessionUser }>("/api/auth/me")
-      .then((result) => setUser(result.user))
-      .catch(() => setUser(null))
+    void Promise.allSettled([
+      api<{ user: SessionUser }>("/api/auth/me"),
+      api<{ agentCollaboration?: boolean }>("/api/features"),
+    ])
+      .then(([meResult, featuresResult]) => {
+        setUser(meResult.status === "fulfilled" ? meResult.value.user : null);
+        if (featuresResult.status === "fulfilled" && typeof featuresResult.value.agentCollaboration === "boolean") {
+          setAgentCollaborationEnabled(featuresResult.value.agentCollaboration);
+        }
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -82,14 +96,26 @@ export default function App() {
           正在连接本地实例…
         </div>
       ) : route.view === "skills" ? (
-        <SkillsPage user={user} onWorkspace={() => navigate("overview")} />
-      ) : route.view === "agent-discussions" ? (
-        <AgentDiscussionsPage
+        <SkillsPage
           user={user}
-          discussionId={route.discussionId}
-          onSelectDiscussion={(id) => navigate("agent-discussions", undefined, id || undefined)}
           onWorkspace={() => navigate("overview")}
+          agentCollaborationEnabled={agentCollaborationEnabled}
         />
+      ) : agentCollaborationEnabled && route.view === "agent-discussions" ? (
+        <Suspense
+          fallback={
+            <div className="min-h-screen grid place-items-center bg-[var(--bg-canvas)] text-[13px] text-[var(--text-secondary)]">
+              正在加载 Agent 协作工作台…
+            </div>
+          }
+        >
+          <AgentDiscussionsPage
+            user={user}
+            discussionId={route.discussionId}
+            onSelectDiscussion={(id) => navigate("agent-discussions", undefined, id || undefined)}
+            onWorkspace={() => navigate("overview")}
+          />
+        </Suspense>
       ) : !user ? (
         <LoginPage
           onLogin={(loggedIn) => {

@@ -51,7 +51,10 @@ export function buildHashRoute(view: ViewId, keyOwnerId?: string, discussionId?:
   return `#/${view}`;
 }
 
-function normalizeForUser(route: RouteState, isAdmin: boolean): RouteState {
+function normalizeForUser(route: RouteState, isAdmin: boolean, agentCollaborationEnabled = true): RouteState {
+  if (!agentCollaborationEnabled && route.view === "agent-discussions") {
+    return { view: "skills" };
+  }
   if (!isAdmin && ADMIN_VIEWS.has(route.view)) {
     return { view: "overview" };
   }
@@ -65,17 +68,25 @@ function normalizeForUser(route: RouteState, isAdmin: boolean): RouteState {
  * Synchronizes view state with window.location.hash, enforces admin route
  * guards, resets scroll position on view change, and updates document.title.
  */
-export function useHashRoute(isAdmin: boolean, guardActive = true) {
+export function useHashRoute(isAdmin: boolean, guardActive = true, agentCollaborationEnabled = true) {
   const [route, setRoute] = useState<RouteState>(() => parseHashRoute(window.location.hash));
 
   useEffect(() => {
     const sync = () => {
       const parsed = parseHashRoute(window.location.hash);
+      if (!agentCollaborationEnabled && parsed.view === "agent-discussions") {
+        const fallback: RouteState = { view: "skills" };
+        if (window.location.hash !== "#/skills") {
+          window.history.replaceState(null, "", "#/skills");
+        }
+        setRoute(fallback);
+        return;
+      }
       if (!guardActive) {
         setRoute(parsed);
         return;
       }
-      const next = normalizeForUser(parsed, isAdmin);
+      const next = normalizeForUser(parsed, isAdmin, agentCollaborationEnabled);
       if (next.view !== "skills" || window.location.hash) {
         const targetHash = buildHashRoute(next.view, next.keyOwnerId, next.discussionId);
         if (window.location.hash !== targetHash) {
@@ -87,7 +98,7 @@ export function useHashRoute(isAdmin: boolean, guardActive = true) {
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
-  }, [isAdmin, guardActive]);
+  }, [isAdmin, guardActive, agentCollaborationEnabled]);
 
   useEffect(() => {
     document.title =
@@ -99,7 +110,7 @@ export function useHashRoute(isAdmin: boolean, guardActive = true) {
 
   const navigate = useCallback(
     (view: ViewId, keyOwnerId?: string, discussionId?: string) => {
-      const next = normalizeForUser({ view, keyOwnerId, discussionId }, isAdmin);
+      const next = normalizeForUser({ view, keyOwnerId, discussionId }, isAdmin, agentCollaborationEnabled);
       const targetHash = buildHashRoute(next.view, next.keyOwnerId, next.discussionId);
       setRoute(next);
       if (window.location.hash !== targetHash) {
@@ -108,7 +119,7 @@ export function useHashRoute(isAdmin: boolean, guardActive = true) {
         window.scrollTo(0, 0);
       }
     },
-    [isAdmin],
+    [isAdmin, agentCollaborationEnabled],
   );
 
   return { route, navigate };

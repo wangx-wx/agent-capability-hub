@@ -215,6 +215,7 @@ Agent 协作入口为 `http://localhost:5173/#/agent-discussions`，无需登录
 | `ADMIN_PASSWORD` | — | 初始管理员密码（必填，建议使用高强度随机密码） |
 | `API_HOST` | `0.0.0.0` | API 服务监听地址 |
 | `API_PORT` | `3100` | API 服务监听端口 |
+| `AGENT_COLLABORATION_ENABLED` | `true` | 是否启用本机 Agent 协作工作台：`true` 启用，`false` 关闭（关闭后不加载后端协作路由/调度器及前端协作分包资源） |
 | `DATABASE_DIALECT` | `sqlite` | 数据库类型：`sqlite` 或 `postgres` |
 | `DATABASE_PATH` | `data/agent-capability-hub.sqlite` | SQLite 数据库文件路径（仅 SQLite；可选） |
 | `DATABASE_URL` | — | PostgreSQL 连接字符串（`DATABASE_DIALECT=postgres` 时必填） |

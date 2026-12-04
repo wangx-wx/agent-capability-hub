@@ -8,6 +8,7 @@ import { registerServiceRoutes } from "./modules/services/routes.js";
 import { McpSources } from "./modules/mcp/sources.js";
 import { registerAuditRoutes } from "./modules/audit/routes.js";
 import { gatewayLimits } from "./config/limits.js";
+import { isAgentCollaborationEnabled } from "./config/features.js";
 import { registerImportRoutes } from "./modules/imports/routes.js";
 import { getSessionUser } from "./modules/auth/session.js";
 import { registerAuthRoutes } from "./modules/auth/routes.js";
@@ -18,9 +19,22 @@ import type { SkillOptions } from "./modules/skills/github.js";
 import { registerAgentRoutes } from "./modules/agents/routes.js";
 import type { DiscussionOptions } from "./modules/agents/discussions.js";
 
-export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions & { skills?: SkillOptions; agents?: DiscussionOptions } = {}) {
+const AGENT_ROUTE_PATHS = [
+  "/api/agent-workspaces",
+  "/api/coding-agents",
+  "/api/agent-discussions",
+  "/api/admin/agent-workspaces",
+  "/api/admin/coding-agents",
+  "/api/admin/agent-discussions",
+];
+
+export function createApp(
+  database: Kysely<DatabaseSchema>,
+  options: McpOptions & { skills?: SkillOptions; agents?: DiscussionOptions; agentCollaborationEnabled?: boolean } = {},
+) {
   const app = express();
   const limits = gatewayLimits(options.limits);
+  const agentCollaborationEnabled = options.agentCollaborationEnabled ?? isAgentCollaborationEnabled();
   app.use("/mcp", express.json({ limit: limits.requestBytes }));
   app.use(express.json({ limit: Math.max(limits.requestBytes, limits.importBytes * 6) + 65536 }));
 
@@ -28,7 +42,19 @@ export function createApp(database: Kysely<DatabaseSchema>, options: McpOptions 
   registerAuthRoutes(app, database, resolveUser);
   registerRoleRoutes(app, database, resolveUser);
   registerUserRoutes(app, database, resolveUser);
-  const closeAgents = registerAgentRoutes(app, database, resolveUser, options.agents);
+
+  app.get("/api/features", (_request, response) => {
+    response.json({ agentCollaboration: agentCollaborationEnabled });
+  });
+
+  let closeAgents: () => Promise<void> = async () => {};
+  if (agentCollaborationEnabled) {
+    closeAgents = registerAgentRoutes(app, database, resolveUser, options.agents);
+  } else {
+    app.use(AGENT_ROUTE_PATHS, (_request, response) => {
+      response.status(404).json({ error: "Agent 协作功能已关闭" });
+    });
+  }
 
   app.get("/api/health", async (_request, response) => {
     try {

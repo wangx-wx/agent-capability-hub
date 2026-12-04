@@ -5,7 +5,7 @@
 ## [Unreleased]
 
 ### Added
-- **本机多 Agent 协作工作台**：支持 Codex、Claude Code、Antigravity CLI、Pi 在同一本地项目目录中通过 `@成员` 接力协作，提供 Team Roster Bar 双视角切换、按需任务详情抽屉、角色预设与完整 Prompt 预览、工作区外原生权限审批卡片、单 Agent 原生会话只读解析（含图片渲染），以及一键复制时间线长图与 Markdown 导出。
+- **本机多 Agent 协作工作台**：支持 Codex、Claude Code、Antigravity CLI、Pi 在同一本地项目目录中通过 `@成员` 接力协作，提供 Team Roster Bar 双视角切换、按需任务详情抽屉、角色预设与完整 Prompt 预览、工作区外原生权限审批卡片、单 Agent 原生会话只读解析（含图片渲染），以及一键复制时间线长图与 Markdown 导出；支持通过 `.env` 中的 `AGENT_COLLABORATION_ENABLED` 按需开关（关闭后不加载前后端协作资源）。
 - **双数据库支持**：通过 Kysely 支持 SQLite（零配置默认）与 PostgreSQL。
 - **Agent Skills 广场**：免登录浏览公开 Skills、按仓库/关键词筛选、适配 13+ 主流 Agent 的 `npx skills` 安装命令一键复制，以及 GitHub 来源发现与公私两级可见性管理。
 - **统一 MCP & REST 工具网关**：支持原生 MCP（Streamable HTTP / SSE）差异同步，以及手工定义、OpenAPI 文档与 cURL 导入映射为标准 MCP 工具并在线试调用。

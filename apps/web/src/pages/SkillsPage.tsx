@@ -26,9 +26,11 @@ import type { PlazaSkill } from "../types/skills";
 export function SkillsPage({
   user,
   onWorkspace,
+  agentCollaborationEnabled = true,
 }: {
   user: SessionUser | null;
   onWorkspace: () => void;
+  agentCollaborationEnabled?: boolean;
 }) {
   const [skills, setSkills] = useState<PlazaSkill[]>([]);
   const [query, setQuery] = useState("");
@@ -100,7 +102,12 @@ export function SkillsPage({
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col">
-      <PublicHeader active="skills" user={user} onWorkspace={onWorkspace} />
+      <PublicHeader
+        active="skills"
+        user={user}
+        onWorkspace={onWorkspace}
+        agentCollaborationEnabled={agentCollaborationEnabled}
+      />
 
       <main className="flex-1 flex flex-col">
         {/* Centered website Hero section */}
