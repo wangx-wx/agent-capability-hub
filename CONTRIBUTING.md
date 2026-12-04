@@ -4,9 +4,10 @@
 
 ## 开发环境要求
 
-- **Node.js** 24 LTS
+- **Node.js** 24 LTS（仓库已通过 `.node-version` 指定，推荐使用 nvm / fnm / Volta 自动切换）
 - **pnpm** 11（仓库已声明 `packageManager: pnpm@11.9.0`）
 - 本机 Chrome / Chromium（运行 Playwright 端到端测试时优先复用，可通过 `PLAYWRIGHT_CHROME_PATH` 指定）
+- 编辑器建议启用 `.editorconfig` 支持以保持缩进与换行风格一致
 
 ## 本地启动
 
@@ -17,7 +18,7 @@ cp .env.example .env
 pnpm dev
 ```
 
-- 前端站点：`http://localhost:5173`（默认首页为免登录 Skills 广场，控制台位于 `/#/overview`）
+- 前端站点：`http://localhost:5173`（默认首页为免登录 Skills 广场，Agent 协作工作台位于 `/#/agent-discussions`，管理控制台位于 `/#/overview`）
 - 后端 API：`http://0.0.0.0:3100`
 
 ## 开发流程与规范
