@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, Check, FolderOpen, Loader2, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Play, Plus, Share2, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Check, FolderOpen, Loader2, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Play, Plus, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAgentDiscussions } from "../hooks/useAgentDiscussions";
 import { shareTimelineScreenshot } from "../lib/shareTimeline";
 import { AGENT_NAMES, STATUS_NAMES, type AgentKind } from "../types/agents";
 import { AGENT_VISUAL_THEMES, AgentAvatar, AgentBrandIcon, AgentBrandSprite } from "../components/AgentBrandIcon";
+import { AgentComposer } from "../components/AgentComposer";
 import { AgentCreateTaskModal } from "../components/AgentCreateTaskModal";
 import { AgentRunPanel } from "../components/AgentRunPanel";
 import { AgentTaskInspector } from "../components/AgentTaskInspector";
@@ -100,10 +101,6 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
     attempt(state.send(input, recipient).then(() => setInput("")));
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") { event.preventDefault(); submitMessage(); }
-  };
-
   const download = () => {
     if (!topic?.result) return;
     const url = URL.createObjectURL(new Blob([`# ${topic.title}\n\n${topic.result}\n`], { type: "text/markdown;charset=utf-8" }));
@@ -133,14 +130,6 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
       toast.error("生成协作主线截图失败，请重试");
     }
   };
-
-  const mentionMatch = /(?:^|\s)@([a-z]*)$/i.exec(input);
-  const mentionCandidates = mentionMatch && detail ? detail.members.filter(item => item.kind.startsWith(mentionMatch[1].toLowerCase())) : [];
-  const insertMention = (kind: AgentKind) => setInput(current => current.replace(/@([a-z]*)$/i, `@${kind} `));
-  const appendQuickMention = (kind: AgentKind) => setInput(current => {
-    const prefix = current && !current.endsWith(" ") ? " " : "";
-    return `${current}${prefix}@${kind} `;
-  });
 
   const confirmDelete = () => {
     if (!deleteTarget) return;
@@ -374,54 +363,15 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
                 : <AgentTranscript taskId={topic.id} kind={activeView} revision={state.recordRevision} />}
 
               {!ended && (
-                <div className="shrink-0 px-4 pb-4 pt-2 bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)]/95 to-transparent">
-                  <form className="max-w-[860px] mx-auto relative" onSubmit={event => { event.preventDefault(); submitMessage(); }}>
-                    {mentionCandidates.length > 0 && (
-                      <div role="listbox" aria-label="成员 @ 补全" className="absolute bottom-full left-0 mb-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-[var(--shadow-lg)] p-1.5 flex flex-wrap gap-1 z-20">
-                        {mentionCandidates.map(item => (
-                          <button key={item.id} type="button" onClick={() => insertMention(item.kind)} className="px-2.5 py-1 rounded-lg text-xs hover:bg-[var(--bg-hover)] cursor-pointer flex items-center gap-1.5">
-                            <AgentAvatar kind={item.kind} size="xs" />
-                            <span className="font-mono font-medium" style={{ color: AGENT_VISUAL_THEMES[item.kind].colorVar }}>@{item.kind}</span>
-                            <span className="text-[var(--text-tertiary)]">{AGENT_NAMES[item.kind]}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-md)] focus-within:border-[var(--primary)]/60 transition-all overflow-hidden">
-                      <div className="px-3 py-1.5 border-b border-[var(--border-subtle)]/80 bg-[var(--bg-subtle)]/35 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[11px] text-[var(--text-tertiary)]">快捷点名：</span>
-                          {detail.members.map(item => (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => appendQuickMention(item.kind)}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
-                            >
-                              <AgentBrandIcon kind={item.kind} size={11} />
-                              <span>@{item.kind}</span>
-                            </button>
-                          ))}
-                        </div>
-                        <span className="hidden sm:inline text-[11px] text-[var(--text-tertiary)] shrink-0">⌘ ↵ 发送</span>
-                      </div>
-                      <div className="px-3.5 py-2.5 flex items-end gap-2.5">
-                        <textarea
-                          rows={1}
-                          aria-label="补充要求"
-                          value={input}
-                          onChange={event => setInput(event.target.value)}
-                          onKeyDown={handleKeyDown}
-                          placeholder={activeView === "timeline" ? `输入要求或 @成员（默认交给 ${AGENT_NAMES[topic.hostKind]}，⌘↵ 发送）…` : `给 ${AGENT_NAMES[activeView]} 发送消息（⌘↵ 发送）…`}
-                          className="w-full min-h-[36px] max-h-[132px] py-1.5 bg-transparent border-0 outline-none focus:ring-0 focus-visible:shadow-none resize-none flex-1 text-[13.5px] leading-6 text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]"
-                        />
-                        <Button size="sm" type="submit" variant="primary" aria-label="发送" disabled={!input.trim() || state.busy} className="h-[34px] px-3.5 rounded-[10px] shrink-0">
-                          <ArrowUp size={14} />发送
-                        </Button>
-                      </div>
-                    </div>
-                  </form>
-                </div>
+                <AgentComposer
+                  input={input}
+                  onChange={setInput}
+                  onSubmit={submitMessage}
+                  busy={state.busy}
+                  members={detail.members}
+                  hostKind={topic.hostKind}
+                  activeView={activeView}
+                />
               )}
             </>
           )}
