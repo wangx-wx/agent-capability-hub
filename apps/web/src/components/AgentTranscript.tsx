@@ -5,6 +5,7 @@ import { ArrowDown, Brain, CheckCircle2, ChevronRight, Layers, MessageSquare, Re
 import { useAgentTranscript } from "../hooks/useAgentTranscript";
 import type { AgentKind, ApprovalDecision, PendingApproval, TranscriptEntry } from "../types/agents";
 import { AGENT_NAMES } from "../types/agents";
+import { AGENT_VISUAL_THEMES, AgentAvatar } from "./AgentBrandIcon";
 import { ApprovalCard } from "./AgentTimeline";
 import { Button, cn } from "./ui";
 
@@ -138,34 +139,59 @@ function buildDisplayBlocks(entries: TranscriptEntry[]): DisplayBlock[] {
 
 function RichText({ text }: { text: string }) {
   return (
-    <div className="text-[13px] leading-7 break-words [overflow-wrap:anywhere] [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h1]:text-lg [&_h2]:text-base [&_h3]:font-semibold [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-[var(--bg-subtle)] [&_pre]:p-3 [&_pre]:text-xs [&_code]:font-mono [&_table]:block [&_table]:overflow-x-auto [&_td]:border [&_td]:border-[var(--border-subtle)] [&_td]:px-3 [&_th]:border [&_th]:border-[var(--border-subtle)] [&_th]:px-3 [&_a]:text-[var(--primary)]">
+    <div className="text-[13px] leading-7 break-words [overflow-wrap:anywhere] [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h1]:text-lg [&_h2]:text-base [&_h3]:font-semibold [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-[var(--bg-code)] [&_pre]:text-[var(--text-code)] [&_pre]:p-3 [&_pre]:text-xs [&_code]:font-mono [&_table]:block [&_table]:overflow-x-auto [&_td]:border [&_td]:border-[var(--border-subtle)] [&_td]:px-3 [&_th]:border [&_th]:border-[var(--border-subtle)] [&_th]:px-3 [&_a]:text-[var(--primary)]">
       <Markdown remarkPlugins={[remarkGfm]} components={{ a: ({ children, ...props }) => <a {...props} target="_blank" rel="noreferrer">{children}</a> }}>{text}</Markdown>
     </div>
   );
 }
 
 function ToolRow({ item, defaultOpen }: { item: PairedTool; defaultOpen: boolean }) {
-  const preClass = "mt-2 max-h-72 overflow-y-auto rounded-lg bg-[var(--bg-subtle)] p-2.5 text-xs leading-5 font-mono whitespace-pre-wrap break-words [overflow-wrap:anywhere]";
+  const preClass = "mt-2 max-h-72 overflow-y-auto rounded-xl bg-[var(--bg-code)] text-[var(--text-code)] border border-[var(--border-code)] p-3 text-xs leading-5 font-mono whitespace-pre-wrap break-words [overflow-wrap:anywhere]";
   return (
-    <details open={defaultOpen} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
+    <details open={defaultOpen} className="group rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5">
       <summary className="cursor-pointer flex items-center gap-2 text-xs text-[var(--text-secondary)] list-none">
-        <ChevronRight size={13} className="shrink-0" />
+        <ChevronRight size={13} className="shrink-0 transition-transform group-open:rotate-90 text-[var(--text-tertiary)]" />
         {item.failed ? <XCircle size={13} className="shrink-0 text-[var(--status-err)]" /> : <CheckCircle2 size={13} className="shrink-0 text-[var(--status-ok)]" />}
-        <span className="font-mono font-medium text-[var(--text-primary)]">{item.tool}</span>
-        {item.summary && <span className="truncate text-[var(--text-tertiary)]">{item.summary}</span>}
+        <span className="font-mono font-semibold text-[var(--text-primary)]">{item.tool}</span>
+        {item.summary && <span className="truncate font-mono text-[11px] text-[var(--text-tertiary)]">{item.summary}</span>}
+        <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-[var(--text-tertiary)] shrink-0">
+          {item.isDiff ? "DIFF" : "TOOL"}
+        </span>
       </summary>
       {item.inputText && <pre className={preClass}>{item.inputText}</pre>}
       {item.outputText && (
         <pre className={preClass}>
           {item.isDiff
             ? item.outputText.split("\n").map((line, index) => (
-              <span key={index} className={cn("block", line.startsWith("+") && "text-[var(--status-ok)]", line.startsWith("-") && "text-[var(--status-err)]")}>{line || " "}</span>
+              <span
+                key={index}
+                className={cn(
+                  "block -mx-3 px-3",
+                  line.startsWith("+") && "bg-emerald-500/15 text-emerald-300",
+                  line.startsWith("-") && "bg-rose-500/15 text-rose-300",
+                )}
+              >
+                {line || " "}
+              </span>
             ))
             : item.outputText}
         </pre>
       )}
-      {item.images.map((src, index) => <img key={index} src={src} alt={`${item.tool} 图片结果 ${index + 1}`} loading="lazy" className="mt-2 max-h-80 max-w-full rounded border border-[var(--border-subtle)] object-contain" />)}
+      {item.images.map((src, index) => <img key={index} src={src} alt={`${item.tool} 图片结果 ${index + 1}`} loading="lazy" className="mt-2 max-h-80 max-w-full rounded-lg border border-[var(--border-subtle)] object-contain" />)}
     </details>
+  );
+}
+
+function TimelineNode({ dotColor, children }: { dotColor: string; children: React.ReactNode }) {
+  return (
+    <div className="relative pl-6">
+      <span
+        aria-hidden="true"
+        style={{ borderColor: dotColor }}
+        className="absolute left-0 top-3.5 w-2.5 h-2.5 rounded-full bg-[var(--bg-canvas)] border-2 ring-4 ring-[var(--bg-canvas)]"
+      />
+      {children}
+    </div>
   );
 }
 
@@ -189,6 +215,7 @@ export function AgentTranscript({
   const follow = useRef(true);
   const [following, setFollowing] = useState(true);
   const [expandAll, setExpandAll] = useState(false);
+  const theme = AGENT_VISUAL_THEMES[kind];
 
   const blocks = useMemo(() => buildDisplayBlocks(state.page?.entries ?? []), [state.page?.entries]);
 
@@ -197,9 +224,13 @@ export function AgentTranscript({
 
   return (
     <section aria-label="Agent 会话记录" className="flex flex-col flex-1 min-h-0 relative">
-      <div className="px-5 py-2 border-b border-[var(--border-subtle)] flex flex-wrap gap-2 items-center justify-between text-xs text-[var(--text-tertiary)]">
-        <span>{AGENT_NAMES[kind]} · {state.page?.sessions.some(session => session.source === "native") ? "原生会话记录" : "实时/平台记录"}</span>
-        <div className="flex items-center gap-2">
+      <div className="px-5 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 backdrop-blur-md flex flex-wrap gap-2 items-center justify-between text-xs text-[var(--text-tertiary)]">
+        <span className="flex items-center gap-2">
+          <AgentAvatar kind={kind} size="sm" />
+          <span className="font-semibold text-[var(--text-primary)]">{AGENT_NAMES[kind]}</span>
+          <span>· {state.page?.sessions.some(session => session.source === "native") ? "原生会话记录" : "实时/平台记录"}</span>
+        </span>
+        <div className="flex items-center gap-1.5">
           <Button size="sm" variant="ghost" onClick={() => setExpandAll(value => !value)}>
             <Layers size={13} />{expandAll ? "收起过程" : "展开过程"}
           </Button>
@@ -218,7 +249,7 @@ export function AgentTranscript({
         }}
         className="flex-1 min-h-0 overflow-y-auto px-5 py-5"
       >
-        <div className="max-w-[780px] mx-auto space-y-3">
+        <div className="max-w-[860px] mx-auto space-y-3">
           {state.error && <p role="alert" className="text-[13px] text-[var(--status-err)]">{state.error}</p>}
           {state.page?.previousCursor && (
             <Button size="sm" loading={state.loadingOlder} onClick={() => { follow.current = false; setFollowing(false); void state.older(); }}>
@@ -227,67 +258,97 @@ export function AgentTranscript({
           )}
           {!blocks.length && !approvals.length && (
             <div className="py-12 text-center text-[13px] text-[var(--text-tertiary)]">
-              <Terminal size={28} className="mx-auto mb-3" />
+              <Terminal size={28} className="mx-auto mb-3 opacity-70" />
               {state.page ? "此 Agent 尚无执行记录，被 @ 或开始任务后会在这里显示。" : "正在读取会话记录…"}
             </div>
           )}
 
-          {blocks.map(block => {
-            if (block.kind === "input") {
-              return (
-                <details key={block.id} open={expandAll} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2.5">
-                  <summary className="cursor-pointer flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
-                    <MessageSquare size={13} className="shrink-0" />
-                    <span className="truncate">输入：{block.summary}</span>
-                  </summary>
-                  <pre className="mt-2 max-h-64 overflow-y-auto text-xs leading-6 font-mono whitespace-pre-wrap break-words">{block.full}</pre>
-                </details>
-              );
-            }
-            if (block.kind === "thinking") {
-              const preview = block.text.trim().split("\n")[0]?.slice(0, 60) ?? "";
-              return (
-                <details key={block.id} open={expandAll} className="rounded-lg border-l-2 border-[var(--accent-border)] bg-[var(--bg-subtle)]/50 px-3.5 py-2">
-                  <summary className="cursor-pointer flex items-center gap-2 text-xs text-[var(--text-tertiary)]">
-                    <Brain size={13} className="shrink-0" />
-                    <span>思考过程（{block.text.length} 字）</span>
-                    {preview && <span className="truncate opacity-75">· {preview}</span>}
-                  </summary>
-                  <div className="mt-2 text-[var(--text-secondary)]"><RichText text={block.text} /></div>
-                </details>
-              );
-            }
-            if (block.kind === "tool") {
-              return <ToolRow key={block.id} item={block.item} defaultOpen={expandAll} />;
-            }
-            if (block.kind === "tool_group") {
-              const names = [...new Set(block.items.map(item => item.tool))].slice(0, 4).join(", ");
-              return (
-                <details key={block.id} open={expandAll} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-3 space-y-2">
-                  <summary className="cursor-pointer flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
-                    <Terminal size={13} className="shrink-0" />
-                    <span>执行了 {block.items.length} 项操作</span>
-                    <span className="text-[var(--text-tertiary)] font-normal truncate">· {names}</span>
-                  </summary>
-                  <div className="mt-2 space-y-2">
-                    {block.items.map(item => <ToolRow key={item.id} item={item} defaultOpen={expandAll} />)}
-                  </div>
-                </details>
-              );
-            }
-            if (block.kind === "error") {
-              return <div key={block.id} role="alert" className="rounded-xl border border-[var(--status-err)]/40 bg-[var(--status-err)]/5 p-3 text-[13px] text-[var(--status-err)]">{block.text}</div>;
-            }
-            if (block.kind === "image") {
-              return <figure key={block.id} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2"><img src={block.dataUrl} alt="Agent 图片结果" loading="lazy" className="max-h-96 max-w-full rounded object-contain" /><figcaption className="mt-1 text-[10px] text-[var(--text-tertiary)]">图片结果</figcaption></figure>;
-            }
-            return (
-              <article key={block.id} aria-label="message 记录" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-[var(--text-primary)]">
-                <RichText text={block.text} />
-                {block.truncated && <p className="mt-2 text-xs text-[var(--text-tertiary)]">此记录内容已截断或跳过。</p>}
-              </article>
-            );
-          })}
+          {blocks.length > 0 && (
+            <div className="relative space-y-3 before:content-[''] before:absolute before:left-[4.5px] before:top-4 before:bottom-4 before:w-px before:bg-gradient-to-b before:from-[var(--border-strong)] before:to-[var(--border-subtle)]">
+              {blocks.map(block => {
+                if (block.kind === "input") {
+                  return (
+                    <TimelineNode key={block.id} dotColor="var(--primary)">
+                      <details open={expandAll} className="group rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5">
+                        <summary className="cursor-pointer flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)] list-none">
+                          <ChevronRight size={13} className="shrink-0 transition-transform group-open:rotate-90 text-[var(--text-tertiary)]" />
+                          <MessageSquare size={13} className="shrink-0 text-[var(--primary)]" />
+                          <span className="truncate">输入：{block.summary}</span>
+                          <span className="ml-auto font-mono text-[10px] uppercase text-[var(--text-tertiary)] shrink-0">INPUT</span>
+                        </summary>
+                        <pre className="mt-2.5 max-h-64 overflow-y-auto rounded-lg bg-[var(--bg-subtle)] p-2.5 text-xs leading-6 font-mono whitespace-pre-wrap break-words">{block.full}</pre>
+                      </details>
+                    </TimelineNode>
+                  );
+                }
+                if (block.kind === "thinking") {
+                  const preview = block.text.trim().split("\n")[0]?.slice(0, 60) ?? "";
+                  return (
+                    <TimelineNode key={block.id} dotColor="var(--status-warn)">
+                      <details open={expandAll} className="group rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-3.5 py-2.5">
+                        <summary className="cursor-pointer flex items-center gap-2 text-xs text-[var(--text-secondary)] list-none">
+                          <ChevronRight size={13} className="shrink-0 transition-transform group-open:rotate-90 text-[var(--text-tertiary)]" />
+                          <Brain size={13} className="shrink-0 text-amber-500" />
+                          <span className="font-medium">思考过程（{block.text.length} 字）</span>
+                          {preview && <span className="truncate text-[var(--text-tertiary)]">· {preview}</span>}
+                          <span className="ml-auto font-mono text-[10px] uppercase text-[var(--text-tertiary)] shrink-0">THINK</span>
+                        </summary>
+                        <div className="mt-2.5 pt-2 border-t border-[var(--border-subtle)] text-[var(--text-secondary)]"><RichText text={block.text} /></div>
+                      </details>
+                    </TimelineNode>
+                  );
+                }
+                if (block.kind === "tool") {
+                  return (
+                    <TimelineNode key={block.id} dotColor={block.item.failed ? "var(--status-err)" : "var(--status-ok)"}>
+                      <ToolRow item={block.item} defaultOpen={expandAll} />
+                    </TimelineNode>
+                  );
+                }
+                if (block.kind === "tool_group") {
+                  const names = [...new Set(block.items.map(item => item.tool))].slice(0, 4).join(", ");
+                  return (
+                    <TimelineNode key={block.id} dotColor="var(--status-ok)">
+                      <details open={expandAll} className="group rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 p-3 space-y-2">
+                        <summary className="cursor-pointer flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)] list-none">
+                          <ChevronRight size={13} className="shrink-0 transition-transform group-open:rotate-90 text-[var(--text-tertiary)]" />
+                          <Terminal size={13} className="shrink-0 text-[var(--status-ok)]" />
+                          <span>执行了 {block.items.length} 项操作</span>
+                          <span className="text-[var(--text-tertiary)] font-mono text-[11px] font-normal truncate">· {names}</span>
+                        </summary>
+                        <div className="mt-2 space-y-2">
+                          {block.items.map(item => <ToolRow key={item.id} item={item} defaultOpen={expandAll} />)}
+                        </div>
+                      </details>
+                    </TimelineNode>
+                  );
+                }
+                if (block.kind === "error") {
+                  return (
+                    <TimelineNode key={block.id} dotColor="var(--status-err)">
+                      <div role="alert" className="rounded-xl border border-[var(--status-err)]/40 bg-[var(--status-err)]/10 p-3 text-[13px] text-[var(--status-err)]">{block.text}</div>
+                    </TimelineNode>
+                  );
+                }
+                if (block.kind === "image") {
+                  return (
+                    <TimelineNode key={block.id} dotColor={theme.colorVar}>
+                      <figure className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5"><img src={block.dataUrl} alt="Agent 图片结果" loading="lazy" className="max-h-96 max-w-full rounded-lg object-contain" /><figcaption className="mt-1.5 text-[10.5px] text-[var(--text-tertiary)]">图片结果</figcaption></figure>
+                    </TimelineNode>
+                  );
+                }
+                return (
+                  <TimelineNode key={block.id} dotColor={theme.colorVar}>
+                    <article aria-label="message 记录" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 text-[var(--text-primary)] shadow-[var(--shadow-xs)]">
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-tertiary)] mb-1">OUTPUT</div>
+                      <RichText text={block.text} />
+                      {block.truncated && <p className="mt-2 text-xs text-[var(--text-tertiary)]">此记录内容已截断或跳过。</p>}
+                    </article>
+                  </TimelineNode>
+                );
+              })}
+            </div>
+          )}
 
           {onResolveApproval && approvals.map(approval => (
             <ApprovalCard key={approval.id} approval={approval} busy={busy} onResolve={onResolveApproval} />
@@ -297,7 +358,7 @@ export function AgentTranscript({
             <details className="text-xs text-[var(--text-tertiary)] pt-2">
               <summary className="cursor-pointer">会话来源</summary>
               {state.page.sessions.map(session => (
-                <div key={session.id} className="mt-2 break-all">{session.id}<br />{session.path ?? "原生文件未找到，显示平台记录。"}</div>
+                <div key={session.id} className="mt-2 font-mono text-[11px] break-all">{session.id}<br />{session.path ?? "原生文件未找到，显示平台记录。"}</div>
               ))}
             </details>
           ) : null}
@@ -305,7 +366,7 @@ export function AgentTranscript({
       </div>
 
       {!following && (
-        <Button size="sm" className="absolute bottom-4 right-5 shadow-lg" onClick={() => { follow.current = true; setFollowing(true); if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; }}>
+        <Button size="sm" className="absolute bottom-4 right-5 shadow-lg rounded-full" onClick={() => { follow.current = true; setFollowing(true); if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; }}>
           <ArrowDown size={14} />回到最新
         </Button>
       )}
