@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ChevronRight, Folder, FolderOpen, MessageSquarePlus, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
-import type { AgentWorkspace, Discussion } from "../types/agents";
+import { AGENT_NAMES, STATUS_NAMES, type AgentWorkspace, type Discussion } from "../types/agents";
 import { AgentAvatar } from "./AgentBrandIcon";
 import { Button, cn } from "./ui";
 
@@ -222,43 +222,60 @@ export function AgentWorkspaceSidebar({
               </div>
 
               {!isCollapsed && (
-                <div className="relative pl-3 space-y-0.5 before:content-[''] before:absolute before:left-[13px] before:top-1 before:bottom-1.5 before:w-px before:bg-[var(--border-subtle)]">
+                <div className="relative pl-3 space-y-1 before:content-[''] before:absolute before:left-[13px] before:top-1 before:bottom-1.5 before:w-px before:bg-[var(--border-subtle)]">
                   {tasks.map(task => {
                     const active = selectedTaskId === task.id;
+                    const isRunning = task.status === "running" || task.status === "starting";
+                    const isDone = task.status === "completed";
+                    const statusBadge = isRunning
+                      ? "bg-[var(--accent-soft)] text-[var(--primary)]"
+                      : isDone
+                        ? "bg-[var(--status-ok-bg)] text-[var(--status-ok)]"
+                        : "bg-[var(--bg-subtle)] text-[var(--text-tertiary)]";
                     return (
                       <div
                         key={task.id}
                         className={cn(
-                          "group relative rounded-xl flex items-center gap-1.5 transition-all border",
+                          "group relative rounded-xl transition-all border",
                           active
-                            ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] font-medium shadow-[var(--shadow-xs)] border-[var(--accent-border)]"
+                            ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--shadow-sm)] border-[var(--accent-border)]"
                             : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]/75 hover:text-[var(--text-primary)]",
                         )}
                       >
                         {active && (
                           <span style={{ background: "var(--brand-gradient)" }} className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full" />
                         )}
-                        <button
-                          type="button"
-                          aria-label={`任务 ${task.title}`}
-                          aria-current={active ? "page" : undefined}
-                          onClick={() => onSelectTask(task.id)}
-                          className="flex-1 min-w-0 text-left pl-3 pr-1 py-2 text-[12px] cursor-pointer flex items-center gap-2"
-                        >
-                          <StatusIndicator status={task.status} />
-                          <AgentAvatar kind={task.hostKind} size="xs" />
-                          <span className="truncate flex-1">{task.title}</span>
-                        </button>
-                        <div className="relative shrink-0 pr-2 flex items-center">
-                          <span className="text-[10px] tabular-nums text-[var(--text-tertiary)] transition-opacity group-hover:opacity-0 group-focus-within:opacity-0">
-                            {formatRelativeTime(task.updatedAt || task.createdAt)}
-                          </span>
+                        <div className="flex items-start gap-1">
+                          <button
+                            type="button"
+                            aria-label={`任务 ${task.title}`}
+                            aria-current={active ? "page" : undefined}
+                            onClick={() => onSelectTask(task.id)}
+                            className="flex-1 min-w-0 text-left pl-3 pr-2 py-2 cursor-pointer space-y-1.5"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <StatusIndicator status={task.status} />
+                              <span className="truncate flex-1 text-[12.5px] font-medium leading-tight">{task.title}</span>
+                              <span className="text-[10px] tabular-nums text-[var(--text-tertiary)] shrink-0 group-hover:opacity-0 transition-opacity">
+                                {formatRelativeTime(task.updatedAt || task.createdAt)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 pl-3.5">
+                              <span className="inline-flex items-center gap-1.5 text-[10.5px] text-[var(--text-tertiary)] min-w-0">
+                                <AgentAvatar kind={task.hostKind} size="xs" />
+                                <span className="truncate">{AGENT_NAMES[task.hostKind]}</span>
+                              </span>
+                              <span className={cn("px-1.5 py-0.5 rounded-full text-[10px] font-medium leading-none shrink-0", statusBadge)}>
+                                {STATUS_NAMES[task.status] ?? task.status}
+                              </span>
+                            </div>
+                          </button>
                           <button
                             type="button"
                             title="删除任务"
                             aria-label={`删除任务 ${task.title}`}
                             onClick={() => onDeleteTask(task)}
-                            className="absolute right-1.5 inline-flex p-1 rounded-md text-[var(--text-tertiary)] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity hover:text-[var(--status-err)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                            className="absolute right-1.5 top-1.5 inline-flex p-1 rounded-md text-[var(--text-tertiary)] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity hover:text-[var(--status-err)] hover:bg-[var(--bg-subtle)] cursor-pointer"
                           >
                             <Trash2 size={12} />
                           </button>

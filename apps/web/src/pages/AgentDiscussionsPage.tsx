@@ -10,7 +10,7 @@ import { AgentTimeline, ApprovalCard } from "../components/AgentTimeline";
 import { AgentTranscript } from "../components/AgentTranscript";
 import { AgentWorkspaceSidebar } from "../components/AgentWorkspaceSidebar";
 import { PublicHeader } from "../components/layout/PublicHeader";
-import { Button, ConfirmDialog, Drawer, Field, Input, Modal, Textarea, cn } from "../components/ui";
+import { Button, ConfirmDialog, Drawer, Field, Input, Modal, cn } from "../components/ui";
 import type { SessionUser } from "../types";
 
 type ActiveView = "timeline" | AgentKind;
@@ -159,7 +159,7 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   return (
     <div className="h-[100dvh] flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden">
       <AgentBrandSprite />
-      <PublicHeader active="agent-discussions" user={user} onWorkspace={onWorkspace} />
+      <PublicHeader compact active="agent-discussions" user={user} onWorkspace={onWorkspace} />
       <div className="flex flex-1 min-h-0 relative overflow-hidden">
         <aside
           aria-label="项目与任务栏"
@@ -202,7 +202,7 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
             </div>
 
             {topic && detail && (
-              <div role="tablist" aria-label="协作视图" className="hidden sm:flex items-center gap-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] p-1 overflow-x-auto max-w-[54%]">
+              <div role="tablist" aria-label="协作视图" className="hidden sm:flex items-center gap-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] p-1 overflow-x-auto max-w-[60%]">
                 <button
                   role="tab"
                   aria-label="协作主线"
@@ -253,11 +253,15 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
                 </Button>
               )}
               {topic && (
-                <Button
-                  size="sm"
-                  variant="secondary"
+                <button
+                  type="button"
                   aria-label={inspectorOpen ? "收起任务详情" : "展开任务详情"}
-                  className="relative rounded-lg"
+                  className={cn(
+                    "relative inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium border transition-all cursor-pointer",
+                    inspectorOpen
+                      ? "bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--primary)]"
+                      : "bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] shadow-[var(--shadow-xs)]",
+                  )}
                   onClick={toggleInspector}
                 >
                   {inspectorOpen ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
@@ -265,7 +269,7 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
                   {!inspectorOpen && approvals.length > 0 && (
                     <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
                   )}
-                </Button>
+                </button>
               )}
             </div>
           </header>
@@ -353,17 +357,18 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
                         </div>
                         <span className="hidden sm:inline text-[11px] text-[var(--text-tertiary)] shrink-0">⌘ ↵ 发送</span>
                       </div>
-                      <div className="p-2 pl-3.5 flex items-end gap-2">
-                        <Textarea
+                      <div className="px-3.5 py-2.5 flex items-end gap-2.5">
+                        <textarea
+                          rows={1}
                           aria-label="补充要求"
                           value={input}
                           onChange={event => setInput(event.target.value)}
                           onKeyDown={handleKeyDown}
                           placeholder={activeView === "timeline" ? `输入要求或 @成员（默认交给 ${AGENT_NAMES[topic.hostKind]}，⌘↵ 发送）…` : `给 ${AGENT_NAMES[activeView]} 发送消息（⌘↵ 发送）…`}
-                          className="border-0 bg-transparent shadow-none focus:ring-0 p-1 min-h-[40px] max-h-[140px] resize-none flex-1 text-[13px]"
+                          className="w-full min-h-[36px] max-h-[132px] py-1.5 bg-transparent border-0 outline-none focus:ring-0 focus-visible:shadow-none resize-none flex-1 text-[13.5px] leading-6 text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]"
                         />
-                        <Button size="sm" type="submit" variant="primary" aria-label="发送" disabled={!input.trim() || state.busy} className="rounded-xl shrink-0">
-                          <ArrowUp size={15} />发送
+                        <Button size="sm" type="submit" variant="primary" aria-label="发送" disabled={!input.trim() || state.busy} className="h-[34px] px-3.5 rounded-[10px] shrink-0">
+                          <ArrowUp size={14} />发送
                         </Button>
                       </div>
                     </div>
