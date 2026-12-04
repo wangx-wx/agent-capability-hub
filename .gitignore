@@ -8,4 +8,5 @@ coverage/
 !.env.example
 data/*.sqlite
 data/*.sqlite-*
+DEPLOY.local.md
 .DS_Store
