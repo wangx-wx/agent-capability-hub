@@ -2,8 +2,13 @@
   "name": "agent-capability-hub",
   "version": "0.1.0",
   "private": true,
-  "description": "Self-hosted AI Agent Capability Hub for MCP servers, REST-to-MCP tools, Agent Skills Plaza, RBAC, and audit analytics.",
+  "description": "Self-hosted AI Agent Capability Hub combining a local multi-agent collaboration workbench (Codex, Claude Code, Antigravity CLI, Pi), MCP/REST tool gateway, Agent Skills Plaza, RBAC, and audit analytics.",
+  "author": "wangx-wx",
   "license": "MIT",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=11.0.0"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/wangx-wx/agent-capability-hub.git"
@@ -16,11 +21,16 @@
     "mcp",
     "model-context-protocol",
     "ai-agent",
+    "multi-agent",
+    "agent-collaboration",
     "agent-skills",
+    "codex",
+    "claude-code",
     "self-hosted",
     "rest-to-mcp",
     "rbac",
-    "sqlite"
+    "sqlite",
+    "postgresql"
   ],
   "packageManager": "pnpm@11.9.0",
   "scripts": {

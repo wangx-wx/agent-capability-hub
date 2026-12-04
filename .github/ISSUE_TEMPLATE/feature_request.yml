@@ -3,22 +3,35 @@ description: 提出新功能或体验改进建议 / Suggest a feature or improve
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: 相关模块 / Area
+      options:
+        - Agent 协作工作台 (Agent Workbench)
+        - Skills 广场与来源管理 (Skills Plaza)
+        - MCP / REST 服务接入 (MCP & REST)
+        - 角色授权与审计分析 (RBAC & Audit)
+        - 数据库与部署配置 (Database & Deployment)
+        - 文档与开源工程 (Docs & OSS)
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:
-      label: 使用场景与痛点
+      label: 使用场景与痛点 / Problem & Use Case
       description: 描述你希望解决什么问题，或当前工作流中哪里不够顺手。
     validations:
       required: true
   - type: textarea
     id: solution
     attributes:
-      label: 期望方案
+      label: 期望方案 / Proposed Solution
       description: 描述你期望的交互、接口或功能形态。
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: 补充说明（可选）
+      label: 补充说明（可选） / Additional Context
       description: 任何参考产品、截图或替代方案。

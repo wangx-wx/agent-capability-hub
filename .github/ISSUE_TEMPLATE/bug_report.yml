@@ -5,32 +5,53 @@ labels: ["bug"]
 body:
   - type: markdown
     attributes:
-      value: 感谢反馈！请尽量提供清晰的重现步骤，方便我们快速定位问题。
+      value: 感谢反馈！请尽量提供清晰的重现步骤与环境信息，方便我们快速定位问题。
+  - type: dropdown
+    id: area
+    attributes:
+      label: 影响模块 / Area
+      options:
+        - Agent 协作工作台 (Agent Workbench)
+        - Skills 广场与来源管理 (Skills Plaza)
+        - MCP / REST 服务接入 (MCP & REST)
+        - 角色授权与审计分析 (RBAC & Audit)
+        - 数据库与部署配置 (Database & Deployment)
+        - 文档与其他 (Docs & Other)
+    validations:
+      required: true
   - type: textarea
     id: description
     attributes:
-      label: 问题描述
+      label: 问题描述 / Description
       description: 清晰描述你遇到了什么问题，以及预期行为是什么。
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: 重现步骤
+      label: 重现步骤 / Steps to Reproduce
       placeholder: |
         1. 访问 ...
         2. 点击 ...
         3. 看到错误 ...
     validations:
       required: true
+  - type: dropdown
+    id: database
+    attributes:
+      label: 数据库类型 / Database Dialect
+      options:
+        - SQLite（默认）
+        - PostgreSQL
+        - 不适用 / N/A
   - type: input
     id: environment
     attributes:
-      label: 运行环境
-      description: 操作系统、Node.js 版本、浏览器与当前分支/Commit
-      placeholder: "macOS / Node 24 LTS / Chrome 130 / main"
+      label: 运行环境 / Environment
+      description: 操作系统、Node.js 版本、浏览器、相关 Agent CLI 版本与当前分支/Commit
+      placeholder: "macOS / Node 24 LTS / Chrome / main"
   - type: textarea
     id: logs
     attributes:
-      label: 日志或截图
+      label: 日志或截图 / Logs & Screenshots
       description: 如有终端报错、网络响应或页面截图，请贴在下方。
