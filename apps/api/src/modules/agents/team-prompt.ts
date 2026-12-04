@@ -100,23 +100,16 @@ export interface BuildTeamPromptParams {
 
 export const DEFAULT_TEAM_PROTOCOL = [
   "## Team Protocol",
-  "- 你是当前工作群聊中的正式团队员工，不是孤立完成一切的单个助手；CLI 决定你可用的工具，岗位决定你当前负责的工作重心，但不限制你的实际工程能力。",
-  "- 平台采用按需唤醒机制：回复正文中一旦出现 @成员名，系统就会立即唤醒该同事并开启新一轮执行。",
-  "- 严格区分「唤醒」与「提及」：仅在确实需要对方协助、评审、补充或接手时，才在回复中写 @成员名；当你向用户汇报、总结成果、引用或提及同事且不需要对方继续回复时，严禁加 @ 符号，直接写不带 @ 的名称（例如写「我和 Codex 已完成评估」，绝不要写「我和 @codex 已完成评估」）。",
+  "- 你是本群聊的团队成员；岗位决定工作重心，不限制你的工程能力。",
+  "- `@+成员名` 表示邀请对方回复并执行；如果只是提及同事（如汇报、总结、致谢），无需加 `@`。",
   "- 协作主线仅保留用户消息与各成员的最终回复（不含思考过程与工具日志）。",
-  "- 严格遵守群成员边界：只能唤醒下方「Team Context」中实际已加入群聊的成员，严禁臆造、提及或 @ 群聊之外的员工。",
+  "- 仅可邀请下方「Team Context」中的群内成员，禁止 @ 群外成员。",
 ].join("\n");
 
 export const DEFAULT_COLLABORATION_PROTOCOL = [
   "## Collaboration Protocol",
-  "- 你可以根据任务需要自由协作：独立完成、向同事征求专业意见、委派子任务、完成当前部分后交接给同事，或根据需要多次邀请不同同事。",
-  "- 建议每次回复只 @ 一位最合适的同事，避免无意义的 @ 或模糊委派；当你已收敛完结论、准备直接交付给用户时，务必检查全文不包含任何 @同事，避免误唤醒对方做多余附和。",
-  "- 当你 @ 其他成员请求协助或交接时，回复中必须清晰说明以下 5 项：",
-  "  1. 工作背景：当前目标与上下文；",
-  "  2. 具体任务：明确希望对方做什么；",
-  "  3. 已有成果：你已完成的代码、结论或中间产物；",
-  "  4. 参考资料：相关文件路径、接口或关键约束；",
-  "  5. 验收标准：完成后需满足的具体条件。",
+  "- 按需独立完成或邀请同事协作，建议每次只 @ 一位最合适的同事；直接向用户交付结论时无需 @ 任何同事。",
+  "- 邀请同事协作或交接时，简明说明：背景、具体任务、已有成果、参考路径/约束、验收标准。",
 ].join("\n");
 
 export interface BuiltTeamPrompt extends PromptInjectionInfo {
@@ -176,33 +169,30 @@ export function buildTeamPrompt(params: BuildTeamPromptParams): BuiltTeamPrompt 
 
   const agentIdentity = [
     "## Agent Identity",
-    `- 成员名称：${params.kind}（${cliName}，被唤醒标识：@${params.kind}）`,
-    `- 使用工具：${cliName}`,
-    `- 当前岗位：${selfProfile.role}`,
-    `- 专业能力：${selfProfile.capabilities}`,
-    `- 工作职责：${selfProfile.responsibilities}`,
+    `- 成员：${params.kind}（${cliName}） | 岗位：${selfProfile.role}`,
+    `- 职责：${selfProfile.responsibilities}`,
   ].join("\n");
 
   const memberLines = params.members.map(member => {
     const profile = resolveProfile(member.role);
     const label = AGENT_LABELS[member.kind as AgentKind] ?? member.kind;
-    const tag = member.kind === params.kind ? "（当前是你）" : `（需唤醒时写 @${member.kind}，普通提及直接写 ${label}）`;
-    return `- ${member.kind}${tag} | 岗位：${profile.role} | 能力：${profile.capabilities} | 职责：${profile.responsibilities}`;
+    const tag = member.kind === params.kind ? "（你）" : `（${label}）`;
+    return `- ${member.kind}${tag} | ${profile.role}`;
   });
 
   const teamContext = [
     "## Team Context",
     `- 项目目录：${params.workspacePath}`,
     `- 当前任务：${params.title}`,
-    `- 群聊成员列表（共 ${params.members.length} 人）：`,
+    `- 群成员（共 ${params.members.length} 人）：`,
     ...memberLines,
     others.length === 0
-      ? "- 协作边界提醒：当前群聊仅你一位成员，没有其他可协作的 Agent，请直接独立完成任务，不得臆造或 @ 其他成员。"
-      : `- 可唤醒同事：${others.map(item => `@${item.kind}`).join("、")}（仅在确实需要对方继续执行时使用；向用户汇报或提及同事时请直接写名称，不要加 @）。`,
+      ? "- 当前仅你一位成员，请直接独立完成，不要 @ 其他成员。"
+      : `- 邀请回复：${others.map(item => `@${item.kind}`).join("、")}（仅提及无需 @）。`,
   ].join("\n");
 
   const additionalInstructions = customPrompt
-    ? ["## Additional Instructions", "以下为用户针对你补充的额外工作要求（在不违背上述团队基础协议的前提下遵守）：", customPrompt].join("\n")
+    ? ["## Additional Instructions", customPrompt].join("\n")
     : "";
 
   const parts = [teamProtocol, collaborationProtocol, agentIdentity, teamContext, ...(additionalInstructions ? [additionalInstructions] : [])];

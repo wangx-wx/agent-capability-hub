@@ -41,9 +41,9 @@ it("builds four-part team prompt with default general software engineer role, ad
   });
   expect(single.sections.agentIdentity).toContain(DEFAULT_ROLE);
   expect(single.sections.teamProtocol).toContain("团队");
-  expect(single.sections.teamProtocol).toContain("严格区分「唤醒」与「提及」");
+  expect(single.sections.teamProtocol).toContain("无需加 `@`");
   expect(single.sections.collaborationProtocol).toContain("验收标准");
-  expect(single.sections.collaborationProtocol).toContain("不包含任何 @同事");
+  expect(single.sections.collaborationProtocol).toContain("无需 @ 任何同事");
   expect(single.sections.teamContext).toContain("仅你一位成员");
   expect(single.sections.additionalInstructions).toContain("请优先检查日志");
   expect(single.prompt.indexOf("## Additional Instructions")).toBeGreaterThan(single.prompt.indexOf("## Team Protocol"));
