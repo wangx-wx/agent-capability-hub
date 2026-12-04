@@ -50,6 +50,7 @@ export function AgentBrandSprite() {
       width="0"
       height="0"
       aria-hidden="true"
+      data-ach-brand-sprite="true"
       className="absolute w-0 h-0 overflow-hidden pointer-events-none"
     >
       <defs>

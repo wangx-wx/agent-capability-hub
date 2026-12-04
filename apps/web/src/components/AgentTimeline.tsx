@@ -96,7 +96,7 @@ export function AgentTimeline({
   return (
     <section aria-label="协作主线" className="flex-1 min-h-0 flex flex-col">
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-5 py-6">
-        <div className="max-w-[860px] mx-auto space-y-4">
+        <div data-ach-timeline-content="true" className="max-w-[860px] mx-auto space-y-4">
           {!detail.messages.length && !runningMembers.length && (
             <div className="my-12 mx-auto max-w-md rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)]/80 p-7 text-center space-y-2">
               <div className="flex items-center justify-center gap-2 mb-2">
@@ -171,6 +171,7 @@ export function AgentTimeline({
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
+                        data-share-exclude="true"
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--primary)] hover:border-[var(--accent-border)] transition-colors cursor-pointer"
                         onClick={() => onSelectAgent(message.sender)}
                       >
@@ -218,6 +219,7 @@ export function AgentTimeline({
                   </span>
                   <button
                     type="button"
+                    data-share-exclude="true"
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--primary)] hover:bg-[var(--accent-soft)] cursor-pointer"
                     onClick={() => onSelectAgent(member.kind)}
                   >

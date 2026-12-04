@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, FolderOpen, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Play, Plus, X } from "lucide-react";
+import { ArrowUp, Check, FolderOpen, Loader2, MessageSquare, MessagesSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Play, Plus, Share2, X } from "lucide-react";
+import { toast } from "sonner";
 import { useAgentDiscussions } from "../hooks/useAgentDiscussions";
+import { shareTimelineScreenshot } from "../lib/shareTimeline";
 import { AGENT_NAMES, STATUS_NAMES, type AgentKind } from "../types/agents";
 import { AGENT_VISUAL_THEMES, AgentAvatar, AgentBrandIcon, AgentBrandSprite } from "../components/AgentBrandIcon";
 import { AgentCreateTaskModal } from "../components/AgentCreateTaskModal";
@@ -40,6 +42,7 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
   const [input, setInput] = useState("");
   const [activeView, setActiveView] = useState<ActiveView>("timeline");
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [shareState, setShareState] = useState<"idle" | "capturing" | "done">("idle");
   const { detail } = state;
   const topic = detail?.discussion;
   const ended = topic && topic.status === "cancelled";
@@ -105,6 +108,30 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
     if (!topic?.result) return;
     const url = URL.createObjectURL(new Blob([`# ${topic.title}\n\n${topic.result}\n`], { type: "text/markdown;charset=utf-8" }));
     const link = document.createElement("a"); link.href = url; link.download = "discussion-plan.md"; link.click(); URL.revokeObjectURL(url);
+  };
+
+  const shareTimeline = async () => {
+    if (!topic || !detail || shareState === "capturing") return;
+    const sourceElement = document.querySelector<HTMLElement>('[data-ach-timeline-content="true"]');
+    if (!sourceElement) {
+      toast.error("请先切回协作主线再分享截图");
+      return;
+    }
+    setShareState("capturing");
+    try {
+      const outcome = await shareTimelineScreenshot({
+        sourceElement,
+        title: topic.title,
+        projectName: project?.name,
+        memberKinds: detail.members.map(member => member.kind),
+      });
+      setShareState("done");
+      toast.success(outcome === "copied" ? "已将协作主线截图复制到剪贴板" : "已下载协作主线截图（当前环境不支持直接写入剪贴板）");
+      window.setTimeout(() => setShareState("idle"), 2000);
+    } catch {
+      setShareState("idle");
+      toast.error("生成协作主线截图失败，请重试");
+    }
   };
 
   const mentionMatch = /(?:^|\s)@([a-z]*)$/i.exec(input);
@@ -251,6 +278,27 @@ export function AgentDiscussionsPage({ user, onWorkspace }: { user: SessionUser 
                 <Button size="sm" variant="primary" loading={state.busy} onClick={() => attempt(state.action("continue"))}>
                   <Play size={12} />继续
                 </Button>
+              )}
+              {topic && detail && activeView === "timeline" && detail.messages.length > 0 && (
+                <button
+                  type="button"
+                  aria-label="分享协作主线截图"
+                  disabled={shareState === "capturing"}
+                  onClick={() => void shareTimeline()}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium border transition-all cursor-pointer disabled:opacity-60",
+                    shareState === "done"
+                      ? "bg-[var(--status-ok-bg)] border-[var(--status-ok-border)] text-[var(--status-ok)]"
+                      : "bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] shadow-[var(--shadow-xs)]",
+                  )}
+                >
+                  {shareState === "capturing"
+                    ? <Loader2 size={13} className="animate-spin" />
+                    : shareState === "done"
+                      ? <Check size={13} />
+                      : <Share2 size={13} />}
+                  <span className="hidden sm:inline">{shareState === "capturing" ? "截图中…" : shareState === "done" ? "已复制" : "分享"}</span>
+                </button>
               )}
               {topic && (
                 <button

@@ -51,6 +51,30 @@ test("projects own their tasks with dual timeline and collapsible native transcr
 
   const timeline = page.getByRole("region", { name: "协作主线", exact: true });
   await expect(timeline).toContainText("异步回调需要幂等处理");
+  await page.evaluate(() => {
+    const captured: Array<{ type: string; size: number }> = [];
+    (window as unknown as { __achClipboardPngs?: typeof captured }).__achClipboardPngs = captured;
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        write: async (items: ClipboardItem[]) => {
+          for (const item of items) {
+            if (item.types.includes("image/png")) {
+              const blob = await item.getType("image/png");
+              captured.push({ type: blob.type, size: blob.size });
+            }
+          }
+        },
+        writeText: async () => undefined,
+      },
+    });
+  });
+  await page.getByRole("button", { name: "分享协作主线截图", exact: true }).click();
+  await expect(page.getByText("已将协作主线截图复制到剪贴板")).toBeVisible();
+  const capturedPngs = await page.evaluate(() => (window as unknown as { __achClipboardPngs?: Array<{ type: string; size: number }> }).__achClipboardPngs ?? []);
+  expect(capturedPngs.length).toBe(1);
+  expect(capturedPngs[0].type).toBe("image/png");
+  expect(capturedPngs[0].size).toBeGreaterThan(1000);
   await page.screenshot({ path: "../../dev-artifacts/agent-native-collab-20261130/timeline-desktop.png", fullPage: true });
 
   await page.getByRole("tab", { name: "Claude Code", exact: true }).click();
