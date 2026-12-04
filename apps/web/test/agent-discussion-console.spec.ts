@@ -28,12 +28,14 @@ test("administrator runs a multi-agent @mention task and switches between timeli
   const timeline = page.getByRole("region", { name: "协作主线", exact: true });
   await expect(timeline).toContainText("异步回调需要幂等处理");
 
+  await page.getByRole("button", { name: "展开任务详情", exact: true }).click();
   const inspector = page.getByRole("complementary", { name: "任务详情面板", exact: true });
   await expect(inspector).toContainText("群聊自由接力");
-  await page.getByRole("button", { name: "收起任务详情", exact: true }).click();
-  await expect(inspector).not.toContainText("群聊自由接力");
+  await page.getByRole("button", { name: "关闭任务详情", exact: true }).click();
+  await expect(inspector).toHaveCount(0);
   await page.getByRole("button", { name: "展开任务详情", exact: true }).click();
   await expect(inspector).toContainText("群聊自由接力");
+  await page.getByRole("button", { name: "关闭任务详情", exact: true }).click();
 
   const leftSidebar = page.getByRole("complementary", { name: "项目与任务栏", exact: true });
   await expect(leftSidebar).toContainText("Local project");
