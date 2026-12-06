@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { FileInput, Pencil, Plug, RefreshCw, Trash2 } from "lucide-react";
+import { FileInput, Pencil, Plug, RefreshCw, Terminal, Trash2 } from "lucide-react";
 import { connectionKindLabels, type RegisteredTool, type Service } from "../../types";
 import { resolveMcpOrigin } from "../../lib/api";
-import { Badge, Button, CopyButton, Drawer, Switch } from "../ui";
+import { buildMcpClientSnippet, MCP_CLIENT_OPTIONS, type McpClientTab } from "../../lib/mcpConfig";
+import { Badge, Button, CopyButton, Drawer, SegmentedControl, Switch } from "../ui";
 import { ToolPanel } from "../ToolPanel";
 import { serviceStatusMeta } from "./ServiceCard";
 
@@ -43,8 +44,15 @@ export function ServiceDrawer({
   mcpOrigin,
 }: ServiceDrawerProps) {
   const [toolModalOpen, setToolModalOpen] = useState(false);
+  const [clientTab, setClientTab] = useState<McpClientTab>("claude");
   const status = service ? serviceStatusMeta(service) : null;
   const headerCount = service ? Object.keys(service.headers ?? {}).length : 0;
+  const serviceMcpEndpoint = service?.kind === "mcp"
+    ? `${mcpOrigin ?? resolveMcpOrigin()}/${service.namespace}/mcp`
+    : "";
+  const serviceSnippet = service?.kind === "mcp"
+    ? buildMcpClientSnippet(clientTab, serviceMcpEndpoint, service.namespace)
+    : "";
 
   return (
     <Drawer
@@ -148,6 +156,44 @@ export function ServiceDrawer({
               </Button>}
             </div>
           </div>
+
+          {service.kind === "mcp" && (
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-[14px] font-semibold text-[var(--text-primary)]">Agent 快速配置</h3>
+                  <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
+                    仅暴露当前服务的已授权工具，使用你的平台 API Key 作为 Bearer 凭证。
+                  </p>
+                </div>
+                <SegmentedControl<McpClientTab>
+                  aria-label="选择单服务客户端接入示例"
+                  value={clientTab}
+                  onValueChange={setClientTab}
+                  options={MCP_CLIENT_OPTIONS}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Terminal size={14} strokeWidth={1.75} className="text-[var(--accent)] shrink-0" />
+                  <code className="font-mono text-[12px] text-[var(--text-primary)] break-all">
+                    {serviceMcpEndpoint}
+                  </code>
+                </div>
+                <CopyButton size="sm" value={serviceMcpEndpoint} label="复制地址" ariaLabel="复制单服务 MCP 地址" />
+              </div>
+
+              <div>
+                <pre className="m-0 overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border-code)] bg-[var(--bg-code)] text-[var(--text-code)] p-3.5 font-mono text-[12px] leading-relaxed">
+                  {serviceSnippet}
+                </pre>
+                <div className="mt-2 flex justify-end">
+                  <CopyButton size="sm" value={serviceSnippet} label="复制配置命令" ariaLabel="复制单服务配置命令" />
+                </div>
+              </div>
+            </div>
+          )}
 
           <ToolPanel
             key={service.id}

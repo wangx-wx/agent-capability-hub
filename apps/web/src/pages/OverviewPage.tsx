@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, RefreshCw, Server, Shield, Terminal, Users } from "lucide-react";
 import { api, isAbortError, resolveMcpOrigin } from "../lib/api";
+import { buildMcpClientSnippet, MCP_CLIENT_OPTIONS, type McpClientTab } from "../lib/mcpConfig";
 import type { HealthState } from "../hooks/useHealth";
 import { PageHeader } from "../components/layout/PageHeader";
 import { UsageCard } from "../components/UsageCard";
@@ -15,8 +16,6 @@ interface OverviewPageProps {
   onRefreshHealth: () => Promise<void> | void;
   onNavigate: (view: ViewId) => void;
 }
-
-type ClientTab = "claude" | "codex" | "http";
 
 export function OverviewPage({
   user,
@@ -36,7 +35,7 @@ export function OverviewPage({
     customRoles: number;
   } | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
-  const [clientTab, setClientTab] = useState<ClientTab>("claude");
+  const [clientTab, setClientTab] = useState<McpClientTab>("claude");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -92,24 +91,7 @@ export function OverviewPage({
         ? { tone: "ok" as const, label: "已连接", pulse: false }
         : { tone: "err" as const, label: "不可用", pulse: false };
 
-  const snippetContent =
-    clientTab === "claude"
-      ? `# CLI 快速添加（local 范围）\nclaude mcp add --transport http --scope local agent-hub ${mcpEndpoint} \\\n  --header "Authorization: Bearer <platform-api-key>"\n\n# 或写入项目 .mcp.json（通过环境变量引用密钥）\n${JSON.stringify(
-          {
-            mcpServers: {
-              "agent-hub": {
-                type: "http",
-                url: mcpEndpoint,
-                headers: { Authorization: "Bearer ${ACH_API_KEY}" },
-              },
-            },
-          },
-          null,
-          2,
-        )}`
-      : clientTab === "codex"
-        ? `# CLI 快速添加\ncodex mcp add agent-hub --url ${mcpEndpoint} --bearer-token-env-var ACH_API_KEY\n\n# 或写入 .codex/config.toml\n[mcp_servers.agent-hub]\nurl = "${mcpEndpoint}"\nbearer_token_env_var = "ACH_API_KEY"\ntool_timeout_sec = 70`
-        : `# Streamable HTTP 网关端点\nPOST ${mcpEndpoint}\nAuthorization: Bearer <platform-api-key>\nContent-Type: application/json\nAccept: application/json, text/event-stream`;
+  const snippetContent = buildMcpClientSnippet(clientTab, mcpEndpoint);
 
   return (
     <section className="flex flex-col gap-6">
@@ -267,15 +249,11 @@ export function OverviewPage({
               使用你的 API Key 作为 Bearer 凭证连接网关；工具列表按角色授权过滤，服务目录授权不会自动开放子工具。
             </p>
           </div>
-          <SegmentedControl<ClientTab>
+          <SegmentedControl<McpClientTab>
             aria-label="选择客户端接入示例"
             value={clientTab}
             onValueChange={setClientTab}
-            options={[
-              { value: "claude", label: "Claude Code" },
-              { value: "codex", label: "Codex" },
-              { value: "http", label: "通用 HTTP" },
-            ]}
+            options={MCP_CLIENT_OPTIONS}
           />
         </div>
 
