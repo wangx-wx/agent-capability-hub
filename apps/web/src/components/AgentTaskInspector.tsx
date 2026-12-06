@@ -148,6 +148,12 @@ export function AgentTaskInspector({
                   </span>
                 </div>
                 <p className="text-[11px] text-[var(--text-secondary)]">{member.role || DEFAULT_AGENT_ROLE}</p>
+                {(member.enableSkills === false || member.enableMcp === false) && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {member.enableSkills === false && <Badge tone="warn">已禁用 Skills</Badge>}
+                    {member.enableMcp === false && <Badge tone="warn">已禁用 MCP</Badge>}
+                  </div>
+                )}
                 <div className="flex items-center gap-2 pt-0.5">
                   <button
                     type="button"

@@ -12,7 +12,7 @@ export interface Discussion {
   permissionMode?: PermissionMode;
   collaborationMode?: CollaborationMode; relayCount?: number;
 }
-export interface DiscussionMember { id: string; kind: AgentKind; role: string; prompt?: string; status: string; text: string; sessionId: string | null; error: string | null }
+export interface DiscussionMember { id: string; kind: AgentKind; role: string; prompt?: string; enableMcp?: boolean; enableSkills?: boolean; status: string; text: string; sessionId: string | null; error: string | null }
 export interface DiscussionMessage { id: string; sequence: number; stage: number; sender: string; text: string; replyTo: string[]; mentions?: string[]; createdAt: string; recipient: string | null; inputStatus: string | null }
 export interface AgentAssignment { id: string; agent: AgentKind; task: string; plan: string; round: number; mode: string; status: string }
 export interface AgentRun { id: string; sequence: number; assignmentId: string | null; kind: AgentKind; role: string; mode: string; status: string; sessionId: string | null; error: string | null; startedAt: string; completedAt: string | null; partialText: string }

@@ -29,8 +29,15 @@ export interface CreateTaskPayload {
   permissionMode: PermissionMode;
   teamProtocol?: string;
   collaborationProtocol?: string;
-  participants: Array<{ kind: AgentKind; role: string; prompt: string }>;
+  participants: Array<{ kind: AgentKind; role: string; prompt: string; enableMcp: boolean; enableSkills: boolean }>;
 }
+
+const defaultCapabilities = (): Record<AgentKind, { enableMcp: boolean; enableSkills: boolean }> => ({
+  codex: { enableMcp: true, enableSkills: true },
+  claude: { enableMcp: true, enableSkills: true },
+  antigravity: { enableMcp: true, enableSkills: true },
+  pi: { enableMcp: true, enableSkills: true },
+});
 
 export function AgentCreateTaskModal({
   open,
@@ -60,6 +67,7 @@ export function AgentCreateTaskModal({
     pi: DEFAULT_AGENT_ROLE,
   });
   const [prompts, setPrompts] = useState<Partial<Record<AgentKind, string>>>({});
+  const [capabilities, setCapabilities] = useState(defaultCapabilities);
   const [chosen, setChosen] = useState<AgentKind[]>(["codex", "pi"]);
   const [collaborationMode, setCollaborationMode] = useState<CollaborationMode>("direct");
   const [permissionMode, setPermissionMode] = useState<PermissionMode>("full_auto");
@@ -76,6 +84,7 @@ export function AgentCreateTaskModal({
     if (!open) return;
     setWorkspaceId(initialWorkspaceId);
     setPrompts({});
+    setCapabilities(defaultCapabilities());
     setPreview(null);
     setPreviewError("");
     let active = true;
@@ -97,6 +106,8 @@ export function AgentCreateTaskModal({
     kind,
     role: roles[kind]?.trim() || DEFAULT_AGENT_ROLE,
     prompt: (prompts[kind] ?? "").trim(),
+    enableMcp: capabilities[kind].enableMcp,
+    enableSkills: capabilities[kind].enableSkills,
   }));
 
   const openPreview = async (kind: AgentKind) => {
@@ -138,6 +149,7 @@ export function AgentCreateTaskModal({
     }).then(() => {
       setTitle("");
       setPrompts({});
+      setCapabilities(defaultCapabilities());
       setPermissionMode("full_auto");
       setCollaborationMode("direct");
       onOpenChange(false);
@@ -237,6 +249,37 @@ export function AgentCreateTaskModal({
                             </button>
                           ))}
                         </div>
+                        <div className="flex flex-wrap gap-3 text-[11px] text-[var(--text-secondary)]">
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              aria-label={`${agent.name} 加载自有 Skills`}
+                              checked={capabilities[agent.kind].enableSkills}
+                              onChange={event => setCapabilities(values => ({
+                                ...values,
+                                [agent.kind]: { ...values[agent.kind], enableSkills: event.target.checked },
+                              }))}
+                            />
+                            <span>加载自有 Skills</span>
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              aria-label={`${agent.name} 加载自有 MCP`}
+                              checked={capabilities[agent.kind].enableMcp}
+                              onChange={event => setCapabilities(values => ({
+                                ...values,
+                                [agent.kind]: { ...values[agent.kind], enableMcp: event.target.checked },
+                              }))}
+                            />
+                            <span>加载自有 MCP</span>
+                          </label>
+                        </div>
+                        {agent.kind === "antigravity" && !capabilities.antigravity.enableMcp && capabilities.antigravity.enableSkills && (
+                          <p className="text-[10.5px] text-[var(--text-tertiary)] leading-4">
+                            提示：Antigravity CLI 暂不支持单独关闭全局 MCP，关闭 Skills 时会一并禁用默认自定义项。
+                          </p>
+                        )}
                         <details className="text-xs">
                           <summary className="cursor-pointer text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]">编辑 {agent.name} 协作提示词</summary>
                           <Textarea
