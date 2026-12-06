@@ -10,6 +10,7 @@ import { registerServiceEditRoutes } from "./edit.js";
 import { registerRestToolRoutes } from "../rest/tools.js";
 import { registerToolEditRoutes } from "../tools/edit.js";
 import { canViewService, listVisibleTools, presentTool, visibleResourceIds } from "../tools/catalog.js";
+import { executeTool } from "../tools/execution.js";
 
 type ResolveUser = (request: Request) => Promise<{ id: string; isAdmin: boolean } | null>;
 
@@ -76,6 +77,23 @@ export function registerServiceRoutes(app: Express, database: Kysely<DatabaseSch
     }
     const tools = await listVisibleTools(database, sources, { userId: actor.id, isAdmin: actor.isAdmin }, service.id);
     response.json({ tools: tools.map(presentTool) });
+  });
+  app.post("/api/services/:id/tools/:toolId/test", async (request, response) => {
+    const actor = await resolveUser(request);
+    if (!actor) { response.status(401).json({ error: "Authentication required" }); return; }
+    const caller = { userId: actor.id, isAdmin: actor.isAdmin };
+    const service = await serviceQuery(database).where("services.id", "=", request.params.id).where("services.kind", "=", "mcp").executeTakeFirst();
+    if (!service || !service.enabled || !await canViewService(database, service.id, caller)) {
+      response.status(404).json({ error: "MCP service not found" }); return;
+    }
+    const visible = await listVisibleTools(database, sources, caller, service.id);
+    const tool = visible.find((row) => row.id === request.params.toolId);
+    if (!tool) { response.status(404).json({ error: "Tool not found" }); return; }
+    const args = request.body?.arguments ?? {};
+    if (!args || typeof args !== "object" || Array.isArray(args)) {
+      response.status(400).json({ error: "Arguments must be an object" }); return;
+    }
+    response.json({ result: await executeTool(database, sources, tool.id, args, caller) });
   });
 
   const router = Router();

@@ -63,3 +63,32 @@ it("scopes namespace endpoints and user service catalogs to assigned tools", asy
   const renamedClient = await connect("/renamed-alpha/mcp", platform.token);
   expect((await renamedClient.listTools()).tools.map((tool) => tool.name)).toContain("renamed-alpha__echo");
 });
+
+it("allows non-admin users to test only their authorized MCP tools", async () => {
+  source = await startMcpSource();
+  platform = await startPlatform();
+  const alpha = await syncService("Alpha", "alpha");
+  const beta = await syncService("Beta", "beta");
+
+  const echo = alpha.tools.find((tool: { originalName: string }) => tool.originalName === "echo");
+  const count = alpha.tools.find((tool: { originalName: string }) => tool.originalName === "count");
+  const betaEcho = beta.tools.find((tool: { originalName: string }) => tool.originalName === "echo");
+
+  const role = (await platform.admin.post("/api/admin/roles").send({ name: "Alpha Tester" }).expect(201)).body.role;
+  await platform.admin.put(`/api/admin/roles/${role.id}/resources`).send({ resourceIds: [echo.id] }).expect(200);
+  const created = (await platform.admin.post("/api/admin/users").send({ username: "tool-tester", roleIds: [role.id] }).expect(201)).body;
+  const browser = request.agent(platform.app);
+  await browser.post("/api/auth/login").send({ username: "tool-tester", password: created.initialPassword }).expect(200);
+
+  await request(platform.app).post(`/api/services/${alpha.service.id}/tools/${echo.id}/test`).send({ arguments: { text: "anon" } }).expect(401);
+
+  const ok = await browser.post(`/api/services/${alpha.service.id}/tools/${echo.id}/test`).send({ arguments: { text: "hello" } }).expect(200);
+  expect(ok.body.result).toMatchObject({ content: [{ type: "text", text: "hello" }] });
+
+  await browser.post(`/api/services/${alpha.service.id}/tools/${echo.id}/test`).send({ arguments: ["bad"] }).expect(400);
+  await browser.post(`/api/services/${alpha.service.id}/tools/${count.id}/test`).send({ arguments: {} }).expect(404);
+  await browser.post(`/api/services/${beta.service.id}/tools/${betaEcho.id}/test`).send({ arguments: { text: "denied" } }).expect(404);
+
+  await platform.admin.patch(`/api/admin/services/${alpha.service.id}`).send({ enabled: false }).expect(200);
+  await browser.post(`/api/services/${alpha.service.id}/tools/${echo.id}/test`).send({ arguments: { text: "disabled" } }).expect(404);
+});

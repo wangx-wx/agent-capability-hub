@@ -48,6 +48,7 @@ export function ToolPanel({
   const [expandedSchema, setExpandedSchema] = useState<Record<string, boolean>>({});
   const [schemaTab, setSchemaTab] = useState<Record<string, "table" | "json">>({});
 
+  const canTest = !readOnly || service.kind === "mcp";
   const [testTool, setTestTool] = useState<RegisteredTool | null>(null);
   const [restModal, setRestModal] = useState<{ open: boolean; initial: RegisteredTool | null }>({
     open: false,
@@ -198,7 +199,7 @@ export function ToolPanel({
                   </div>
 
                   <div className="shrink-0 flex items-center flex-nowrap gap-1.5">
-                    {!readOnly && <Button
+                    {canTest && <Button
                       size="sm"
                       variant="secondary"
                       aria-label={`试调用 ${tool.name}`}
@@ -316,10 +317,11 @@ export function ToolPanel({
         </div>
       )}
 
-      {!readOnly && <ToolTestModal
+      {canTest && <ToolTestModal
         open={Boolean(testTool)}
         serviceId={service.id}
         tool={testTool}
+        readOnly={readOnly}
         onClose={() => setTestTool(null)}
       />}
 

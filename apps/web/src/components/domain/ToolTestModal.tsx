@@ -26,6 +26,7 @@ export interface ToolTestModalProps {
   open: boolean;
   serviceId: string;
   tool: RegisteredTool | null;
+  readOnly?: boolean;
   onClose: () => void;
 }
 
@@ -75,7 +76,7 @@ function formatFriendlyPreview(result: unknown): string {
 }
 
 /** Split-pane modal for invoking a tool with lightweight Schema form or JSON arguments. */
-export function ToolTestModal({ open, serviceId, tool, onClose }: ToolTestModalProps) {
+export function ToolTestModal({ open, serviceId, tool, readOnly = false, onClose }: ToolTestModalProps) {
   const inspection = useMemo(() => inspectToolSchema(tool?.inputSchema), [tool]);
   const [inputMode, setInputMode] = useState<"form" | "json">("json");
   const [formValues, setFormValues] = useState<Record<string, FormFieldEntry>>({});
@@ -166,7 +167,7 @@ export function ToolTestModal({ open, serviceId, tool, onClose }: ToolTestModalP
     const started = performance.now();
     try {
       const response = await api<{ result: unknown }>(
-        `/api/admin/services/${serviceId}/tools/${tool.id}/test`,
+        `${readOnly ? "/api" : "/api/admin"}/services/${serviceId}/tools/${tool.id}/test`,
         {
           method: "POST",
           body: JSON.stringify({ arguments: argsPayload }),
