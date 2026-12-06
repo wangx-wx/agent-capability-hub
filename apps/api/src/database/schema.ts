@@ -108,6 +108,7 @@ export interface AgentRunTable {
 export interface AgentMemberTable {
   id: string; discussionId: string; kind: string; role: string; prompt: Generated<string>; position: number;
   sessionId: string | null; status: string; error: string | null; lastSequence: Generated<number>;
+  enableMcp: Generated<number>; enableSkills: Generated<number>;
 }
 export interface AgentMessageTable {
   id: string; sequence: Generated<number>; discussionId: string; stage: number; sender: string; text: string; replyTo: string; createdAt: string;

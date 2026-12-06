@@ -83,7 +83,12 @@ export class Discussions extends EventEmitter {
     const memberKinds = members.map(member => member.kind);
     return {
       discussion,
-      members: members.map(member => ({ ...member, text: "" })),
+      members: members.map(member => ({
+        ...member,
+        enableMcp: Boolean(member.enableMcp),
+        enableSkills: Boolean(member.enableSkills),
+        text: "",
+      })),
       messages: messages.map(message => ({
         ...message,
         replyTo: JSON.parse(message.replyTo) as string[],
@@ -321,6 +326,8 @@ export class Discussions extends EventEmitter {
         session = await startAgent(kind as AgentKind, workspace.path, {
           ...this.options,
           permissionMode,
+          enableMcp: member.enableMcp,
+          enableSkills: member.enableSkills,
           systemPrompt: teamPrompt.prompt,
           resumeSessionId: previousSessionId,
           signal: job.controller.signal,

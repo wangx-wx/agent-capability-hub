@@ -52,6 +52,12 @@ process.stdin.on('data', (chunk) => {
         emit({ type: 'agent_settled' });
         continue;
       }
+      if (message.message === 'CheckCliArgs') {
+        emit({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: JSON.stringify(process.argv) } });
+        emit({ type: 'agent_end' });
+        emit({ type: 'agent_settled' });
+        continue;
+      }
       if (message.message === 'ExtensionUi') {
         emit({ type: 'extension_ui_request', id: 'ui-1', method: 'confirm', title: 'Proceed?' });
         continue;
@@ -74,6 +80,11 @@ process.stdin.on('data', (chunk) => {
       const text = message.message.content;
       if (text === 'CheckSystemPrompt') {
         emit({ type: 'assistant', session_id: sessionId, message: { content: [{ type: 'text', text: JSON.stringify({ cliSystemPrompt, prompt: text }) }] } });
+        emit({ type: 'result', session_id: sessionId, subtype: 'success', is_error: false });
+        continue;
+      }
+      if (text === 'CheckCliArgs') {
+        emit({ type: 'assistant', session_id: sessionId, message: { content: [{ type: 'text', text: JSON.stringify(process.argv) }] } });
         emit({ type: 'result', session_id: sessionId, subtype: 'success', is_error: false });
         continue;
       }
@@ -113,6 +124,23 @@ process.stdin.on('data', (chunk) => {
     if (message.method === 'initialize' && !process.argv.includes('stall')) {
       if (process.argv.includes('experimental-only') && message.params.capabilities?.experimentalApi !== true) emit({ id: message.id, error: { message: 'Experimental capability negotiation required' } });
       else emit({ id: message.id, result: { protocolVersion: 1, agentCapabilities: { loadSession: process.argv.includes('persist') } } });
+    }
+    if (message.method === 'config/read') {
+      emit({ id: message.id, result: { config: { mcp_servers: { demo: { command: 'echo' }, docs: { url: 'https://example.com/mcp' } } } } });
+    }
+    if (message.method === 'skills/list') {
+      emit({
+        id: message.id,
+        result: {
+          data: [{
+            cwd: message.params?.cwds?.[0] ?? process.cwd(),
+            skills: [
+              { name: 'demo-skill', path: '/tmp/demo-skill/SKILL.md', enabled: true },
+              { name: 'disabled-skill', path: '/tmp/disabled-skill/SKILL.md', enabled: false },
+            ],
+          }],
+        },
+      });
     }
     if (message.method === 'thread/start') {
       lastThreadStartParams = message.params;

@@ -4,6 +4,10 @@ export const AGENT_KINDS = ["codex", "claude", "antigravity", "pi"] as const;
 export type AgentKind = typeof AGENT_KINDS[number];
 export type AgentMode = "readonly" | "workspace_write";
 export type PermissionMode = "full_auto" | "workspace_approval";
+export interface AgentCapabilityToggles {
+  enableMcp?: boolean;
+  enableSkills?: boolean;
+}
 export type ApprovalDecision = "allow" | "allow_session" | "deny";
 export interface ApprovalOption {
   id: string;
@@ -36,19 +40,39 @@ export function formatCommand(value: unknown): string | undefined {
   return undefined;
 }
 
+export function capabilityToggleArgs(kind: AgentKind, toggles: AgentCapabilityToggles = {}): string[] {
+  const args: string[] = [];
+  if (kind === "pi") {
+    if (toggles.enableMcp === false) args.push("--no-mcp");
+    if (toggles.enableSkills === false) args.push("--no-skills");
+  } else if (kind === "claude") {
+    if (toggles.enableMcp === false) args.push("--strict-mcp-config");
+    if (toggles.enableSkills === false) args.push("--disable-slash-commands");
+  } else if (kind === "antigravity") {
+    if (toggles.enableSkills === false) args.push("--include-default-customizations=false");
+  }
+  return args;
+}
+
 export function defaultAgentCommand(
   kind: AgentKind,
   sessionId: string,
   resumeSessionId?: string,
   permissionMode: PermissionMode = "full_auto",
   systemPrompt?: string,
+  toggles: AgentCapabilityToggles = {},
 ): AgentCommand {
   const trimmedPrompt = systemPrompt?.trim();
+  const toggleArgs = capabilityToggleArgs(kind, toggles);
   if (kind === "codex") return { executable: "codex", args: ["app-server", "--listen", "stdio://"] };
   if (kind === "antigravity") {
     return {
       executable: "agy",
-      args: ["acp", "--stdio", ...(permissionMode === "full_auto" ? ["--dangerously-skip-permissions"] : [])],
+      args: [
+        "acp", "--stdio",
+        ...(permissionMode === "full_auto" ? ["--dangerously-skip-permissions"] : []),
+        ...toggleArgs,
+      ],
     };
   }
   if (kind === "pi") {
@@ -57,6 +81,7 @@ export function defaultAgentCommand(
       args: [
         "--mode", "rpc", "--session-id", resumeSessionId ?? sessionId,
         ...(trimmedPrompt ? ["--append-system-prompt", trimmedPrompt] : []),
+        ...toggleArgs,
       ],
     };
   }
@@ -70,16 +95,26 @@ export function defaultAgentCommand(
       ...(resumeSessionId ? ["--resume", sessionId] : ["--session-id", sessionId]),
       ...permissionArgs,
       ...(trimmedPrompt ? ["--append-system-prompt", trimmedPrompt, "--system-prompt-snapshot", "off"] : []),
+      ...toggleArgs,
     ],
   };
 }
 
-export function codexThreadParams(cwd: string, permissionMode: PermissionMode, systemPrompt?: string) {
+export function codexThreadParams(
+  cwd: string,
+  permissionMode: PermissionMode,
+  systemPrompt?: string,
+  config?: Record<string, unknown>,
+) {
   const trimmedPrompt = systemPrompt?.trim();
   const base = permissionMode === "full_auto"
     ? { cwd, approvalPolicy: "never", sandbox: "danger-full-access" }
     : { cwd, approvalPolicy: "on-request", sandbox: "workspace-write" };
-  return trimmedPrompt ? { ...base, developerInstructions: trimmedPrompt } : base;
+  return {
+    ...base,
+    ...(trimmedPrompt ? { developerInstructions: trimmedPrompt } : {}),
+    ...(config && Object.keys(config).length ? { config } : {}),
+  };
 }
 
 export function buildCodexApproval(event: RecordMessage): ApprovalRequest {

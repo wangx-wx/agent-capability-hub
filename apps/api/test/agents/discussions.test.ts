@@ -122,3 +122,34 @@ it("a requirement arriving during final summary is processed before the discussi
   const completed = await waitFor(id, "waiting_user");
   expect(completed.discussion.result).toContain("用户补充 REQUIRE-901 已纳入");
 });
+
+it("persists per-member enableMcp and enableSkills toggles and rejects invalid values", async () => {
+  platform = await startPlatform();
+  const workspace = await platform.admin.post("/api/admin/agent-workspaces").send({ name: "Project", path: process.cwd() }).expect(201);
+
+  await platform.admin.post("/api/admin/agent-discussions").send({
+    workspaceId: workspace.body.workspace.id,
+    title: "Invalid toggle",
+    participants: [{ kind: "codex", role: "Design", enableMcp: "no" }],
+  }).expect(400);
+
+  const created = await platform.admin.post("/api/admin/agent-discussions").send({
+    workspaceId: workspace.body.workspace.id,
+    title: "Capability toggles",
+    participants: [
+      { kind: "codex", role: "Design", enableMcp: false, enableSkills: true },
+      { kind: "pi", role: "Review", enableMcp: true, enableSkills: false },
+      { kind: "claude", role: "Test" },
+    ],
+  }).expect(201);
+
+  expect(created.body.members.map((m: any) => ({
+    kind: m.kind,
+    enableMcp: m.enableMcp,
+    enableSkills: m.enableSkills,
+  }))).toEqual([
+    { kind: "codex", enableMcp: false, enableSkills: true },
+    { kind: "pi", enableMcp: true, enableSkills: false },
+    { kind: "claude", enableMcp: true, enableSkills: true },
+  ]);
+});

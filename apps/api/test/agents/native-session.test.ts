@@ -270,3 +270,43 @@ it("idle timeout error includes captured stderr diagnostics", async () => {
   session = await startAgent("codex", process.cwd(), { commands, idleTimeoutMs: 80, runTimeoutMs: 1000 });
   await expect(session.run("StderrTimeout")).rejects.toThrow("waiting on upstream mcp");
 });
+
+it("defaultAgentCommand appends capability disable flags for pi, claude, and antigravity", () => {
+  expect(defaultAgentCommand("pi", "s1", undefined, "full_auto", undefined, { enableMcp: false, enableSkills: false }).args)
+    .toEqual(expect.arrayContaining(["--no-mcp", "--no-skills"]));
+  expect(defaultAgentCommand("pi", "s1", undefined, "full_auto", undefined, { enableMcp: true, enableSkills: true }).args)
+    .not.toEqual(expect.arrayContaining(["--no-mcp", "--no-skills"]));
+
+  expect(defaultAgentCommand("claude", "s1", undefined, "full_auto", undefined, { enableMcp: false, enableSkills: false }).args)
+    .toEqual(expect.arrayContaining(["--strict-mcp-config", "--disable-slash-commands"]));
+  expect(defaultAgentCommand("claude", "s1", undefined, "full_auto", undefined, { enableMcp: true, enableSkills: true }).args)
+    .not.toEqual(expect.arrayContaining(["--strict-mcp-config", "--disable-slash-commands"]));
+
+  expect(defaultAgentCommand("antigravity", "s1", undefined, "full_auto", undefined, { enableMcp: true, enableSkills: false }).args)
+    .toContain("--include-default-customizations=false");
+  expect(defaultAgentCommand("antigravity", "s1", undefined, "full_auto", undefined, { enableMcp: true, enableSkills: true }).args)
+    .not.toContain("--include-default-customizations=false");
+});
+
+it("Codex disables configured MCP servers and skills via thread/start config overrides", async () => {
+  session = await startAgent("codex", process.cwd(), {
+    commands,
+    enableMcp: false,
+    enableSkills: false,
+  });
+  const params = JSON.parse(await session.run("CheckThreadParams"));
+  expect(params.config).toEqual({
+    "mcp_servers.demo.enabled": false,
+    "mcp_servers.docs.enabled": false,
+    "skills.config": [{ path: "/tmp/demo-skill/SKILL.md", enabled: false }],
+  });
+});
+
+it("Pi and Claude receive CLI disable flags when enableMcp/enableSkills are false", async () => {
+  session = await startAgent("pi", process.cwd(), { commands: { pi: commands.codex }, enableMcp: false, enableSkills: false });
+  expect(JSON.parse(await session.run("CheckCliArgs"))).toEqual(expect.arrayContaining(["--no-mcp", "--no-skills"]));
+  await session.close();
+
+  session = await startAgent("claude", process.cwd(), { commands: { claude: commands.codex }, enableMcp: false, enableSkills: false });
+  expect(JSON.parse(await session.run("CheckCliArgs"))).toEqual(expect.arrayContaining(["--strict-mcp-config", "--disable-slash-commands"]));
+});

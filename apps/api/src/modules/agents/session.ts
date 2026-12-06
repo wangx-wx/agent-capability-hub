@@ -8,10 +8,12 @@ import {
   buildAntigravityApproval,
   buildClaudeApproval,
   buildCodexApproval,
+  capabilityToggleArgs,
   claudeApprovalReply,
   codexApprovalReply,
   codexThreadParams,
   defaultAgentCommand,
+  type AgentCapabilityToggles,
   type AgentKind,
   type AgentMode,
   type ApprovalDecision,
@@ -41,6 +43,8 @@ export interface AgentOptions {
   toolTimeoutMs?: number;
   mode?: AgentMode;
   permissionMode?: PermissionMode;
+  enableMcp?: boolean;
+  enableSkills?: boolean;
   systemPrompt?: string;
   resumeSessionId?: string;
   outputBytes?: number;
@@ -73,7 +77,11 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
   if (kind === "claude" && options.resumeSessionId) id = options.resumeSessionId;
   let resumed = false;
   const trimmedSystemPrompt = options.systemPrompt?.trim();
-  const command = defaultAgentCommand(kind, id, options.resumeSessionId, permissionMode, trimmedSystemPrompt);
+  const toggles: AgentCapabilityToggles = {
+    enableMcp: options.enableMcp,
+    enableSkills: options.enableSkills,
+  };
+  const command = defaultAgentCommand(kind, id, options.resumeSessionId, permissionMode, trimmedSystemPrompt, toggles);
   const custom = options.commands?.[kind];
   const configured = custom ? {
     ...custom,
@@ -81,6 +89,7 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
       ...(custom.args ?? []),
       ...(options.resumeSessionId && ["claude", "pi"].includes(kind) ? [kind === "claude" ? "--resume" : "--session-id", options.resumeSessionId] : []),
       ...(trimmedSystemPrompt && ["claude", "pi"].includes(kind) ? ["--append-system-prompt", trimmedSystemPrompt] : []),
+      ...capabilityToggleArgs(kind, toggles),
     ],
   } : command;
 
@@ -95,7 +104,36 @@ export async function startAgent(kind: AgentKind, cwd: string, options: AgentOpt
       try {
         await proc.request("initialize", { clientInfo: { name: "agent_capability_hub", version: "0.1.0" }, capabilities: { experimentalApi: true } });
         proc.send({ method: "initialized", params: {} });
-        const params = codexThreadParams(cwd, permissionMode, trimmedSystemPrompt);
+        const configOverrides: Record<string, unknown> = {};
+        if (options.enableMcp === false) {
+          try {
+            const cfg = await proc.request("config/read", {});
+            const mcpServers = cfg?.config?.mcp_servers;
+            if (mcpServers && typeof mcpServers === "object") {
+              for (const name of Object.keys(mcpServers)) {
+                configOverrides[`mcp_servers.${name}.enabled`] = false;
+              }
+            }
+          } catch { /* Graceful fallback if config/read is unavailable. */ }
+        }
+        if (options.enableSkills === false) {
+          try {
+            const listed = await proc.request("skills/list", { cwds: [cwd] });
+            const entries = Array.isArray(listed?.data) ? listed.data : [];
+            const seen = new Set<string>();
+            const disabledSkills: Array<{ path: string; enabled: false }> = [];
+            for (const entry of entries) {
+              for (const skill of Array.isArray(entry?.skills) ? entry.skills : []) {
+                if (typeof skill?.path === "string" && skill.enabled !== false && !seen.has(skill.path)) {
+                  seen.add(skill.path);
+                  disabledSkills.push({ path: skill.path, enabled: false });
+                }
+              }
+            }
+            if (disabledSkills.length) configOverrides["skills.config"] = disabledSkills;
+          } catch { /* Graceful fallback if skills/list is unavailable. */ }
+        }
+        const params = codexThreadParams(cwd, permissionMode, trimmedSystemPrompt, configOverrides);
         let result;
         if (options.resumeSessionId) {
           try { result = await proc.request("thread/resume", { ...params, threadId: options.resumeSessionId }); resumed = true; }

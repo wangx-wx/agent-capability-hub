@@ -71,7 +71,9 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
       || participants.some((member: any) =>
         !member || !AGENT_KINDS.includes(member.kind)
         || (member.role !== undefined && (typeof member.role !== "string" || member.role.length > 500))
-        || (member.prompt !== undefined && (typeof member.prompt !== "string" || Buffer.byteLength(member.prompt) > 16384)))
+        || (member.prompt !== undefined && (typeof member.prompt !== "string" || Buffer.byteLength(member.prompt) > 16384))
+        || (member.enableMcp !== undefined && typeof member.enableMcp !== "boolean")
+        || (member.enableSkills !== undefined && typeof member.enableSkills !== "boolean"))
       || new Set(participants.map((member: any) => member.kind)).size !== participants.length
       || (teamProtocol !== undefined && (typeof teamProtocol !== "string" || Buffer.byteLength(teamProtocol) > 8192))
       || (collaborationProtocol !== undefined && (typeof collaborationProtocol !== "string" || Buffer.byteLength(collaborationProtocol) > 8192))
@@ -102,6 +104,8 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
       kind: member.kind as AgentKind,
       role: typeof member.role === "string" ? member.role : "",
       prompt: typeof member.prompt === "string" ? member.prompt : "",
+      enableMcp: member.enableMcp !== false,
+      enableSkills: member.enableSkills !== false,
     }));
     const now = new Date().toISOString();
     const discussion = {
@@ -140,6 +144,8 @@ export function registerDiscussions(router: Router, database: Kysely<DatabaseSch
         sessionId: null,
         status: "pending",
         error: null,
+        enableMcp: member.enableMcp ? 1 : 0,
+        enableSkills: member.enableSkills ? 1 : 0,
       }))).execute();
     });
     response.status(201).json(await discussions.details(discussion.id));
