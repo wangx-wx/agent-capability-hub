@@ -359,3 +359,112 @@ it("allows creating a task with title only and dispatching work directly via gro
   expect(piSeen.seenPrompts[0]).toContain("[用户 -> pi]: 帮我实现一个极简计数器");
   expect(piSeen.seenPrompts[0]).not.toContain("目标：");
 });
+
+it("marks failed user inputs as failed so a later @mention to another member wakes that member directly", async () => {
+  const workspaceDir = mkdtempSync(resolve(tmpdir(), "ach-failed-input-"));
+  const platform = await startPlatform({
+    agents: {
+      commands: {
+        codex: fixture("codex", "fail-turn"),
+        antigravity: fixture("antigravity", "single"),
+      },
+      timeoutMs: 3000,
+    },
+  });
+  cleanups.push(async () => { await platform.close(); rmSync(workspaceDir, { recursive: true, force: true }); });
+
+  const ws = await request(platform.app).post("/api/agent-workspaces").send({ name: "proj", path: workspaceDir }).expect(201);
+  const created = await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "失败消息不抢跑",
+    participants: [
+      { kind: "codex", role: "开发" },
+      { kind: "antigravity", role: "产品" },
+    ],
+    hostKind: "antigravity",
+    collaborationMode: "direct",
+  }).expect(201);
+  const discussionId = created.body.discussion.id;
+
+  await request(platform.app)
+    .post(`/api/agent-discussions/${discussionId}/messages`)
+    .send({ text: "@codex go on" })
+    .expect(201);
+
+  const afterFail = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${discussionId}`).then(r => r.body),
+    (body) => body.discussion.status === "failed",
+  );
+  expect(afterFail.messages).toHaveLength(1);
+  expect(afterFail.messages[0].inputStatus).toBe("failed");
+
+  await request(platform.app)
+    .post(`/api/agent-discussions/${discussionId}/messages`)
+    .send({ text: "@antigravity 你直接输出最终 PRD codex的状态有问题" })
+    .expect(201);
+
+  const afterRecover = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${discussionId}`).then(r => r.body),
+    (body) => body.discussion.status === "waiting_user" && body.messages.length === 3,
+  );
+  expect(afterRecover.runs.map((r: any) => `${r.kind}:${r.status}`)).toEqual([
+    "codex:failed",
+    "antigravity:completed",
+  ]);
+  expect(afterRecover.messages[0].inputStatus).toBe("failed");
+  expect(afterRecover.messages[1].inputStatus).toBe("responded");
+  expect(afterRecover.messages[2].sender).toBe("antigravity");
+  expect(afterRecover.messages[2].replyTo).toEqual([afterRecover.messages[1].id]);
+});
+
+it("marks queued user inputs as failed when target agent fails during startup", async () => {
+  const workspaceDir = mkdtempSync(resolve(tmpdir(), "ach-failed-start-"));
+  const platform = await startPlatform({
+    agents: {
+      commands: {
+        codex: fixture("codex", "fail-start"),
+        antigravity: fixture("antigravity", "single"),
+      },
+      timeoutMs: 3000,
+    },
+  });
+  cleanups.push(async () => { await platform.close(); rmSync(workspaceDir, { recursive: true, force: true }); });
+
+  const ws = await request(platform.app).post("/api/agent-workspaces").send({ name: "proj", path: workspaceDir }).expect(201);
+  const created = await request(platform.app).post("/api/agent-discussions").send({
+    workspaceId: ws.body.workspace.id,
+    title: "启动失败不抢跑",
+    participants: [
+      { kind: "codex", role: "开发" },
+      { kind: "antigravity", role: "产品" },
+    ],
+    hostKind: "antigravity",
+    collaborationMode: "direct",
+  }).expect(201);
+  const discussionId = created.body.discussion.id;
+
+  await request(platform.app)
+    .post(`/api/agent-discussions/${discussionId}/messages`)
+    .send({ text: "@codex start" })
+    .expect(201);
+
+  const afterFail = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${discussionId}`).then(r => r.body),
+    (body) => body.discussion.status === "failed",
+  );
+  expect(afterFail.messages[0].inputStatus).toBe("failed");
+
+  await request(platform.app)
+    .post(`/api/agent-discussions/${discussionId}/messages`)
+    .send({ text: "@antigravity 直接接管" })
+    .expect(201);
+
+  const afterRecover = await waitFor(
+    () => request(platform.app).get(`/api/agent-discussions/${discussionId}`).then(r => r.body),
+    (body) => body.discussion.status === "waiting_user" && body.messages.length === 3,
+  );
+  expect(afterRecover.runs.map((r: any) => `${r.kind}:${r.status}`)).toEqual([
+    "antigravity:completed",
+  ]);
+  expect(afterRecover.messages[2].sender).toBe("antigravity");
+});

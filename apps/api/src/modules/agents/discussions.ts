@@ -45,6 +45,8 @@ type QueueItem = { kind: string; triggerMessageId?: string };
 type Job = { controller: AbortController; done: Promise<void>; sessions: Map<string, AgentSession>; wake: () => void; finishing: boolean };
 
 const now = () => new Date().toISOString();
+const isPendingUserInput = (msg: { sender: string; inputStatus: string | null }) =>
+  msg.sender === "user" && msg.inputStatus !== "responded" && msg.inputStatus !== "failed";
 
 export class Discussions extends EventEmitter {
   private jobs = new Map<string, Job>();
@@ -264,6 +266,12 @@ export class Discussions extends EventEmitter {
     await this.journal.write(id, "task_status", { status, ...(error !== undefined ? { error } : {}) });
   }
 
+  private async markInputs(discussionId: string, ids: string[], status: "responded" | "failed", runId?: string) {
+    if (!ids.length) return;
+    await this.database.updateTable("agent_messages").set({ inputStatus: status }).where("id", "in", ids).execute();
+    await this.journal.write(discussionId, "input_status", { ids, status }, runId);
+  }
+
   private async waitWhilePaused(id: string, job: Job) {
     while (true) {
       job.controller.signal.throwIfAborted();
@@ -279,6 +287,7 @@ export class Discussions extends EventEmitter {
     const member = detail.members.find(value => value.kind === kind)!;
     const workspace = await this.database.selectFrom("agent_workspaces").selectAll().where("id", "=", discussion.workspaceId).executeTakeFirstOrThrow();
 
+    const unreadUsers = detail.messages.filter(msg => isPendingUserInput(msg) && msg.recipient === kind);
     const runId = randomUUID();
     let session = job.sessions.get(kind);
     let resumedInThisCall = false;
@@ -339,6 +348,7 @@ export class Discussions extends EventEmitter {
           const message = error instanceof Error ? error.message : "启动失败";
           await this.database.updateTable("agent_members").set({ status: "failed", error: message }).where("id", "=", member.id).execute();
           await this.journal.write(discussion.id, "member_status", { id: member.id, status: "failed", error: message });
+          await this.markInputs(discussion.id, unreadUsers.map(item => item.id), "failed");
         }
         throw error;
       }
@@ -347,9 +357,6 @@ export class Discussions extends EventEmitter {
       resumedInThisCall = true;
     }
 
-    const unreadUsers = detail.messages.filter(msg =>
-      msg.sender === "user" && msg.recipient === kind && msg.inputStatus !== "responded",
-    );
     const trigger = triggerMessageId
       ? detail.messages.find(msg => msg.id === triggerMessageId)
       : unreadUsers.at(-1);
@@ -414,11 +421,7 @@ export class Discussions extends EventEmitter {
       });
 
       job.controller.signal.throwIfAborted();
-      const inputIds = unreadUsers.map(item => item.id);
-      if (inputIds.length) {
-        await this.database.updateTable("agent_messages").set({ inputStatus: "responded" }).where("id", "in", inputIds).execute();
-        await this.journal.write(discussion.id, "input_status", { ids: inputIds, status: "responded" }, runId);
-      }
+      await this.markInputs(discussion.id, unreadUsers.map(item => item.id), "responded", runId);
 
       const trimmed = output.trim() || "（无文本输出）";
       await this.database.updateTable("agent_runs").set({ status: "completed", output: trimmed, sessionId: session.id, completedAt: now() }).where("id", "=", runId).execute();
@@ -443,6 +446,12 @@ export class Discussions extends EventEmitter {
       const errText = error instanceof Error ? error.message : "运行失败";
       await this.database.updateTable("agent_runs").set({ status: "failed", error: errText, completedAt: now() }).where("id", "=", runId).execute();
       await this.database.updateTable("agent_members").set({ status: "failed", error: errText }).where("id", "=", member.id).execute();
+      if (!job.controller.signal.aborted) {
+        const delivered = await this.database.selectFrom("agent_messages").select("id")
+          .where("discussionId", "=", discussion.id).where("deliveryRunId", "=", runId).execute();
+        const inputIds = [...new Set([...unreadUsers.map(item => item.id), ...delivered.map(item => item.id)])];
+        await this.markInputs(discussion.id, inputIds, "failed", runId);
+      }
       await this.journal.write(discussion.id, "run_completed", { status: "failed", memberId: member.id, error: errText }, runId);
       throw error;
     } finally {
@@ -465,7 +474,7 @@ export class Discussions extends EventEmitter {
         const memberKinds = detail.members.map(member => member.kind);
         const mode = detail.discussion.collaborationMode || "leader";
 
-        const unreadUsers = detail.messages.filter(msg => msg.sender === "user" && msg.inputStatus !== "responded");
+        const unreadUsers = detail.messages.filter(isPendingUserInput);
         for (const msg of unreadUsers) {
           const target = msg.recipient && memberKinds.includes(msg.recipient) ? msg.recipient : detail.discussion.hostKind;
           if (!queue.some(item => item.kind === target)) queue.push({ kind: target, triggerMessageId: msg.id });

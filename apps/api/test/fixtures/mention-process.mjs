@@ -102,6 +102,10 @@ process.stdin.on("data", (chunk) => {
       emit({ id: message.id, result: { protocolVersion: 1, agentCapabilities: { loadSession: true } } });
     }
     if (message.method === "thread/start" || message.method === "thread/resume") {
+      if (scenario === "fail-start") {
+        emit({ id: message.id, error: { code: -32000, message: "simulated startup failure" } });
+        continue;
+      }
       if (message.params?.threadId) sessionId = message.params.threadId;
       if (message.params?.developerInstructions) systemPrompt = message.params.developerInstructions;
       emit({ id: message.id, result: { thread: { id: sessionId } } });
@@ -113,6 +117,10 @@ process.stdin.on("data", (chunk) => {
       emit({ id: message.id, result: { turn: { id: thisTurnId } } });
       if ((scenario === "approval" || scenario === "double-approval") && turnCount === 0) {
         emit({ id: "codex-perm-1", method: "item/commandExecution/requestApproval", params: { command: "ls /tmp", cwd: "/tmp" } });
+        continue;
+      }
+      if (scenario === "fail-turn") {
+        emit({ method: "turn/completed", params: { turn: { id: thisTurnId, status: "failed", error: { message: "simulated turn failure" } } } });
         continue;
       }
       const reply = buildReply(prompt);
