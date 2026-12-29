@@ -31,7 +31,10 @@ export function resolveMcpPublicOrigin(raw = process.env.MCP_PUBLIC_ORIGIN): str
   return trimmed;
 }
 
-export function sessionCookieOptions(rawSameSite = process.env.SESSION_COOKIE_SAME_SITE): {
+export function sessionCookieOptions(
+  rawSameSite = process.env.SESSION_COOKIE_SAME_SITE,
+  rawSecure = process.env.SESSION_COOKIE_SECURE,
+): {
   httpOnly: true;
   sameSite: SessionCookieSameSite;
   secure: boolean;
@@ -48,10 +51,26 @@ export function sessionCookieOptions(rawSameSite = process.env.SESSION_COOKIE_SA
   } else {
     throw new Error(`Invalid SESSION_COOKIE_SAME_SITE value "${rawSameSite}". Expected "strict", "lax", or "none".`);
   }
+
+  const normalizedSecure = (rawSecure ?? "").trim().toLowerCase();
+  let secure: boolean;
+  if (normalizedSecure === "") {
+    secure = sameSite === "none" ? true : process.env.NODE_ENV === "production";
+  } else if (normalizedSecure === "true" || normalizedSecure === "1") {
+    secure = true;
+  } else if (normalizedSecure === "false" || normalizedSecure === "0") {
+    if (sameSite === "none") {
+      throw new Error('SESSION_COOKIE_SECURE="false" cannot be used with SESSION_COOKIE_SAME_SITE="none".');
+    }
+    secure = false;
+  } else {
+    throw new Error(`Invalid SESSION_COOKIE_SECURE value "${rawSecure}". Expected "true" or "false".`);
+  }
+
   return {
     httpOnly: true,
     sameSite,
-    secure: sameSite === "none" ? true : process.env.NODE_ENV === "production",
+    secure,
     path: "/",
   };
 }

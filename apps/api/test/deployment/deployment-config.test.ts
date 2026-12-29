@@ -31,6 +31,10 @@ describe("Deployment & cross-origin configuration", () => {
     expect(sessionCookieOptions(undefined)).toMatchObject({ httpOnly: true, sameSite: "strict", path: "/" });
     expect(sessionCookieOptions("lax")).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/" });
     expect(sessionCookieOptions("none")).toEqual({ httpOnly: true, sameSite: "none", secure: true, path: "/" });
+    expect(sessionCookieOptions("lax", "false")).toEqual({ httpOnly: true, sameSite: "lax", secure: false, path: "/" });
+    expect(sessionCookieOptions("strict", "true")).toEqual({ httpOnly: true, sameSite: "strict", secure: true, path: "/" });
+    expect(() => sessionCookieOptions("none", "false")).toThrow(/SESSION_COOKIE_SECURE/);
+    expect(() => sessionCookieOptions("lax", "invalid")).toThrow(/SESSION_COOKIE_SECURE/);
     expect(() => sessionCookieOptions("invalid")).toThrow(/SESSION_COOKIE_SAME_SITE/);
   });
 
