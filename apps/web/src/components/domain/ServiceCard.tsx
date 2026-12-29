@@ -69,11 +69,11 @@ export function ServiceCard({
     <article
       onClick={() => onOpenDetail(service)}
       className={[
-        "group flex flex-col justify-between gap-3.5 p-5 rounded-[var(--radius-md)] bg-[var(--bg-surface)] border cursor-pointer",
-        "transition-[box-shadow,border-color] duration-150",
+        "group flex flex-col justify-between gap-3.5 p-5 rounded-[12px] bg-[var(--bg-surface)]/95 border cursor-pointer",
+        "transition-[transform,box-shadow,border-color,background-color] duration-200 ease-[var(--ease-standard)]",
         selected
-          ? "border-[var(--border-focus)] shadow-[var(--shadow-md)]"
-          : "border-[var(--border-subtle)] shadow-[var(--shadow-sm)] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-md)]",
+          ? "border-[var(--border-focus)] ring-2 ring-[var(--accent)]/15 shadow-[var(--card-hover-shadow)]"
+          : "border-[var(--border-subtle)]/90 shadow-[var(--shadow-xs)] hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--card-hover-shadow)]",
       ].join(" ")}
     >
       <div className="flex flex-col gap-2.5 min-w-0">

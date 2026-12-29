@@ -131,8 +131,8 @@ export function SegmentedControl<T extends string = string>({
             aria-pressed={active}
             onClick={() => onValueChange(option.value)}
             className={cn(
-              "inline-flex items-center gap-1.5 h-full px-2.5 rounded-[4px] text-[12px] font-medium whitespace-nowrap cursor-pointer",
-              "transition-[background-color,color,box-shadow] duration-150",
+              "inline-flex items-center gap-1.5 h-full px-2.5 rounded-[5px] text-[12px] font-medium whitespace-nowrap cursor-pointer select-none",
+              "transition-[background-color,color,box-shadow,transform] duration-150 ease-[var(--ease-standard)] active:scale-[0.98]",
               active
                 ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",

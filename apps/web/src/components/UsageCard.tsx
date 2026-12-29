@@ -33,7 +33,7 @@ export function UsageCard({ refreshToken }: { refreshToken: number }) {
   }, [refreshToken]);
 
   return (
-    <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-sm)] flex flex-col justify-between gap-4">
+    <div className="rounded-[12px] border border-[var(--border-subtle)]/90 bg-gradient-to-br from-[var(--bg-surface)] via-[var(--bg-surface)] to-[var(--accent-soft)]/25 p-5 shadow-[var(--shadow-xs)] flex flex-col justify-between gap-4 transition-[border-color,box-shadow] duration-200 hover:border-[var(--border-strong)]/80">
       <div>
         <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">我的调用统计</h2>
         <p className="mt-1 text-[12px] text-[var(--text-secondary)] leading-relaxed">
@@ -57,8 +57,8 @@ export function UsageCard({ refreshToken }: { refreshToken: number }) {
           <Skeleton className="h-16 w-full" />
         </div>
       ) : (
-        <div className="grid grid-cols-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] overflow-hidden">
-          <div className="col-span-2 p-4 bg-[var(--bg-canvas)]/80 border-b border-[var(--border-subtle)] flex flex-col gap-1">
+        <div className="grid grid-cols-2 rounded-[10px] border border-[var(--border-subtle)]/90 overflow-hidden bg-[var(--bg-surface)]">
+          <div className="col-span-2 p-4 bg-[var(--bg-canvas)]/70 border-b border-[var(--border-subtle)]/80 flex flex-col gap-1 transition-colors duration-150 hover:bg-[var(--bg-subtle)]/55">
             <span className="text-[12px] text-[var(--text-secondary)]">总次数</span>
             <strong
               data-testid="usage-total"
@@ -67,7 +67,7 @@ export function UsageCard({ refreshToken }: { refreshToken: number }) {
               {usage?.total ?? "—"}
             </strong>
           </div>
-          <div className="p-3.5 bg-[var(--bg-surface)] flex flex-col gap-1">
+          <div className="p-3.5 bg-[var(--bg-surface)] flex flex-col gap-1 transition-colors duration-150 hover:bg-[var(--status-ok-bg)]/35">
             <span className="text-[12px] text-[var(--text-secondary)]">成功数</span>
             <strong
               data-testid="usage-successful"
@@ -76,7 +76,7 @@ export function UsageCard({ refreshToken }: { refreshToken: number }) {
               {usage?.successful ?? "—"}
             </strong>
           </div>
-          <div className="p-3.5 bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] flex flex-col gap-1">
+          <div className="p-3.5 bg-[var(--bg-surface)] border-l border-[var(--border-subtle)]/80 flex flex-col gap-1 transition-colors duration-150 hover:bg-[var(--status-err-bg)]/35">
             <span className="text-[12px] text-[var(--text-secondary)]">失败数</span>
             <strong
               data-testid="usage-failed"

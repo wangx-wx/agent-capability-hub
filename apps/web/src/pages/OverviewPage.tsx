@@ -125,9 +125,9 @@ export function OverviewPage({
 
       {user.isAdmin && (
         <div className="grid grid-cols-3 max-[768px]:grid-cols-1 gap-4">
-          <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)] flex items-center justify-between gap-3">
+          <div className="group relative overflow-hidden rounded-[12px] border border-[var(--border-subtle)]/90 bg-gradient-to-br from-[var(--bg-surface)] via-[var(--bg-surface)] to-[var(--accent-soft)]/35 p-4 shadow-[var(--shadow-xs)] flex items-center justify-between gap-3 transition-[transform,box-shadow,border-color] duration-200 ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--card-hover-shadow)]">
             <div className="flex items-center gap-3">
-              <span className="inline-grid place-items-center h-9 w-9 rounded-[var(--radius-sm)] bg-[var(--accent-soft)] text-[var(--accent)]">
+              <span className="inline-grid place-items-center h-9 w-9 rounded-[9px] bg-[var(--accent-soft)] text-[var(--accent)] ring-1 ring-[var(--accent-border)]/60 transition-transform duration-200 ease-[var(--ease-standard)] group-hover:scale-[1.04]">
                 <Server size={18} strokeWidth={1.75} />
               </span>
               <div>
@@ -141,15 +141,15 @@ export function OverviewPage({
                 )}
               </div>
             </div>
-            <Button size="sm" variant="ghost" onClick={() => onNavigate("services")}>
+            <Button size="sm" variant="ghost" className="group/btn" onClick={() => onNavigate("services")}>
               <span>管理</span>
-              <ArrowRight size={13} strokeWidth={1.75} />
+              <ArrowRight size={13} strokeWidth={1.75} className="transition-transform duration-150 group-hover/btn:translate-x-0.5" />
             </Button>
           </div>
 
-          <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)] flex items-center justify-between gap-3">
+          <div className="group relative overflow-hidden rounded-[12px] border border-[var(--border-subtle)]/90 bg-gradient-to-br from-[var(--bg-surface)] via-[var(--bg-surface)] to-[var(--status-ok-bg)]/45 p-4 shadow-[var(--shadow-xs)] flex items-center justify-between gap-3 transition-[transform,box-shadow,border-color] duration-200 ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--card-hover-shadow)]">
             <div className="flex items-center gap-3">
-              <span className="inline-grid place-items-center h-9 w-9 rounded-[var(--radius-sm)] bg-[var(--status-ok-bg)] text-[var(--status-ok)]">
+              <span className="inline-grid place-items-center h-9 w-9 rounded-[9px] bg-[var(--status-ok-bg)] text-[var(--status-ok)] ring-1 ring-[var(--status-ok-border)]/70 transition-transform duration-200 ease-[var(--ease-standard)] group-hover:scale-[1.04]">
                 <Users size={18} strokeWidth={1.75} />
               </span>
               <div>
@@ -163,15 +163,15 @@ export function OverviewPage({
                 )}
               </div>
             </div>
-            <Button size="sm" variant="ghost" onClick={() => onNavigate("users")}>
+            <Button size="sm" variant="ghost" className="group/btn" onClick={() => onNavigate("users")}>
               <span>管理</span>
-              <ArrowRight size={13} strokeWidth={1.75} />
+              <ArrowRight size={13} strokeWidth={1.75} className="transition-transform duration-150 group-hover/btn:translate-x-0.5" />
             </Button>
           </div>
 
-          <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-sm)] flex items-center justify-between gap-3">
+          <div className="group relative overflow-hidden rounded-[12px] border border-[var(--border-subtle)]/90 bg-gradient-to-br from-[var(--bg-surface)] via-[var(--bg-surface)] to-[var(--status-warn-bg)]/45 p-4 shadow-[var(--shadow-xs)] flex items-center justify-between gap-3 transition-[transform,box-shadow,border-color] duration-200 ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--card-hover-shadow)]">
             <div className="flex items-center gap-3">
-              <span className="inline-grid place-items-center h-9 w-9 rounded-[var(--radius-sm)] bg-[var(--status-warn-bg)] text-[var(--status-warn)]">
+              <span className="inline-grid place-items-center h-9 w-9 rounded-[9px] bg-[var(--status-warn-bg)] text-[var(--status-warn)] ring-1 ring-[var(--status-warn-border)]/70 transition-transform duration-200 ease-[var(--ease-standard)] group-hover:scale-[1.04]">
                 <Shield size={18} strokeWidth={1.75} />
               </span>
               <div>
@@ -185,16 +185,16 @@ export function OverviewPage({
                 )}
               </div>
             </div>
-            <Button size="sm" variant="ghost" onClick={() => onNavigate("roles")}>
+            <Button size="sm" variant="ghost" className="group/btn" onClick={() => onNavigate("roles")}>
               <span>授权</span>
-              <ArrowRight size={13} strokeWidth={1.75} />
+              <ArrowRight size={13} strokeWidth={1.75} className="transition-transform duration-150 group-hover/btn:translate-x-0.5" />
             </Button>
           </div>
         </div>
       )}
 
       <div className="grid grid-cols-[1.25fr_1fr] max-[1024px]:grid-cols-1 gap-4">
-        <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-sm)] flex flex-col gap-3">
+        <div className="rounded-[12px] border border-[var(--border-subtle)]/90 bg-[var(--bg-surface)]/95 p-5 shadow-[var(--shadow-xs)] flex flex-col gap-3 transition-[border-color,box-shadow] duration-200 hover:border-[var(--border-strong)]/80">
           <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">实例运行状态</h2>
           <div className="divide-y divide-[var(--border-divider)]">
             <div className="py-3 flex items-center justify-between gap-4">
@@ -241,7 +241,7 @@ export function OverviewPage({
         <UsageCard refreshToken={refreshToken} />
       </div>
 
-      <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-sm)] flex flex-col gap-4">
+      <div className="rounded-[12px] border border-[var(--border-subtle)]/90 bg-[var(--bg-surface)]/95 p-5 shadow-[var(--shadow-xs)] flex flex-col gap-4 transition-[border-color,box-shadow] duration-200 hover:border-[var(--border-strong)]/80">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">MCP 客户端接入</h2>
@@ -257,7 +257,7 @@ export function OverviewPage({
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 px-3.5 py-2.5 transition-colors duration-150 hover:border-[var(--border-strong)]">
           <div className="flex items-center gap-2.5 min-w-0">
             <Terminal size={16} strokeWidth={1.75} className="text-[var(--accent)] shrink-0" />
             <code className="font-mono text-[13px] font-medium text-[var(--text-primary)] break-all">
@@ -267,8 +267,8 @@ export function OverviewPage({
           <CopyButton size="sm" value={mcpEndpoint} label="复制地址" ariaLabel="复制 MCP 地址" />
         </div>
 
-        <div className="relative">
-          <pre className="m-0 overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border-code)] bg-[var(--bg-code)] text-[var(--text-code)] p-4 font-mono text-[12px] leading-relaxed">
+        <div key={clientTab} className="relative ach-page-in">
+          <pre className="m-0 overflow-x-auto rounded-[9px] border border-[var(--border-code)] bg-[var(--bg-code)] text-[var(--text-code)] p-4 font-mono text-[12px] leading-relaxed">
             {snippetContent}
           </pre>
           <div className="mt-2 flex justify-end">
