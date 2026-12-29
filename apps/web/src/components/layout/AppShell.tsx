@@ -328,7 +328,6 @@ export function AppShell({
           "min-[769px]:my-2 min-[769px]:mr-2 min-[769px]:rounded-[14px]",
           "min-[769px]:bg-[var(--inset-surface)] min-[769px]:backdrop-blur-md",
           "min-[769px]:ring-1 min-[769px]:ring-[var(--inset-ring)] min-[769px]:shadow-[var(--inset-shadow)]",
-          "transition-[background-color,box-shadow] duration-200",
         )}
       >
         <header className="h-[52px] sticky top-0 z-30 flex items-center justify-between gap-4 px-8 max-[768px]:px-4 bg-[var(--inset-topbar)] backdrop-blur-md border-b border-[var(--border-subtle)]/80 min-[769px]:rounded-t-[14px]">
