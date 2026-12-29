@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import {
   Boxes,
   ChevronDown,
+  ChevronRight,
   GitBranch,
   KeyRound,
   LayoutGrid,
@@ -93,28 +94,46 @@ function SidebarContent({
 
   return (
     <div className="flex flex-col h-full">
-      <div className={cn("flex pb-4 border-b border-[var(--border-subtle)]", collapsed ? "flex-col items-center gap-2" : "items-center gap-2.5 px-2")}>
+      <div
+        className={cn(
+          "flex items-center pb-4 border-b border-[var(--border-subtle)]/80 transition-[padding,gap] duration-200 ease-[var(--ease-standard)]",
+          collapsed ? "justify-center px-0 gap-0" : "gap-2.5 px-2",
+        )}
+      >
         <span
           aria-hidden="true"
           style={{ background: "var(--brand-gradient)" }}
-          className="inline-grid place-items-center h-8 w-8 rounded-[var(--radius-sm)] text-white shadow-[var(--primary-shadow)] shrink-0"
+          className="inline-grid place-items-center h-8 w-8 rounded-[9px] text-white shadow-[var(--primary-shadow)] shrink-0 transition-transform duration-200 hover:scale-[1.03]"
         >
           <Boxes size={18} strokeWidth={1.75} />
         </span>
-        {!collapsed && <div className="min-w-0 flex-1">
+        <div
+          aria-hidden={collapsed}
+          className={cn(
+            "min-w-0 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-200 ease-[var(--ease-standard)]",
+            collapsed ? "max-w-0 opacity-0 pointer-events-none" : "max-w-[160px] flex-1 opacity-100",
+          )}
+        >
           <div className="text-[14px] font-semibold tracking-tight text-[var(--text-primary)] leading-tight">
             Agent Hub
           </div>
           <div className="text-[12px] text-[var(--text-tertiary)] leading-tight">能力中台</div>
-        </div>}
+        </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto py-4 flex flex-col gap-5" aria-label="主导航">
+      <nav className="flex-1 overflow-y-auto py-4 flex flex-col gap-4" aria-label="主导航">
         {navGroups.map((group) => (
           <div key={group.title} className="flex flex-col gap-1">
-            {!collapsed && <div className="px-2.5 pb-1 text-[12px] font-medium text-[var(--text-tertiary)]">
+            <div
+              aria-hidden={collapsed}
+              className={cn(
+                "px-2.5 text-[11px] font-medium tracking-wide text-[var(--text-tertiary)] overflow-hidden whitespace-nowrap",
+                "transition-[max-height,opacity,padding] duration-200 ease-[var(--ease-standard)]",
+                collapsed ? "max-h-0 opacity-0 pb-0" : "max-h-6 opacity-100 pb-1",
+              )}
+            >
               {group.title}
-            </div>}
+            </div>
             <div className="flex flex-col gap-0.5">
               {group.items.map(({ id, label, icon: Icon }) => {
                 const active = view === id;
@@ -126,16 +145,46 @@ function SidebarContent({
                       aria-current={active ? "page" : undefined}
                       onClick={() => onSelect(id)}
                       className={cn(
-                        "w-full h-9 flex items-center rounded-[var(--radius-sm)] text-[13px] font-medium text-left cursor-pointer",
-                        collapsed ? "justify-center px-0" : "gap-2.5 px-2.5",
-                        "transition-[background-color,color] duration-150",
+                        "group/nav w-full h-10 flex items-center rounded-[10px] text-[13px] font-medium text-left cursor-pointer",
+                        "transition-[background-color,color,box-shadow,padding,gap] duration-150 ease-[var(--ease-standard)]",
+                        collapsed ? "justify-center px-0 gap-0" : "gap-2.5 px-2",
                         active
-                          ? "bg-[var(--accent-soft)] text-[var(--accent-text)]"
-                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
+                          ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)] ring-1 ring-[var(--border-subtle)]"
+                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/65 hover:text-[var(--text-primary)]",
                       )}
                     >
-                      <Icon size={16} strokeWidth={1.75} className="shrink-0" />
-                      {!collapsed && <span className="truncate">{label}</span>}
+                      <span
+                        className={cn(
+                          "inline-grid place-items-center h-6 w-6 rounded-[7px] shrink-0 transition-[background-color,color,border-color,box-shadow] duration-150",
+                          active
+                            ? "bg-[var(--accent-soft)] text-[var(--accent)] ring-1 ring-[var(--accent-border)]/70"
+                            : "text-[var(--text-tertiary)] group-hover/nav:text-[var(--text-primary)]",
+                        )}
+                      >
+                        <Icon size={15} strokeWidth={1.8} />
+                      </span>
+                      <span
+                        aria-hidden={collapsed}
+                        className={cn(
+                          "truncate transition-[max-width,opacity] duration-200 ease-[var(--ease-standard)]",
+                          collapsed ? "max-w-0 opacity-0" : "max-w-[140px] flex-1 opacity-100",
+                        )}
+                      >
+                        {label}
+                      </span>
+                      {!collapsed && (
+                        <ChevronRight
+                          size={14}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                          className={cn(
+                            "shrink-0 text-[var(--text-tertiary)] transition-[opacity,transform] duration-150 ease-out",
+                            active
+                              ? "opacity-75 translate-x-0"
+                              : "opacity-0 -translate-x-0.5 group-hover/nav:opacity-55 group-hover/nav:translate-x-0",
+                          )}
+                        />
+                      )}
                     </button>
                   </Tooltip>
                 );
@@ -145,13 +194,23 @@ function SidebarContent({
         ))}
       </nav>
 
-      <div className={cn(
-        "pt-3 border-t border-[var(--border-subtle)] flex text-[12px] text-[var(--text-secondary)]",
-        collapsed ? "flex-col items-center gap-2" : "items-center justify-between gap-2 px-2.5",
-      )}>
+      <div
+        className={cn(
+          "pt-3 border-t border-[var(--border-subtle)]/80 flex text-[12px] text-[var(--text-secondary)] transition-[padding,gap] duration-200",
+          collapsed ? "flex-col items-center gap-2" : "items-center justify-between gap-2 px-2",
+        )}
+      >
         <div className={cn("flex items-center", collapsed ? "justify-center" : "min-w-0 gap-2")}>
           <span aria-hidden="true" className={cn("h-2 w-2 rounded-full shrink-0", dotClass)} />
-          {!collapsed && <span className="truncate">{healthLabel}</span>}
+          <span
+            aria-hidden={collapsed}
+            className={cn(
+              "truncate transition-[max-width,opacity] duration-200 ease-[var(--ease-standard)]",
+              collapsed ? "max-w-0 opacity-0" : "max-w-[140px] opacity-100",
+            )}
+          >
+            {healthLabel}
+          </span>
         </div>
         {onToggleCollapse && (
           <IconButton
@@ -241,8 +300,14 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <aside className={cn("hidden min-[769px]:flex flex-col shrink-0 sticky top-0 h-screen bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] px-3.5 py-4 transition-[width] duration-200", sidebarCollapsed ? "w-[72px]" : "w-[232px]")}>
+    <div className="ach-workspace-canvas min-h-screen flex text-[var(--text-primary)]">
+      <aside
+        className={cn(
+          "hidden min-[769px]:flex flex-col shrink-0 sticky top-0 h-screen bg-transparent px-3 py-4 overflow-hidden",
+          "transition-[width] duration-200 ease-[var(--ease-standard)]",
+          sidebarCollapsed ? "w-[72px]" : "w-[232px]",
+        )}
+      >
         <SidebarContent navGroups={navGroups} view={view} health={health} collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} onSelect={handleSelect} />
       </aside>
 
@@ -257,8 +322,16 @@ export function AppShell({
         <SidebarContent navGroups={navGroups} view={view} health={health} onSelect={handleSelect} />
       </Drawer>
 
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-[52px] sticky top-0 z-30 flex items-center justify-between gap-4 px-8 max-[768px]:px-4 bg-[var(--bg-topbar-glass)] backdrop-blur-md border-b border-[var(--border-subtle)]">
+      <div
+        className={cn(
+          "flex-1 min-w-0 flex flex-col",
+          "min-[769px]:my-2 min-[769px]:mr-2 min-[769px]:rounded-[14px]",
+          "min-[769px]:bg-[var(--inset-surface)] min-[769px]:backdrop-blur-md",
+          "min-[769px]:ring-1 min-[769px]:ring-[var(--inset-ring)] min-[769px]:shadow-[var(--inset-shadow)]",
+          "transition-[background-color,box-shadow] duration-200",
+        )}
+      >
+        <header className="h-[52px] sticky top-0 z-30 flex items-center justify-between gap-4 px-8 max-[768px]:px-4 bg-[var(--inset-topbar)] backdrop-blur-md border-b border-[var(--border-subtle)]/80 min-[769px]:rounded-t-[14px]">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="inline-flex min-[769px]:hidden">
               <IconButton
