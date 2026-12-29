@@ -353,7 +353,7 @@ export function AppShell({
             </div>
           )}
 
-          <div key={view}>{children}</div>
+          <div key={view} className="ach-page-in">{children}</div>
         </main>
       </div>
     </div>

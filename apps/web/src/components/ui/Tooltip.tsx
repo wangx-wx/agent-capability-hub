@@ -21,6 +21,7 @@ export function Tooltip({
           sideOffset={6}
           className={cn(
             "z-[75] max-w-xs rounded-[var(--radius-sm)] bg-[var(--bg-tooltip)] px-2.5 py-1.5 text-[12px] text-[var(--text-on-tooltip)] shadow-[var(--shadow-md)] leading-snug",
+            "origin-[var(--radix-tooltip-content-transform-origin)] ach-tooltip",
             className,
           )}
         >

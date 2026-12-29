@@ -55,7 +55,7 @@ export function Drawer({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--bg-backdrop)] backdrop-blur-[2px] ach-fade-in" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--bg-backdrop)] backdrop-blur-[3px] ach-overlay" />
         <DialogPrimitive.Content
           aria-describedby={description ? descId : undefined}
           onEscapeKeyDown={(event) => {
@@ -70,8 +70,8 @@ export function Drawer({
           className={cn(
             "fixed inset-y-0 z-40 flex flex-col bg-[var(--bg-surface)] border-[var(--border-subtle)] shadow-[var(--shadow-lg)] outline-none",
             isLeft
-              ? "left-0 w-[264px] border-r ach-drawer-left-in"
-              : cn("right-0 border-l ach-drawer-right-in", RIGHT_SIZE_CLASSES[size]),
+              ? "left-0 w-[264px] border-r ach-drawer-left"
+              : cn("right-0 border-l ach-drawer-right", RIGHT_SIZE_CLASSES[size]),
             className,
           )}
         >

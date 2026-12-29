@@ -51,7 +51,7 @@ export function Modal({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[var(--bg-backdrop)] backdrop-blur-[2px] ach-fade-in" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[var(--bg-backdrop)] backdrop-blur-[3px] ach-overlay" />
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
           <DialogPrimitive.Content
             aria-describedby={description ? descId : undefined}
@@ -66,7 +66,7 @@ export function Modal({
             }}
             className={cn(
               "pointer-events-auto relative flex flex-col w-full max-h-[calc(100vh-32px)]",
-              "rounded-[var(--radius-lg)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-[var(--shadow-lg)] ach-modal-in overflow-hidden",
+              "rounded-[var(--radius-lg)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-[var(--shadow-lg)] ach-modal overflow-hidden",
               SIZE_CLASSES[size],
               className,
             )}

@@ -27,6 +27,7 @@ export function DropdownMenuContent({
         className={cn(
           "z-[70] min-w-[176px] rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-[var(--shadow-md)]",
           "text-[13px] text-[var(--text-primary)] outline-none",
+          "origin-[var(--radix-dropdown-menu-content-transform-origin)] ach-popover",
           className,
         )}
       >
@@ -54,7 +55,7 @@ export function DropdownMenuItem({
       disabled={disabled}
       onSelect={onSelect}
       className={cn(
-        "flex items-center gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] select-none cursor-pointer outline-none",
+        "flex items-center gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13px] select-none cursor-pointer outline-none transition-colors duration-150",
         danger
           ? "text-[var(--status-err)] data-[highlighted]:bg-[var(--status-err-bg)]"
           : "text-[var(--text-primary)] data-[highlighted]:bg-[var(--bg-subtle)]",

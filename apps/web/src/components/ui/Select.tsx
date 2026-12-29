@@ -40,16 +40,17 @@ export function Select<T extends string = string>({
         id={id}
         aria-label={ariaLabel}
         className={cn(
-          "inline-flex items-center justify-between gap-2 h-9 px-3 rounded-[var(--radius-sm)]",
+          "group inline-flex items-center justify-between gap-2 h-9 px-3 rounded-[var(--radius-sm)]",
           "border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[13px] text-[var(--text-primary)] shadow-[var(--shadow-xs)]",
-          "hover:border-[var(--border-strong)] focus:outline-none focus:border-[var(--border-focus)]",
+          "transition-[border-color,box-shadow,background-color] duration-150 ease-out",
+          "hover:border-[var(--text-tertiary)] hover:bg-[var(--bg-subtle)]/40 focus:outline-none focus:border-[var(--border-focus)]",
           "disabled:bg-[var(--bg-subtle)] disabled:text-[var(--text-tertiary)] disabled:cursor-not-allowed",
           "data-[placeholder]:text-[var(--text-tertiary)] cursor-pointer whitespace-nowrap",
           className,
         )}
       >
         <SelectPrimitive.Value placeholder={placeholder} />
-        <SelectPrimitive.Icon className="text-[var(--text-tertiary)] shrink-0">
+        <SelectPrimitive.Icon className="text-[var(--text-tertiary)] shrink-0 transition-transform duration-200 ease-out group-data-[state=open]:rotate-180">
           <ChevronDown size={15} strokeWidth={1.75} />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
@@ -61,6 +62,7 @@ export function Select<T extends string = string>({
           className={cn(
             "z-[70] min-w-[var(--radix-select-trigger-width)] max-h-64 overflow-hidden",
             "rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 shadow-[var(--shadow-md)]",
+            "origin-[var(--radix-select-content-transform-origin)] ach-popover",
           )}
         >
           <SelectPrimitive.Viewport className="p-0.5">
@@ -71,7 +73,7 @@ export function Select<T extends string = string>({
                 disabled={option.disabled}
                 className={cn(
                   "relative flex items-center justify-between gap-3 rounded-[var(--radius-sm)] px-2.5 py-1.5 text-[13px]",
-                  "text-[var(--text-primary)] select-none cursor-pointer outline-none",
+                  "text-[var(--text-primary)] select-none cursor-pointer outline-none transition-colors duration-150",
                   "data-[highlighted]:bg-[var(--accent-soft)] data-[highlighted]:text-[var(--accent-text)]",
                   "data-[disabled]:opacity-45 data-[disabled]:cursor-not-allowed",
                 )}
