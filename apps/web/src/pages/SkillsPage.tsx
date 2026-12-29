@@ -109,7 +109,7 @@ export function SkillsPage({
         agentCollaborationEnabled={agentCollaborationEnabled}
       />
 
-      <main className="flex-1 flex flex-col">
+      <main className="flex-1 flex flex-col ach-page-in">
         {/* Centered website Hero section */}
         <section
           className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]"

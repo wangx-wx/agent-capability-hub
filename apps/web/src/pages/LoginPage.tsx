@@ -58,8 +58,8 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   };
 
   return (
-    <main className="min-h-screen grid grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)] max-[1024px]:grid-cols-1 bg-[var(--bg-canvas)]">
-      <section className="flex flex-col justify-between px-12 py-10 max-[768px]:px-5 max-[768px]:py-8 border-r max-[1024px]:border-r-0 max-[1024px]:border-t border-[var(--border-subtle)]">
+    <main className="ach-workspace-canvas min-h-screen grid grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)] max-[1024px]:grid-cols-1">
+      <section className="flex flex-col justify-between px-12 py-10 max-[768px]:px-5 max-[768px]:py-8 border-r max-[1024px]:border-r-0 max-[1024px]:border-t border-[var(--border-subtle)]/80">
         <div className="inline-flex items-center gap-2.5">
           <span
             aria-hidden="true"
@@ -100,11 +100,11 @@ export function LoginPage({ onLogin }: LoginPageProps) {
         <div className="text-[12px] font-mono text-[var(--text-tertiary)]">自托管单实例 · SQLite 持久化</div>
       </section>
 
-      <section className="relative flex items-center justify-center px-8 py-12 max-[768px]:px-5 bg-[var(--bg-surface)] max-[1024px]:order-first">
+      <section className="relative flex items-center justify-center px-8 py-12 max-[768px]:px-5 bg-[var(--bg-surface)]/95 backdrop-blur-md max-[1024px]:order-first">
         <div className="absolute top-5 right-5">
           <ThemeToggle />
         </div>
-        <div className="w-full max-w-[360px]">
+        <div className="w-full max-w-[360px] ach-page-in">
           <span className="inline-block px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] text-[12px] font-medium mb-3">
             身份验证
           </span>

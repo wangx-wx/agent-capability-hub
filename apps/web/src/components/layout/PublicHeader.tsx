@@ -27,7 +27,7 @@ export function PublicHeader({
       </a>
       <nav role="tablist" aria-label="首页板块" className="flex gap-1 min-[641px]:mr-auto max-[640px]:order-3 max-[640px]:w-full">
         {tabs.map(({ id, name, icon: Icon }) =>
-          <a key={id} href={`#/${id}`} role="tab" aria-selected={active === id} className={cn("inline-flex items-center gap-1.5 px-3 rounded-lg text-[12.5px] font-medium transition-colors",
+          <a key={id} href={`#/${id}`} role="tab" aria-selected={active === id} className={cn("inline-flex items-center gap-1.5 px-3 rounded-lg text-[12.5px] font-medium transition-[background-color,color,box-shadow,transform] duration-150 ease-[var(--ease-standard)] active:scale-[0.98]",
             compact ? "py-1" : "py-1.5 text-[13px]",
             active === id ? "bg-[var(--accent-soft)] text-[var(--accent-text)] ring-1 ring-[var(--accent-border)]" : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]")}><Icon size={14} />{name}</a>)}
       </nav>

@@ -318,10 +318,11 @@ export function SkillSourcesPage() {
               <div
                 key={source.id}
                 className={cn(
-                  "flex flex-col rounded-[var(--radius-md)] border bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-xs)] transition-all duration-150",
+                  "flex flex-col rounded-[12px] border bg-[var(--bg-surface)]/95 p-4 shadow-[var(--shadow-xs)]",
+                  "transition-[transform,box-shadow,border-color,background-color] duration-200 ease-[var(--ease-standard)]",
                   active
-                    ? "border-[var(--border-focus)] ring-1 ring-[var(--accent-border)]"
-                    : "border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-sm)]",
+                    ? "border-[var(--border-focus)] ring-2 ring-[var(--accent)]/15 shadow-[var(--card-hover-shadow)]"
+                    : "border-[var(--border-subtle)]/90 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--card-hover-shadow)]",
                 )}
               >
                 <div className="flex items-start justify-between gap-3">

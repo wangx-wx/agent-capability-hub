@@ -385,11 +385,11 @@ export function AppShell({
                 <button
                   type="button"
                   aria-label="账号菜单"
-                  className="inline-flex items-center gap-2 h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
+                  className="group inline-flex items-center gap-2 h-9 px-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[13px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
                 >
                   <UserRound size={15} strokeWidth={1.75} className="text-[var(--text-secondary)]" />
                   <span className="max-w-[140px] truncate">{user.username}</span>
-                  <ChevronDown size={14} strokeWidth={1.75} className="text-[var(--text-tertiary)]" />
+                  <ChevronDown size={14} strokeWidth={1.75} className="text-[var(--text-tertiary)] transition-transform duration-200 ease-out group-data-[state=open]:rotate-180" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
